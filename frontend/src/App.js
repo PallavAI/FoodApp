@@ -165,151 +165,400 @@ const Navigation = () => {
   );
 };
 
-// Home Page
-const HomePage = () => {
-  const [suggestions, setSuggestions] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState({ breakfast: false, lunch: false, dinner: false });
+// Swipe Card Component for Tinder-style interaction
+const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragStart = (e) => {
+    const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+    const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+    setDragStart({ x: clientX, y: clientY });
+    setIsDragging(true);
+  };
+
+  const handleDragMove = (e) => {
+    if (!isDragging) return;
+    const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+    const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+    setDragOffset({
+      x: clientX - dragStart.x,
+      y: clientY - dragStart.y
+    });
+  };
+
+  const handleDragEnd = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    
+    if (dragOffset.x > 100) {
+      onLike();
+    } else if (dragOffset.x < -100) {
+      onSkip();
+    }
+    setDragOffset({ x: 0, y: 0 });
+  };
+
+  if (!meal) return null;
+
+  const rotation = dragOffset.x * 0.1;
+  const opacity = Math.max(0.5, 1 - Math.abs(dragOffset.x) / 300);
+
+  return (
+    <div
+      className={`absolute inset-0 transition-all duration-300 ${isActive ? 'z-10' : 'z-0'}`}
+      style={{
+        transform: isActive 
+          ? `translateX(${dragOffset.x}px) translateY(${dragOffset.y * 0.3}px) rotate(${rotation}deg)` 
+          : `scale(${0.95 - (style?.index || 0) * 0.02}) translateY(${(style?.index || 0) * 8}px)`,
+        opacity: isActive ? opacity : 0.7 - (style?.index || 0) * 0.2,
+        ...style
+      }}
+      onMouseDown={isActive ? handleDragStart : undefined}
+      onMouseMove={isActive ? handleDragMove : undefined}
+      onMouseUp={isActive ? handleDragEnd : undefined}
+      onMouseLeave={isActive && isDragging ? handleDragEnd : undefined}
+      onTouchStart={isActive ? handleDragStart : undefined}
+      onTouchMove={isActive ? handleDragMove : undefined}
+      onTouchEnd={isActive ? handleDragEnd : undefined}
+      data-testid={`swipe-card-${meal.id}`}
+    >
+      <div className="bg-white rounded-3xl shadow-xl overflow-hidden h-full cursor-grab active:cursor-grabbing border border-border/40">
+        {/* Like/Skip indicators */}
+        {isActive && dragOffset.x > 50 && (
+          <div className="absolute top-8 left-8 z-20 bg-accent text-white px-4 py-2 rounded-full font-bold rotate-[-15deg] animate-pulse">
+            YUM!
+          </div>
+        )}
+        {isActive && dragOffset.x < -50 && (
+          <div className="absolute top-8 right-8 z-20 bg-destructive text-white px-4 py-2 rounded-full font-bold rotate-[15deg] animate-pulse">
+            SKIP
+          </div>
+        )}
+        
+        {/* Image */}
+        <div className="relative h-[55%] overflow-hidden">
+          <img 
+            src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+            alt={meal.name}
+            className="w-full h-full object-cover"
+            draggable={false}
+          />
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-6">
+            <div className="flex items-center gap-2 mb-2">
+              {meal.is_vegetarian && (
+                <span className="bg-accent text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                  <Leaf size={12} /> Veg
+                </span>
+              )}
+              <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                <Clock size={12} /> {meal.prep_time} min
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        {/* Content */}
+        <div className="p-6 h-[45%] flex flex-col">
+          <h3 className="heading-section text-2xl mb-1">{meal.name}</h3>
+          {meal.name_hindi && (
+            <p className="text-primary text-sm font-medium mb-3">{meal.name_hindi}</p>
+          )}
+          <p className="text-body text-sm flex-1 line-clamp-3">{meal.description}</p>
+          {meal.tags && meal.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              {meal.tags.slice(0, 3).map((tag, idx) => (
+                <span key={idx} className="text-xs text-muted-foreground bg-muted px-3 py-1 rounded-full">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Meal Type Selector Component
+const MealTypeSelector = ({ onSelect }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
 
-  const fetchSuggestions = useCallback(async () => {
-    try {
-      setLoading(true);
-      // First seed the database
-      await axios.post(`${API}/seed`);
-      // Then fetch today's suggestions
-      const response = await axios.get(`${API}/today`);
-      setSuggestions(response.data);
-    } catch (e) {
-      console.error("Error fetching suggestions:", e);
-      toast.error("Couldn't load today's meals");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const mealTypes = [
+    { 
+      type: 'breakfast', 
+      label: 'Breakfast', 
+      hindi: 'नाश्ता',
+      icon: Sunrise, 
+      color: 'bg-amber-50 hover:bg-amber-100 border-amber-200',
+      iconColor: 'text-amber-600'
+    },
+    { 
+      type: 'lunch', 
+      label: 'Lunch', 
+      hindi: 'दोपहर का खाना',
+      icon: Sun, 
+      color: 'bg-orange-50 hover:bg-orange-100 border-orange-200',
+      iconColor: 'text-orange-600'
+    },
+    { 
+      type: 'dinner', 
+      label: 'Dinner', 
+      hindi: 'रात का खाना',
+      icon: Moon, 
+      color: 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200',
+      iconColor: 'text-indigo-600'
+    },
+  ];
 
-  const refreshMeal = async (mealType) => {
-    try {
-      setRefreshing(prev => ({ ...prev, [mealType]: true }));
-      const response = await axios.post(`${API}/recommend`, { meal_type: mealType });
-      setSuggestions(prev => ({
-        ...prev,
-        [mealType]: response.data.meal
-      }));
-      toast.success(`New ${mealType} suggestion!`);
-    } catch (e) {
-      console.error("Error refreshing meal:", e);
-      toast.error("Couldn't get a new suggestion");
-    } finally {
-      setRefreshing(prev => ({ ...prev, [mealType]: false }));
+  return (
+    <div className="min-h-[70vh] flex flex-col items-center justify-center px-6" data-testid="meal-type-selector">
+      {/* Header */}
+      <div className="text-center mb-12 animate-fade-in-up">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+          <GreetingIcon size={32} className="text-primary" strokeWidth={1.5} />
+        </div>
+        <p className="text-caption mb-2">{getDayOfWeek()}</p>
+        <h1 className="heading-display text-3xl md:text-4xl mb-4">{greeting.text}</h1>
+        <p className="text-body text-lg max-w-md mx-auto">
+          What meal are you thinking about?
+        </p>
+      </div>
+
+      {/* Meal Type Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl">
+        {mealTypes.map((item, index) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.type}
+              onClick={() => onSelect(item.type)}
+              className={`${item.color} border-2 rounded-3xl p-8 transition-all duration-300 hover:scale-105 hover:shadow-lg animate-fade-in-up group`}
+              style={{ animationDelay: `${index * 100}ms` }}
+              data-testid={`select-${item.type}`}
+            >
+              <div className={`w-14 h-14 rounded-2xl bg-white flex items-center justify-center mx-auto mb-4 shadow-sm group-hover:scale-110 transition-transform`}>
+                <Icon size={28} className={item.iconColor} strokeWidth={1.5} />
+              </div>
+              <h3 className="heading-section text-xl mb-1">{item.label}</h3>
+              <p className="text-muted-foreground text-sm">{item.hindi}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// Swipe Interface Component
+const SwipeInterface = ({ mealType, onBack, onComplete }) => {
+  const [meals, setMeals] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [selectedMeal, setSelectedMeal] = useState(null);
+
+  const mealTypeInfo = {
+    breakfast: { label: 'Breakfast', icon: Sunrise, color: 'text-amber-600' },
+    lunch: { label: 'Lunch', icon: Sun, color: 'text-orange-600' },
+    dinner: { label: 'Dinner', icon: Moon, color: 'text-indigo-600' }
+  };
+
+  const info = mealTypeInfo[mealType];
+  const Icon = info.icon;
+
+  useEffect(() => {
+    const fetchMeals = async () => {
+      try {
+        setLoading(true);
+        await axios.post(`${API}/seed`);
+        const response = await axios.get(`${API}/meals?meal_type=${mealType}`);
+        // Shuffle and take 3
+        const shuffled = response.data.sort(() => Math.random() - 0.5).slice(0, 3);
+        setMeals(shuffled);
+      } catch (e) {
+        console.error("Error fetching meals:", e);
+        toast.error("Couldn't load meals");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchMeals();
+  }, [mealType]);
+
+  const handleLike = () => {
+    const likedMeal = meals[currentIndex];
+    setSelectedMeal(likedMeal);
+    toast.success(`${likedMeal.name} it is!`, {
+      icon: <Heart className="text-primary" size={18} fill="currentColor" />
+    });
+  };
+
+  const handleSkip = () => {
+    if (currentIndex < meals.length - 1) {
+      setCurrentIndex(prev => prev + 1);
+      toast("Skipped!", { icon: <X size={18} /> });
+    } else {
+      toast.error("No more options! Try another meal type.");
     }
   };
 
-  useEffect(() => {
-    fetchSuggestions();
-  }, [fetchSuggestions]);
+  const handleReset = () => {
+    setSelectedMeal(null);
+    setCurrentIndex(0);
+    // Re-shuffle
+    setMeals(prev => [...prev].sort(() => Math.random() - 0.5));
+  };
 
   if (loading) {
     return (
-      <div className="app-container py-16 flex flex-col items-center justify-center min-h-[60vh]" data-testid="loading-state">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center" data-testid="swipe-loading">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 animate-pulse">
-          <ChefHat size={32} className="text-primary" strokeWidth={1.5} />
+          <Icon size={32} className={info.color} strokeWidth={1.5} />
         </div>
-        <p className="text-muted-foreground animate-fade-in">Finding today's meals...</p>
+        <p className="text-muted-foreground">Loading {info.label.toLowerCase()} options...</p>
+      </div>
+    );
+  }
+
+  // Selected meal confirmation screen
+  if (selectedMeal) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="meal-selected">
+        <div className="w-20 h-20 rounded-full bg-accent/10 flex items-center justify-center mb-6">
+          <Check size={40} className="text-accent" strokeWidth={2} />
+        </div>
+        <h2 className="heading-display text-2xl md:text-3xl text-center mb-2">Perfect choice!</h2>
+        <p className="text-body text-center mb-8">You're having</p>
+        
+        <div className="bg-white rounded-3xl shadow-xl overflow-hidden max-w-sm w-full border border-border/40">
+          <div className="h-48 overflow-hidden">
+            <img 
+              src={selectedMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+              alt={selectedMeal.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="p-6 text-center">
+            <h3 className="heading-section text-2xl mb-1">{selectedMeal.name}</h3>
+            {selectedMeal.name_hindi && (
+              <p className="text-primary font-medium">{selectedMeal.name_hindi}</p>
+            )}
+            <div className="flex items-center justify-center gap-4 mt-4 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Clock size={14} /> {selectedMeal.prep_time} min
+              </span>
+              {selectedMeal.is_vegetarian && (
+                <span className="flex items-center gap-1 text-accent">
+                  <Leaf size={14} /> Veg
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-4 mt-8">
+          <Button
+            variant="outline"
+            className="rounded-full px-6"
+            onClick={handleReset}
+            data-testid="choose-again-btn"
+          >
+            <RefreshCw size={16} className="mr-2" />
+            Choose Again
+          </Button>
+          <Button
+            className="btn-primary"
+            onClick={onBack}
+            data-testid="back-to-home-btn"
+          >
+            Done
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="app-container py-8 md:py-12" data-testid="home-page">
-      {/* Hero Section */}
-      <section className="mb-12 md:mb-16 animate-fade-in-up">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <GreetingIcon size={24} className="text-primary" strokeWidth={1.5} />
-          </div>
-          <div>
-            <p className="text-caption">{getDayOfWeek()}</p>
-            <h1 className="heading-display text-3xl md:text-4xl">{greeting.text}</h1>
-          </div>
+    <div className="min-h-[70vh] flex flex-col px-6 py-8" data-testid="swipe-interface">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          data-testid="back-btn"
+        >
+          <ArrowLeft size={20} />
+          <span>Back</span>
+        </button>
+        <div className="flex items-center gap-2">
+          <Icon size={20} className={info.color} />
+          <span className="font-medium">{info.label}</span>
         </div>
-        <p className="text-body text-lg max-w-xl mt-4">
-          Here's what you could have today. No stress, no decision fatigue — just simple, comforting choices.
-        </p>
-      </section>
+        <div className="text-sm text-muted-foreground">
+          {currentIndex + 1} / {meals.length}
+        </div>
+      </div>
 
-      {/* Today's Suggestions */}
-      <section className="space-y-8">
-        <div className="flex items-center justify-between">
-          <h2 className="heading-section">Today's Suggestions</h2>
-          <Button 
-            variant="ghost" 
-            className="rounded-full text-sm"
-            onClick={fetchSuggestions}
-            data-testid="refresh-all-btn"
-          >
-            <RefreshCw size={16} strokeWidth={1.5} className="mr-2" />
-            Refresh All
-          </Button>
-        </div>
+      {/* Swipe Area */}
+      <div className="flex-1 relative max-w-md mx-auto w-full" style={{ minHeight: '450px' }}>
+        {meals.map((meal, index) => (
+          <SwipeCard
+            key={meal.id}
+            meal={meal}
+            isActive={index === currentIndex}
+            onLike={handleLike}
+            onSkip={handleSkip}
+            style={{ index: index - currentIndex }}
+          />
+        ))}
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-          {/* Breakfast */}
-          <div className="animate-fade-in-up animation-delay-100">
-            <MealCard 
-              meal={suggestions?.breakfast}
-              showReason={true}
-              reason="A gentle start to your day"
-              onRefresh={() => refreshMeal("breakfast")}
-              isLoading={refreshing.breakfast}
-            />
-          </div>
-          
-          {/* Lunch */}
-          <div className="animate-fade-in-up animation-delay-200">
-            <MealCard 
-              meal={suggestions?.lunch}
-              showReason={true}
-              reason="Balanced and nourishing"
-              onRefresh={() => refreshMeal("lunch")}
-              isLoading={refreshing.lunch}
-            />
-          </div>
-          
-          {/* Dinner */}
-          <div className="animate-fade-in-up animation-delay-300">
-            <MealCard 
-              meal={suggestions?.dinner}
-              showReason={true}
-              reason="Easy on the evening"
-              onRefresh={() => refreshMeal("dinner")}
-              isLoading={refreshing.dinner}
-            />
-          </div>
-        </div>
-      </section>
+      {/* Action Buttons */}
+      <div className="flex items-center justify-center gap-6 mt-6">
+        <button
+          onClick={handleSkip}
+          className="w-16 h-16 rounded-full bg-white border-2 border-destructive/20 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive/50 transition-all"
+          data-testid="skip-btn"
+        >
+          <X size={28} className="text-destructive" />
+        </button>
+        <button
+          onClick={handleLike}
+          className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
+          data-testid="like-btn"
+        >
+          <Heart size={32} className="text-white" fill="white" />
+        </button>
+      </div>
 
-      {/* Quick Decide Section */}
-      <section className="mt-16 md:mt-24 text-center animate-fade-in-up animation-delay-400">
-        <div className="max-w-md mx-auto">
-          <h2 className="heading-section mb-4">Can't decide?</h2>
-          <p className="text-body mb-6">
-            Let us pick one for you based on the time of day and your preferences.
-          </p>
-          <Button 
-            className="btn-primary text-base px-8 py-4"
-            onClick={() => {
-              const mealType = greeting.mealFocus;
-              refreshMeal(mealType);
-              toast.success(`Here's a new ${mealType} idea!`);
-            }}
-            data-testid="decide-for-me-btn"
-          >
-            Decide for me
-          </Button>
-        </div>
-      </section>
+      {/* Hint */}
+      <p className="text-center text-sm text-muted-foreground mt-6">
+        Swipe right to select, left to skip
+      </p>
+    </div>
+  );
+};
+
+// Home Page with Tinder-style flow
+const HomePage = () => {
+  const [selectedMealType, setSelectedMealType] = useState(null);
+
+  if (selectedMealType) {
+    return (
+      <div className="app-container">
+        <SwipeInterface 
+          mealType={selectedMealType}
+          onBack={() => setSelectedMealType(null)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-container">
+      <MealTypeSelector onSelect={setSelectedMealType} />
     </div>
   );
 };
