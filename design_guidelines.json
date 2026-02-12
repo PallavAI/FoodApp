@@ -1,0 +1,126 @@
+{
+  "design_system": {
+    "name": "Sukoon (Peace)",
+    "philosophy": "Relief, not technology. The app should feel like a warm, helpful friend. Visuals should be organic, grounded, and spacious.",
+    "theme": "light",
+    "archetype": "Organic & Earthy"
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Playfair Display, serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-medium tracking-tight leading-tight",
+      "h2": "text-3xl md:text-4xl font-medium tracking-tight",
+      "h3": "text-2xl md:text-3xl font-medium",
+      "body_lg": "text-lg leading-relaxed",
+      "body_base": "text-base leading-relaxed text-muted-foreground",
+      "caption": "text-sm tracking-wide uppercase text-muted-foreground/80"
+    },
+    "imports": [
+      "@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');"
+    ]
+  },
+  "colors": {
+    "palette": {
+      "background": "#FFFCF5",
+      "foreground": "#2D3748",
+      "primary": "#C05621",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#E6FFFA",
+      "secondary_foreground": "#234E52",
+      "muted": "#F7FAFC",
+      "muted_foreground": "#718096",
+      "accent": "#38A169",
+      "accent_foreground": "#FFFFFF",
+      "border": "#E2E8F0",
+      "input": "#EDF2F7",
+      "ring": "#C05621"
+    },
+    "usage": {
+      "primary": "Main actions (Decide for Me), Active states",
+      "secondary": "Decorative backgrounds, weak tags",
+      "background": "Global page background (Warm Paper)",
+      "accent": "Success states, Vegetarian indicators"
+    }
+  },
+  "layout": {
+    "container": "max-w-5xl mx-auto px-6 md:px-12",
+    "spacing": {
+      "section_gap": "py-16 md:py-24",
+      "element_gap": "gap-6 md:gap-8",
+      "internal_padding": "p-6 md:p-8"
+    },
+    "grid_system": {
+      "dashboard": "grid grid-cols-1 md:grid-cols-12 gap-8",
+      "meal_cards": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    },
+    "border_radius": {
+      "card": "rounded-3xl",
+      "button": "rounded-full",
+      "input": "rounded-2xl"
+    }
+  },
+  "components": {
+    "buttons": {
+      "base": "rounded-full font-medium transition-all duration-300 ease-out active:scale-95",
+      "primary": "bg-primary text-white hover:bg-primary/90 shadow-lg shadow-primary/20",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      "ghost": "hover:bg-muted text-foreground"
+    },
+    "cards": {
+      "style": "bg-white border border-border/40 shadow-sm hover:shadow-md transition-all duration-500 rounded-3xl overflow-hidden",
+      "content_padding": "p-6 md:p-8"
+    },
+    "inputs": {
+      "style": "bg-white border-border focus:ring-2 focus:ring-primary/20 rounded-2xl h-12 px-4"
+    }
+  },
+  "visual_enhancers": {
+    "shadows": "shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
+    "textures": "Use subtle grain overlay on the background if possible for a paper feel.",
+    "motion": {
+      "hover": "transition-transform duration-300 ease-out hover:-translate-y-1",
+      "page_load": "animate-in fade-in slide-in-from-bottom-4 duration-700"
+    }
+  },
+  "assets": {
+    "images": {
+      "breakfast": [
+        "https://images.unsplash.com/photo-1683533678036-46ec6a0163d9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBicmVha2Zhc3QlMjBmb29kfGVufDB8fHx8MTc3MDg5NzQzOXww&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1683533678033-f5d60f0a3437?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjBicmVha2Zhc3QlMjBmb29kfGVufDB8fHx8MTc3MDg5NzQzOXww&ixlib=rb-4.1.0&q=85"
+      ],
+      "lunch": [
+        "https://images.unsplash.com/photo-1742281258189-3b933879867a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjB0aGFsaSUyMGx1bmNofGVufDB8fHx8MTc3MDg5NzQxNHww&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1742281257687-092746ad6021?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjB0aGFsaSUyMGx1bmNofGVufDB8fHx8MTc3MDg5NzQxNHww&ixlib=rb-4.1.0&q=85"
+      ],
+      "dinner": [
+        "https://images.unsplash.com/photo-1666251214795-a1296307d29c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBkaW5uZXIlMjByb3RpJTIwY3Vycnl8ZW58MHx8fHwxNzcwODk3NDE5fDA&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1586981114766-708f09a71e20?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjBkaW5uZXIlMjByb3RpJTIwY3Vycnl8ZW58MHx8fHwxNzcwODk3NDE5fDA&ixlib=rb-4.1.0&q=85"
+      ],
+      "decorative": [
+        "https://images.unsplash.com/photo-1730984654496-a3d3cb84179c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwxfHxmcmVzaCUyMHZlZ2V0YWJsZXMlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzcwODk3NDI0fDA&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1615301742388-f351709b7f6e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwyfHxmcmVzaCUyMHZlZ2V0YWJsZXMlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzcwODk3NDI0fDA&ixlib=rb-4.1.0&q=85"
+      ]
+    },
+    "icons": "Use 'lucide-react' with stroke-width={1.5} for a delicate, elegant look."
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Update tailwind.config.js with the 'colors' and 'borderRadius' defined above. Add the Google Fonts import to index.css.",
+    "2. LAYOUT: Use the 'container' class for all main page wrappers. Do not use full-width layouts except for background colors.",
+    "3. COMPONENTS: Customize Shadcn components. Remove sharp corners. Increase padding inside Cards and Dialogs.",
+    "4. VIBE CHECK: If it feels 'techy' or 'SaaS-like', it is wrong. It should feel like a digital magazine or a wellness journal.",
+    "5. IMAGES: Use the provided image URLs for the respective meal types. Do not use placeholders.",
+    "6. DATA-TESTID: Add data-testid to all interactive elements (buttons, inputs, cards) for testing."
+  ],
+  "universal_guidelines": [
+    "Avoid generic centered layouts. Use asymmetry where possible.",
+    "Use 2-3x more spacing than typical designs.",
+    "Never use pure black (#000000). Use the provided foreground color.",
+    "Interactive elements must have hover states.",
+    "Do not use 'Inter' for headings. Use 'Playfair Display'.",
+    "Use 'sonner' for toasts."
+  ]
+}
