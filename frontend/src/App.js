@@ -399,7 +399,7 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
 };
 
 // Meal Type Selector Component
-const MealTypeSelector = ({ onSelect }) => {
+const MealTypeSelector = ({ onSelect, userName }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
 
@@ -438,7 +438,9 @@ const MealTypeSelector = ({ onSelect }) => {
           <GreetingIcon size={32} className="text-primary" strokeWidth={1.5} />
         </div>
         <p className="text-caption mb-2">{getDayOfWeek()}</p>
-        <h1 className="heading-display text-3xl md:text-4xl mb-4">{greeting.text}</h1>
+        <h1 className="heading-display text-3xl md:text-4xl mb-4">
+          {greeting.text}{userName ? `, ${userName}` : ''}
+        </h1>
         <p className="text-body text-lg max-w-md mx-auto">
           What meal are you thinking about?
         </p>
