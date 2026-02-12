@@ -19,35 +19,43 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ## Core Requirements
 
 ### Functional
-1. **Meal Database**: Store Indian meals (Breakfast, Lunch, Dinner)
-2. **Recommendation Engine**: Rule-based suggestions based on:
-   - Meal type (breakfast/lunch/dinner)
-   - Day of week
-   - Meal category (light/medium/heavy)
-   - Prep time
-3. **Today's Suggestions**: Show 3 meals for the day
-4. **Meal Library**: Browse all available meals
+1. **Welcome/Onboarding**: Simple name entry to personalize experience
+2. **Meal Database**: Store Indian meals (Breakfast, Lunch, Dinner)
+3. **Recommendation Engine**: Rule-based suggestions based on meal type & day
+4. **Tinder-style Swipe**: Select meal type → Swipe through 3 options
+5. **Meal Library**: Browse all available meals with filters
 
 ### Non-Functional
-- Modern, minimal UI
-- Calm, supportive design (Sukoon theme)
+- Modern, minimal UI (Sukoon theme)
+- Calm, supportive design
 - Mobile responsive
 - Fast load times
 
 ## What's Been Implemented ✅
+
+### Welcome Page (v2)
+- [x] Personalized name entry
+- [x] 3 benefits showcase
+- [x] localStorage persistence
+- [x] Personalized greetings
+
+### Tinder-style Flow
+- [x] Meal type selector (Breakfast, Lunch, Dinner)
+- [x] Swipeable meal cards (3 options)
+- [x] Like/Skip functionality
+- [x] Confirmation screen
+- [x] "Choose Again" option
 
 ### Backend (FastAPI + MongoDB)
 - [x] Meal CRUD operations
 - [x] Rule-based recommendation engine
 - [x] Today's suggestions API
 - [x] Database seeding with 16 Indian meals
-- [x] Day-of-week aware recommendations
 
 ### Frontend (React)
-- [x] Home page with daily suggestions
+- [x] Welcome/Login page
+- [x] Tinder-style swipe interface
 - [x] Meal Library with filter tabs
-- [x] Refresh individual meals
-- [x] "Decide for me" quick action
 - [x] Responsive design
 - [x] Sukoon (Peace) design system
 
@@ -79,6 +87,13 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - **Backend**: FastAPI, Python
 - **Database**: MongoDB
 - **Fonts**: Playfair Display + Manrope
+
+## User Flow
+1. Welcome Page → Enter name
+2. Meal Type Selector → Choose Breakfast/Lunch/Dinner
+3. Swipe Interface → Browse 3 options, swipe right to select
+4. Confirmation → See selected meal
+5. Done or Choose Again
 
 ## Success Metrics
 - Daily food decisions feel quiet and predictable
