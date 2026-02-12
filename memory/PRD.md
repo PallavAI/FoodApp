@@ -100,9 +100,10 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ## User Flow
 1. Welcome Page → Enter name
 2. Meal Type Selector → Choose Breakfast/Lunch/Dinner
-3. Swipe Interface → Browse 3 options, swipe right to select
-4. Confirmation → See selected meal
-5. Done or Choose Again
+3. Swipe Interface → Browse 3 options, swipe right to like
+4. **Meal Detail Page** → See full info, "Keep Browsing" or "Make This Today"
+5. Home Screen → Shows selected meal under that type with checkmark
+6. Repeat for other meals or tap to change selection
 
 ## Success Metrics
 - Daily food decisions feel quiet and predictable
