@@ -662,7 +662,26 @@ const SwipeInterface = ({ mealType, onBack, onComplete }) => {
 
 // Home Page with Tinder-style flow
 const HomePage = () => {
+  const [userName, setUserName] = useState(() => localStorage.getItem("userName") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
+
+  const handleEnter = (name) => {
+    setUserName(name);
+    setIsLoggedIn(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("userName");
+    setUserName("");
+    setIsLoggedIn(false);
+    setSelectedMealType(null);
+  };
+
+  // Show welcome page if not logged in
+  if (!isLoggedIn) {
+    return <WelcomePage onEnter={handleEnter} />;
+  }
 
   if (selectedMealType) {
     return (
@@ -677,7 +696,7 @@ const HomePage = () => {
 
   return (
     <div className="app-container">
-      <MealTypeSelector onSelect={setSelectedMealType} />
+      <MealTypeSelector onSelect={setSelectedMealType} userName={userName} />
     </div>
   );
 };
