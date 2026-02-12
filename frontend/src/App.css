@@ -1,34 +1,83 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* Main App Styles - Sukoon Design System */
+
+.app-container {
+    @apply max-w-5xl mx-auto px-6 md:px-12;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+/* Card Styles */
+.meal-card {
+    @apply bg-white border border-border/40 shadow-sm hover:shadow-md transition-all duration-500 rounded-3xl overflow-hidden;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.meal-card:hover {
+    @apply -translate-y-1;
 }
 
-.App-link {
-    color: #61dafb;
+/* Button Styles */
+.btn-primary {
+    @apply rounded-full font-medium transition-all duration-300 ease-out active:scale-95 bg-primary text-white hover:bg-primary/90 shadow-lg shadow-primary/20 px-6 py-3;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.btn-secondary {
+    @apply rounded-full font-medium transition-all duration-300 ease-out active:scale-95 bg-secondary text-secondary-foreground hover:bg-secondary/80 px-6 py-3;
+}
+
+.btn-ghost {
+    @apply rounded-full font-medium transition-all duration-300 ease-out active:scale-95 hover:bg-muted text-foreground px-4 py-2;
+}
+
+/* Typography */
+.heading-display {
+    font-family: 'Playfair Display', serif;
+    @apply text-4xl md:text-5xl font-medium tracking-tight leading-tight text-foreground;
+}
+
+.heading-section {
+    font-family: 'Playfair Display', serif;
+    @apply text-2xl md:text-3xl font-medium tracking-tight text-foreground;
+}
+
+.text-body {
+    @apply text-base leading-relaxed text-muted-foreground;
+}
+
+.text-caption {
+    @apply text-sm tracking-wide uppercase text-muted-foreground/80;
+}
+
+/* Tag Styles */
+.tag {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-medium;
+}
+
+.tag-vegetarian {
+    @apply bg-accent/10 text-accent;
+}
+
+.tag-meal-type {
+    @apply bg-primary/10 text-primary;
+}
+
+/* Image placeholder with aspect ratio */
+.meal-image-container {
+    @apply relative overflow-hidden bg-muted;
+    aspect-ratio: 16 / 10;
+}
+
+.meal-image {
+    @apply w-full h-full object-cover transition-transform duration-700;
+}
+
+.meal-card:hover .meal-image {
+    @apply scale-105;
+}
+
+/* Section spacing */
+.section {
+    @apply py-12 md:py-16;
+}
+
+/* Greeting styles */
+.greeting-time {
+    @apply text-muted-foreground text-lg;
 }
