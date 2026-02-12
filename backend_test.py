@@ -1,0 +1,225 @@
+import requests
+import sys
+from datetime import datetime
+import json
+
+class MealAppAPITester:
+    def __init__(self, base_url="https://meal-maestro-129.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def run_test(self, name, method, endpoint, expected_status, data=None, check_response=None):
+        """Run a single API test"""
+        url = f"{self.api_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+
+        self.tests_run += 1
+        print(f"\n🔍 Testing {name}...")
+        print(f"   URL: {url}")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+
+            success = response.status_code == expected_status
+            
+            # Additional response checks
+            if success and check_response:
+                try:
+                    response_data = response.json()
+                    success = check_response(response_data)
+                except Exception as e:
+                    success = False
+                    print(f"   Response check failed: {str(e)}")
+
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                if response.status_code == 200:
+                    try:
+                        resp_json = response.json()
+                        if isinstance(resp_json, dict) and len(str(resp_json)) < 200:
+                            print(f"   Response: {resp_json}")
+                        elif isinstance(resp_json, list):
+                            print(f"   Response: List with {len(resp_json)} items")
+                    except:
+                        pass
+            else:
+                print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
+                try:
+                    error_resp = response.json()
+                    print(f"   Error: {error_resp}")
+                except:
+                    print(f"   Error: {response.text[:200]}")
+
+            self.test_results.append({
+                "test": name,
+                "success": success,
+                "status_code": response.status_code,
+                "expected_status": expected_status
+            })
+
+            return success, response.json() if success else {}
+
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            self.test_results.append({
+                "test": name,
+                "success": False,
+                "error": str(e)
+            })
+            return False, {}
+
+    def test_root_endpoint(self):
+        """Test API root endpoint"""
+        return self.run_test(
+            "API Root",
+            "GET",
+            "",
+            200,
+            check_response=lambda r: "message" in r
+        )
+
+    def test_seed_database(self):
+        """Test database seeding"""
+        return self.run_test(
+            "Seed Database",
+            "POST",
+            "seed",
+            200,
+            check_response=lambda r: "message" in r
+        )
+
+    def test_get_all_meals(self):
+        """Test getting all meals"""
+        success, response = self.run_test(
+            "Get All Meals",
+            "GET",
+            "meals",
+            200,
+            check_response=lambda r: isinstance(r, list) and len(r) > 0
+        )
+        return success, response
+
+    def test_get_meals_by_type(self):
+        """Test filtering meals by type"""
+        meal_types = ["breakfast", "lunch", "dinner"]
+        all_passed = True
+        
+        for meal_type in meal_types:
+            success, response = self.run_test(
+                f"Get {meal_type.title()} Meals",
+                "GET",
+                f"meals?meal_type={meal_type}",
+                200,
+                check_response=lambda r: isinstance(r, list) and all(m.get("meal_type") == meal_type for m in r)
+            )
+            if not success:
+                all_passed = False
+        
+        return all_passed
+
+    def test_get_today_suggestions(self):
+        """Test getting today's meal suggestions"""
+        return self.run_test(
+            "Get Today's Suggestions",
+            "GET",
+            "today",
+            200,
+            check_response=lambda r: (
+                "breakfast" in r and "lunch" in r and "dinner" in r and "day_of_week" in r
+            )
+        )
+
+    def test_get_recommendation(self):
+        """Test meal recommendation endpoint"""
+        meal_types = ["breakfast", "lunch", "dinner"]
+        all_passed = True
+        
+        for meal_type in meal_types:
+            success, response = self.run_test(
+                f"Get {meal_type.title()} Recommendation",
+                "POST",
+                "recommend",
+                200,
+                data={"meal_type": meal_type},
+                check_response=lambda r: "meal" in r and "reason" in r
+            )
+            if not success:
+                all_passed = False
+        
+        return all_passed
+
+    def test_get_specific_meal(self, meals_data):
+        """Test getting a specific meal by ID"""
+        if not meals_data or len(meals_data) == 0:
+            print("⚠️  Skipping specific meal test - no meals available")
+            return True
+            
+        meal_id = meals_data[0].get("id")
+        if not meal_id:
+            print("⚠️  Skipping specific meal test - no meal ID found")
+            return True
+            
+        return self.run_test(
+            "Get Specific Meal",
+            "GET",
+            f"meals/{meal_id}",
+            200,
+            check_response=lambda r: r.get("id") == meal_id
+        )[0]
+
+def main():
+    print("🍽️  Starting Meal App API Tests")
+    print("=" * 50)
+    
+    # Setup
+    tester = MealAppAPITester()
+    
+    # Test sequence
+    print("\n📋 Running API Tests...")
+    
+    # 1. Test root endpoint
+    tester.test_root_endpoint()
+    
+    # 2. Seed database
+    tester.test_seed_database()
+    
+    # 3. Test getting all meals
+    success, meals_data = tester.test_get_all_meals()
+    
+    # 4. Test filtering by meal type
+    tester.test_get_meals_by_type()
+    
+    # 5. Test today's suggestions
+    tester.test_get_today_suggestions()
+    
+    # 6. Test recommendations
+    tester.test_get_recommendation()
+    
+    # 7. Test specific meal retrieval
+    if success:
+        tester.test_get_specific_meal(meals_data)
+    
+    # Print final results
+    print("\n" + "=" * 50)
+    print(f"📊 Final Results: {tester.tests_passed}/{tester.tests_run} tests passed")
+    
+    if tester.tests_passed == tester.tests_run:
+        print("🎉 All tests passed!")
+        return 0
+    else:
+        print("❌ Some tests failed")
+        failed_tests = [t for t in tester.test_results if not t["success"]]
+        print(f"\nFailed tests: {len(failed_tests)}")
+        for test in failed_tests:
+            print(f"  - {test['test']}")
+        return 1
+
+if __name__ == "__main__":
+    sys.exit(main())
