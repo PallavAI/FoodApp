@@ -246,6 +246,12 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
 // Navigation Component
 const Navigation = () => {
   const location = useLocation();
+  const userName = localStorage.getItem("userName");
+  
+  const handleLogout = () => {
+    localStorage.removeItem("userName");
+    window.location.href = "/";
+  };
   
   return (
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/40">
@@ -258,6 +264,11 @@ const Navigation = () => {
         </Link>
         
         <div className="flex items-center gap-2">
+          {userName && (
+            <span className="text-sm text-muted-foreground mr-2 hidden sm:block">
+              Hi, {userName}
+            </span>
+          )}
           <Link to="/" data-testid="nav-home">
             <Button 
               variant={location.pathname === "/" ? "secondary" : "ghost"}
@@ -276,6 +287,16 @@ const Navigation = () => {
               <span className="ml-2 hidden sm:inline">All Meals</span>
             </Button>
           </Link>
+          {userName && (
+            <Button 
+              variant="ghost"
+              className="rounded-full text-muted-foreground hover:text-foreground"
+              onClick={handleLogout}
+              data-testid="logout-btn"
+            >
+              <X size={18} strokeWidth={1.5} />
+            </Button>
+          )}
         </div>
       </div>
     </nav>
