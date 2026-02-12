@@ -14,7 +14,12 @@ import {
   ChefHat,
   Utensils,
   Home as HomeIcon,
-  BookOpen
+  BookOpen,
+  Heart,
+  X,
+  Check,
+  ArrowLeft,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
