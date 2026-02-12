@@ -602,11 +602,12 @@ const MealTypeSelector = ({ onSelect, userName }) => {
 };
 
 // Swipe Interface Component
-const SwipeInterface = ({ mealType, onBack, onComplete }) => {
+const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [meals, setMeals] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedMeal, setSelectedMeal] = useState(null);
+  const [showDetail, setShowDetail] = useState(false);
 
   const mealTypeInfo = {
     breakfast: { label: 'Breakfast', icon: Sunrise, color: 'text-amber-600' },
@@ -639,9 +640,7 @@ const SwipeInterface = ({ mealType, onBack, onComplete }) => {
   const handleLike = () => {
     const likedMeal = meals[currentIndex];
     setSelectedMeal(likedMeal);
-    toast.success(`${likedMeal.name} it is!`, {
-      icon: <Heart className="text-primary" size={18} fill="currentColor" />
-    });
+    setShowDetail(true);
   };
 
   const handleSkip = () => {
@@ -653,8 +652,23 @@ const SwipeInterface = ({ mealType, onBack, onComplete }) => {
     }
   };
 
+  const handleBackFromDetail = () => {
+    setShowDetail(false);
+    setSelectedMeal(null);
+  };
+
+  const handleMakeToday = () => {
+    if (selectedMeal) {
+      onMealSelected(mealType, selectedMeal);
+      toast.success(`${selectedMeal.name} added to today's plan!`, {
+        icon: <Check className="text-accent" size={18} />
+      });
+    }
+  };
+
   const handleReset = () => {
     setSelectedMeal(null);
+    setShowDetail(false);
     setCurrentIndex(0);
     // Re-shuffle
     setMeals(prev => [...prev].sort(() => Math.random() - 0.5));
@@ -671,61 +685,14 @@ const SwipeInterface = ({ mealType, onBack, onComplete }) => {
     );
   }
 
-  // Selected meal confirmation screen
-  if (selectedMeal) {
+  // Show detail page when a meal is liked
+  if (showDetail && selectedMeal) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="meal-selected">
-        <div className="w-20 h-20 rounded-full bg-accent/10 flex items-center justify-center mb-6">
-          <Check size={40} className="text-accent" strokeWidth={2} />
-        </div>
-        <h2 className="heading-display text-2xl md:text-3xl text-center mb-2">Perfect choice!</h2>
-        <p className="text-body text-center mb-8">You're having</p>
-        
-        <div className="bg-white rounded-3xl shadow-xl overflow-hidden max-w-sm w-full border border-border/40">
-          <div className="h-48 overflow-hidden">
-            <img 
-              src={selectedMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
-              alt={selectedMeal.name}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="p-6 text-center">
-            <h3 className="heading-section text-2xl mb-1">{selectedMeal.name}</h3>
-            {selectedMeal.name_hindi && (
-              <p className="text-primary font-medium">{selectedMeal.name_hindi}</p>
-            )}
-            <div className="flex items-center justify-center gap-4 mt-4 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Clock size={14} /> {selectedMeal.prep_time} min
-              </span>
-              {selectedMeal.is_vegetarian && (
-                <span className="flex items-center gap-1 text-accent">
-                  <Leaf size={14} /> Veg
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-4 mt-8">
-          <Button
-            variant="outline"
-            className="rounded-full px-6"
-            onClick={handleReset}
-            data-testid="choose-again-btn"
-          >
-            <RefreshCw size={16} className="mr-2" />
-            Choose Again
-          </Button>
-          <Button
-            className="btn-primary"
-            onClick={onBack}
-            data-testid="back-to-home-btn"
-          >
-            Done
-          </Button>
-        </div>
-      </div>
+      <MealDetailPage 
+        meal={selectedMeal}
+        onBack={handleBackFromDetail}
+        onMakeToday={handleMakeToday}
+      />
     );
   }
 
