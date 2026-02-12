@@ -32,6 +32,118 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Welcome/Login Page Component
+const WelcomePage = ({ onEnter }) => {
+  const [name, setName] = useState("");
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  const handleEnter = () => {
+    if (!name.trim()) {
+      toast.error("Please enter your name");
+      return;
+    }
+    setIsAnimating(true);
+    localStorage.setItem("userName", name.trim());
+    setTimeout(() => {
+      onEnter(name.trim());
+    }, 300);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === "Enter") {
+      handleEnter();
+    }
+  };
+
+  const benefits = [
+    {
+      icon: Brain,
+      title: "No More Decision Fatigue",
+      description: "Stop overthinking what to eat. We'll suggest, you just pick."
+    },
+    {
+      icon: Smile,
+      title: "Peace at Mealtimes",
+      description: "End the daily 'what to cook?' stress with simple choices."
+    },
+    {
+      icon: HeartHandshake,
+      title: "Food That Feels Right",
+      description: "Comfort meals suited to your day, time, and mood."
+    }
+  ];
+
+  return (
+    <div className={`min-h-screen flex flex-col items-center justify-center px-6 py-12 transition-opacity duration-300 ${isAnimating ? 'opacity-0' : 'opacity-100'}`} data-testid="welcome-page">
+      {/* Logo & Heading */}
+      <div className="text-center mb-10 animate-fade-in-up">
+        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+          <ChefHat size={40} className="text-primary" strokeWidth={1.5} />
+        </div>
+        <h1 className="heading-display text-3xl md:text-5xl mb-3">
+          Aaj Khane
+        </h1>
+        <p className="text-body text-lg md:text-xl max-w-md mx-auto">
+          Let food decisions be simple again.
+        </p>
+      </div>
+
+      {/* Name Input Section */}
+      <div className="w-full max-w-sm mb-12 animate-fade-in-up animation-delay-200">
+        <label className="text-sm text-muted-foreground mb-2 block text-center">
+          What should we call you?
+        </label>
+        <div className="flex gap-3">
+          <Input
+            type="text"
+            placeholder="Enter your name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyPress={handleKeyPress}
+            className="h-14 rounded-2xl text-center text-lg border-2 border-border focus:border-primary/50 bg-white"
+            data-testid="name-input"
+          />
+          <Button
+            onClick={handleEnter}
+            className="h-14 w-14 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
+            data-testid="enter-btn"
+          >
+            <ArrowRight size={24} />
+          </Button>
+        </div>
+      </div>
+
+      {/* Benefits Section */}
+      <div className="w-full max-w-3xl animate-fade-in-up animation-delay-300">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {benefits.map((benefit, index) => {
+            const Icon = benefit.icon;
+            return (
+              <div
+                key={index}
+                className="text-center p-6 rounded-3xl bg-white/50 border border-border/30 hover:bg-white hover:shadow-sm transition-all duration-300"
+                style={{ animationDelay: `${300 + index * 100}ms` }}
+                data-testid={`benefit-${index + 1}`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+                  <Icon size={24} className="text-secondary-foreground" strokeWidth={1.5} />
+                </div>
+                <h3 className="font-semibold text-foreground mb-2">{benefit.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{benefit.description}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Footer tagline */}
+      <p className="text-xs text-muted-foreground/60 mt-12 animate-fade-in animation-delay-400">
+        Because food should nourish, not stress.
+      </p>
+    </div>
+  );
+};
+
 // Helper to get time-based greeting
 const getGreeting = () => {
   const hour = new Date().getHours();
