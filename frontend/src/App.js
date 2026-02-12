@@ -656,11 +656,15 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
 
 // Swipe Interface Component
 const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
-  const [meals, setMeals] = useState([]);
+  const [allMeals, setAllMeals] = useState([]);
+  const [displayedMeals, setDisplayedMeals] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedMeal, setSelectedMeal] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [showNoMore, setShowNoMore] = useState(false);
+  const maxRefreshes = 2;
 
   const mealTypeInfo = {
     breakfast: { label: 'Breakfast', icon: Sunrise, color: 'text-amber-600' },
@@ -677,9 +681,11 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         setLoading(true);
         await axios.post(`${API}/seed`);
         const response = await axios.get(`${API}/meals?meal_type=${mealType}`);
-        // Shuffle and take 3
-        const shuffled = response.data.sort(() => Math.random() - 0.5).slice(0, 3);
-        setMeals(shuffled);
+        // Shuffle all meals
+        const shuffled = response.data.sort(() => Math.random() - 0.5);
+        setAllMeals(shuffled);
+        // Take first 3 for display
+        setDisplayedMeals(shuffled.slice(0, 3));
       } catch (e) {
         console.error("Error fetching meals:", e);
         toast.error("Couldn't load meals");
@@ -691,18 +697,40 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   }, [mealType]);
 
   const handleLike = () => {
-    const likedMeal = meals[currentIndex];
+    const likedMeal = displayedMeals[currentIndex];
     setSelectedMeal(likedMeal);
     setShowDetail(true);
   };
 
   const handleSkip = () => {
-    if (currentIndex < meals.length - 1) {
+    if (currentIndex < displayedMeals.length - 1) {
       setCurrentIndex(prev => prev + 1);
       toast("Skipped!", { icon: <X size={18} /> });
-    } else {
-      toast.error("No more options! Try another meal type.");
     }
+    // Don't show error here - let the UI handle the "no more" state
+  };
+
+  const handleGetMoreRecommendations = () => {
+    if (refreshCount >= maxRefreshes) {
+      setShowNoMore(true);
+      return;
+    }
+
+    const startIndex = (refreshCount + 1) * 3;
+    const nextMeals = allMeals.slice(startIndex, startIndex + 3);
+    
+    if (nextMeals.length === 0) {
+      setShowNoMore(true);
+      toast.error("No more meals available!");
+      return;
+    }
+
+    setDisplayedMeals(nextMeals);
+    setCurrentIndex(0);
+    setRefreshCount(prev => prev + 1);
+    toast.success(`Here are ${nextMeals.length} more options!`, {
+      icon: <Sparkles size={18} className="text-primary" />
+    });
   };
 
   const handleBackFromDetail = () => {
@@ -719,13 +747,9 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     }
   };
 
-  const handleReset = () => {
-    setSelectedMeal(null);
-    setShowDetail(false);
-    setCurrentIndex(0);
-    // Re-shuffle
-    setMeals(prev => [...prev].sort(() => Math.random() - 0.5));
-  };
+  const isAtEnd = currentIndex >= displayedMeals.length - 1;
+  const canGetMore = refreshCount < maxRefreshes && !showNoMore;
+  const remainingRefreshes = maxRefreshes - refreshCount;
 
   if (loading) {
     return (
@@ -749,6 +773,30 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     );
   }
 
+  // Show "no more options" screen
+  if (showNoMore || (isAtEnd && !canGetMore && displayedMeals.length > 0)) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6" data-testid="no-more-options">
+        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-6">
+          <Utensils size={36} className="text-muted-foreground" strokeWidth={1.5} />
+        </div>
+        <h2 className="heading-section text-2xl text-center mb-3">That's all we have!</h2>
+        <p className="text-body text-center max-w-sm mb-8">
+          You've seen all our {info.label.toLowerCase()} options. Maybe try a different meal type?
+        </p>
+        <Button
+          variant="outline"
+          className="rounded-full px-8"
+          onClick={onBack}
+          data-testid="back-to-meals-btn"
+        >
+          <ArrowLeft size={18} className="mr-2" />
+          Back to Meals
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[70vh] flex flex-col px-6 py-8" data-testid="swipe-interface">
       {/* Header */}
@@ -766,13 +814,13 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
           <span className="font-medium">{info.label}</span>
         </div>
         <div className="text-sm text-muted-foreground">
-          {currentIndex + 1} / {meals.length}
+          {currentIndex + 1} / {displayedMeals.length}
         </div>
       </div>
 
       {/* Swipe Area */}
       <div className="flex-1 relative max-w-md mx-auto w-full" style={{ minHeight: '450px' }}>
-        {meals.map((meal, index) => (
+        {displayedMeals.map((meal, index) => (
           <SwipeCard
             key={meal.id}
             meal={meal}
@@ -786,25 +834,47 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 
       {/* Action Buttons */}
       <div className="flex items-center justify-center gap-6 mt-6">
-        <button
-          onClick={handleSkip}
-          className="w-16 h-16 rounded-full bg-white border-2 border-destructive/20 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive/50 transition-all"
-          data-testid="skip-btn"
-        >
-          <X size={28} className="text-destructive" />
-        </button>
-        <button
-          onClick={handleLike}
-          className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
-          data-testid="like-btn"
-        >
-          <Heart size={32} className="text-white" fill="white" />
-        </button>
+        {isAtEnd && canGetMore ? (
+          // Show "Get More" button when at end and can still refresh
+          <button
+            onClick={handleGetMoreRecommendations}
+            className="flex items-center gap-3 bg-secondary text-secondary-foreground px-8 py-4 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all"
+            data-testid="get-more-btn"
+          >
+            <RefreshCw size={22} />
+            <div className="text-left">
+              <p className="font-medium">Show More Options</p>
+              <p className="text-xs text-muted-foreground">{remainingRefreshes} {remainingRefreshes === 1 ? 'refresh' : 'refreshes'} left</p>
+            </div>
+          </button>
+        ) : (
+          // Normal skip/like buttons
+          <>
+            <button
+              onClick={handleSkip}
+              disabled={isAtEnd}
+              className={`w-16 h-16 rounded-full bg-white border-2 border-destructive/20 flex items-center justify-center shadow-lg transition-all ${isAtEnd ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110 hover:border-destructive/50'}`}
+              data-testid="skip-btn"
+            >
+              <X size={28} className="text-destructive" />
+            </button>
+            <button
+              onClick={handleLike}
+              className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
+              data-testid="like-btn"
+            >
+              <Heart size={32} className="text-white" fill="white" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Hint */}
       <p className="text-center text-sm text-muted-foreground mt-6">
-        Swipe right to select, left to skip
+        {isAtEnd && canGetMore 
+          ? "Not finding what you want? Get more options!"
+          : "Swipe right to select, left to skip"
+        }
       </p>
     </div>
   );
