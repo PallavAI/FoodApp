@@ -303,6 +303,115 @@ const Navigation = () => {
   );
 };
 
+// Meal Detail Page Component
+const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
+  if (!meal) return null;
+
+  return (
+    <div className="min-h-[80vh] flex flex-col animate-fade-in-up" data-testid="meal-detail-page">
+      {/* Hero Image */}
+      <div className="relative h-64 md:h-80 overflow-hidden rounded-b-3xl">
+        <img 
+          src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+          alt={meal.name}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+        
+        {/* Back Button */}
+        <button
+          onClick={onBack}
+          className="absolute top-6 left-6 p-3 bg-white/90 backdrop-blur rounded-full shadow-lg hover:bg-white transition-all"
+          data-testid="detail-back-btn"
+        >
+          <ArrowLeft size={20} className="text-foreground" />
+        </button>
+
+        {/* Tags on image */}
+        <div className="absolute bottom-6 left-6 flex gap-2">
+          {meal.is_vegetarian && (
+            <span className="bg-accent text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
+              <Leaf size={14} /> Vegetarian
+            </span>
+          )}
+          <span className="bg-white/20 backdrop-blur text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
+            <Clock size={14} /> {meal.prep_time} min
+          </span>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 p-6 md:p-8 max-w-2xl mx-auto w-full">
+        {/* Title */}
+        <div className="text-center mb-6">
+          <h1 className="heading-display text-3xl md:text-4xl mb-2">{meal.name}</h1>
+          {meal.name_hindi && (
+            <p className="text-primary text-lg font-medium">{meal.name_hindi}</p>
+          )}
+        </div>
+
+        {/* Description */}
+        <p className="text-body text-center text-lg leading-relaxed mb-8">
+          {meal.description}
+        </p>
+
+        {/* Tags */}
+        {meal.tags && meal.tags.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 mb-8">
+            {meal.tags.map((tag, idx) => (
+              <span 
+                key={idx} 
+                className="text-sm text-muted-foreground bg-muted px-4 py-2 rounded-full"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Category & Cuisine */}
+        <div className="flex justify-center gap-6 text-sm text-muted-foreground mb-10">
+          <div className="text-center">
+            <p className="font-medium text-foreground capitalize">{meal.category}</p>
+            <p>Category</p>
+          </div>
+          <div className="w-px bg-border" />
+          <div className="text-center">
+            <p className="font-medium text-foreground">{meal.cuisine}</p>
+            <p>Cuisine</p>
+          </div>
+          <div className="w-px bg-border" />
+          <div className="text-center">
+            <p className="font-medium text-foreground capitalize">{meal.meal_type}</p>
+            <p>Meal</p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Button
+            variant="outline"
+            className="rounded-full px-8 py-6 text-base"
+            onClick={onBack}
+            data-testid="keep-browsing-btn"
+          >
+            <ArrowLeft size={18} className="mr-2" />
+            Keep Browsing
+          </Button>
+          <Button
+            className="btn-primary px-8 py-6 text-base"
+            onClick={onMakeToday}
+            data-testid="make-today-btn"
+          >
+            <Check size={18} className="mr-2" />
+            Make This Today
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Swipe Card Component for Tinder-style interaction
 const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
