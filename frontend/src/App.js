@@ -529,7 +529,7 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
 };
 
 // Meal Type Selector Component
-const MealTypeSelector = ({ onSelect, userName }) => {
+const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
 
@@ -540,6 +540,7 @@ const MealTypeSelector = ({ onSelect, userName }) => {
       hindi: 'नाश्ता',
       icon: Sunrise, 
       color: 'bg-amber-50 hover:bg-amber-100 border-amber-200',
+      selectedColor: 'bg-amber-100 border-amber-300',
       iconColor: 'text-amber-600'
     },
     { 
@@ -548,6 +549,7 @@ const MealTypeSelector = ({ onSelect, userName }) => {
       hindi: 'दोपहर का खाना',
       icon: Sun, 
       color: 'bg-orange-50 hover:bg-orange-100 border-orange-200',
+      selectedColor: 'bg-orange-100 border-orange-300',
       iconColor: 'text-orange-600'
     },
     { 
@@ -556,9 +558,12 @@ const MealTypeSelector = ({ onSelect, userName }) => {
       hindi: 'रात का खाना',
       icon: Moon, 
       color: 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200',
+      selectedColor: 'bg-indigo-100 border-indigo-300',
       iconColor: 'text-indigo-600'
     },
   ];
+
+  const hasAnySelection = Object.values(todaysMeals || {}).some(m => m);
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-6" data-testid="meal-type-selector">
@@ -572,31 +577,79 @@ const MealTypeSelector = ({ onSelect, userName }) => {
           {greeting.text}{userName ? `, ${userName}` : ''}
         </h1>
         <p className="text-body text-lg max-w-md mx-auto">
-          What meal are you thinking about?
+          {hasAnySelection 
+            ? "Here's your plan for today. Tap to change any meal."
+            : "What meal are you thinking about?"
+          }
         </p>
       </div>
 
       {/* Meal Type Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl">
         {mealTypes.map((item, index) => {
           const Icon = item.icon;
+          const selectedMeal = todaysMeals?.[item.type];
+          const hasSelection = !!selectedMeal;
+          
           return (
             <button
               key={item.type}
               onClick={() => onSelect(item.type)}
-              className={`${item.color} border-2 rounded-3xl p-8 transition-all duration-300 hover:scale-105 hover:shadow-lg animate-fade-in-up group`}
+              className={`${hasSelection ? item.selectedColor : item.color} border-2 rounded-3xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-lg animate-fade-in-up group relative overflow-hidden`}
               style={{ animationDelay: `${index * 100}ms` }}
               data-testid={`select-${item.type}`}
             >
-              <div className={`w-14 h-14 rounded-2xl bg-white flex items-center justify-center mx-auto mb-4 shadow-sm group-hover:scale-110 transition-transform`}>
-                <Icon size={28} className={item.iconColor} strokeWidth={1.5} />
+              {/* Selected indicator */}
+              {hasSelection && (
+                <div className="absolute top-3 right-3">
+                  <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center">
+                    <Check size={14} className="text-white" strokeWidth={3} />
+                  </div>
+                </div>
+              )}
+              
+              <div className={`w-12 h-12 rounded-2xl bg-white flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:scale-110 transition-transform`}>
+                <Icon size={24} className={item.iconColor} strokeWidth={1.5} />
               </div>
-              <h3 className="heading-section text-xl mb-1">{item.label}</h3>
-              <p className="text-muted-foreground text-sm">{item.hindi}</p>
+              <h3 className="heading-section text-lg mb-1">{item.label}</h3>
+              
+              {hasSelection ? (
+                <div className="mt-2" data-testid={`selected-meal-${item.type}`}>
+                  <p className="text-foreground font-medium text-sm">{selectedMeal.name}</p>
+                  {selectedMeal.name_hindi && (
+                    <p className="text-muted-foreground text-xs">{selectedMeal.name_hindi}</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-xs mt-1">{item.hindi}</p>
+              )}
             </button>
           );
         })}
       </div>
+
+      {/* Today's Plan Summary */}
+      {hasAnySelection && (
+        <div className="mt-10 text-center animate-fade-in-up animation-delay-300">
+          <p className="text-sm text-muted-foreground mb-4">Today's Plan</p>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {Object.entries(todaysMeals).map(([type, meal]) => {
+              if (!meal) return null;
+              return (
+                <span 
+                  key={type}
+                  className="inline-flex items-center gap-2 bg-white border border-border/50 rounded-full px-4 py-2 text-sm"
+                >
+                  {type === 'breakfast' && <Sunrise size={14} className="text-amber-600" />}
+                  {type === 'lunch' && <Sun size={14} className="text-orange-600" />}
+                  {type === 'dinner' && <Moon size={14} className="text-indigo-600" />}
+                  {meal.name}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
