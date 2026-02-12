@@ -849,17 +849,34 @@ const Footer = () => (
 
 // Main App
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
+
+  // Listen for storage changes to update login state
+  useEffect(() => {
+    const checkLogin = () => {
+      setIsLoggedIn(!!localStorage.getItem("userName"));
+    };
+    window.addEventListener("storage", checkLogin);
+    
+    // Also check on route changes
+    const interval = setInterval(checkLogin, 500);
+    return () => {
+      window.removeEventListener("storage", checkLogin);
+      clearInterval(interval);
+    };
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col">
       <BrowserRouter>
-        <Navigation />
+        {isLoggedIn && <Navigation />}
         <main className="flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/library" element={<LibraryPage />} />
           </Routes>
         </main>
-        <Footer />
+        {isLoggedIn && <Footer />}
       </BrowserRouter>
       <Toaster position="bottom-center" richColors />
     </div>
