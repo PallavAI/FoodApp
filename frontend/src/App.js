@@ -815,6 +815,20 @@ const HomePage = () => {
   const [userName, setUserName] = useState(() => localStorage.getItem("userName") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
+  const [todaysMeals, setTodaysMeals] = useState(() => {
+    const saved = localStorage.getItem("todaysMeals");
+    const savedDate = localStorage.getItem("todaysMealsDate");
+    const today = new Date().toDateString();
+    
+    // Reset if it's a new day
+    if (savedDate !== today) {
+      localStorage.removeItem("todaysMeals");
+      localStorage.setItem("todaysMealsDate", today);
+      return { breakfast: null, lunch: null, dinner: null };
+    }
+    
+    return saved ? JSON.parse(saved) : { breakfast: null, lunch: null, dinner: null };
+  });
 
   const handleEnter = (name) => {
     setUserName(name);
@@ -823,9 +837,20 @@ const HomePage = () => {
 
   const handleLogout = () => {
     localStorage.removeItem("userName");
+    localStorage.removeItem("todaysMeals");
+    localStorage.removeItem("todaysMealsDate");
     setUserName("");
     setIsLoggedIn(false);
     setSelectedMealType(null);
+    setTodaysMeals({ breakfast: null, lunch: null, dinner: null });
+  };
+
+  const handleMealSelected = (mealType, meal) => {
+    const updated = { ...todaysMeals, [mealType]: meal };
+    setTodaysMeals(updated);
+    localStorage.setItem("todaysMeals", JSON.stringify(updated));
+    localStorage.setItem("todaysMealsDate", new Date().toDateString());
+    setSelectedMealType(null); // Go back to home
   };
 
   // Show welcome page if not logged in
@@ -839,6 +864,7 @@ const HomePage = () => {
         <SwipeInterface 
           mealType={selectedMealType}
           onBack={() => setSelectedMealType(null)}
+          onMealSelected={handleMealSelected}
         />
       </div>
     );
@@ -846,7 +872,11 @@ const HomePage = () => {
 
   return (
     <div className="app-container">
-      <MealTypeSelector onSelect={setSelectedMealType} userName={userName} />
+      <MealTypeSelector 
+        onSelect={setSelectedMealType} 
+        userName={userName}
+        todaysMeals={todaysMeals}
+      />
     </div>
   );
 };
