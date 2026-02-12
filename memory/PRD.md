@@ -43,8 +43,16 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] Meal type selector (Breakfast, Lunch, Dinner)
 - [x] Swipeable meal cards (3 options)
 - [x] Like/Skip functionality
-- [x] Confirmation screen
-- [x] "Choose Again" option
+- [x] **Meal Detail Page** with full info
+- [x] "Keep Browsing" option
+- [x] "Make This Today" selection
+
+### Home Screen
+- [x] Shows selected meals under each type
+- [x] Green checkmarks on selected meals
+- [x] "Today's Plan" summary at bottom
+- [x] Can tap to change selections
+- [x] Persists selections per day
 
 ### Backend (FastAPI + MongoDB)
 - [x] Meal CRUD operations
@@ -55,6 +63,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ### Frontend (React)
 - [x] Welcome/Login page
 - [x] Tinder-style swipe interface
+- [x] Meal Detail Page
 - [x] Meal Library with filter tabs
 - [x] Responsive design
 - [x] Sukoon (Peace) design system
