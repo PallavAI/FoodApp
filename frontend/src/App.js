@@ -57,17 +57,14 @@ const WelcomePage = ({ onEnter }) => {
 
   const benefits = [
     {
-      icon: Brain,
       title: "No More Decision Fatigue",
       description: "Stop overthinking what to eat. We'll suggest, you just pick."
     },
     {
-      icon: Smile,
       title: "Peace at Mealtimes",
       description: "End the daily 'what to cook?' stress with simple choices."
     },
     {
-      icon: HeartHandshake,
       title: "Food That Feels Right",
       description: "Comfort meals suited to your day, time, and mood."
     }
@@ -81,7 +78,7 @@ const WelcomePage = ({ onEnter }) => {
           <ChefHat size={40} className="text-primary" strokeWidth={1.5} />
         </div>
         <h1 className="heading-display text-3xl md:text-5xl mb-3">
-          Aaj Khane
+          Aaj kya khayenge
         </h1>
         <p className="text-body text-lg md:text-xl max-w-md mx-auto">
           Let food decisions be simple again.
@@ -113,26 +110,20 @@ const WelcomePage = ({ onEnter }) => {
         </div>
       </div>
 
-      {/* Benefits Section */}
+      {/* Benefits Section - Without Icons */}
       <div className="w-full max-w-3xl animate-fade-in-up animation-delay-300">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {benefits.map((benefit, index) => {
-            const Icon = benefit.icon;
-            return (
-              <div
-                key={index}
-                className="text-center p-6 rounded-3xl bg-white/50 border border-border/30 hover:bg-white hover:shadow-sm transition-all duration-300"
-                style={{ animationDelay: `${300 + index * 100}ms` }}
-                data-testid={`benefit-${index + 1}`}
-              >
-                <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
-                  <Icon size={24} className="text-secondary-foreground" strokeWidth={1.5} />
-                </div>
-                <h3 className="font-semibold text-foreground mb-2">{benefit.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{benefit.description}</p>
-              </div>
-            );
-          })}
+          {benefits.map((benefit, index) => (
+            <div
+              key={index}
+              className="text-center p-6 rounded-3xl bg-white/50 border border-border/30 hover:bg-white hover:shadow-sm transition-all duration-300"
+              style={{ animationDelay: `${300 + index * 100}ms` }}
+              data-testid={`benefit-${index + 1}`}
+            >
+              <h3 className="font-semibold text-foreground mb-2">{benefit.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{benefit.description}</p>
+            </div>
+          ))}
         </div>
       </div>
 
