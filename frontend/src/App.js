@@ -663,6 +663,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [selectedMeal, setSelectedMeal] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const [showGetMore, setShowGetMore] = useState(false);
   const [showNoMore, setShowNoMore] = useState(false);
   const maxRefreshes = 2;
 
@@ -704,30 +705,34 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 
   const handleSkip = () => {
     if (currentIndex < displayedMeals.length - 1) {
+      // Not at last card, just move to next
       setCurrentIndex(prev => prev + 1);
       toast("Skipped!", { icon: <X size={18} /> });
+    } else {
+      // At last card and skipping - show "Get More" or "No More" screen
+      toast("Skipped!", { icon: <X size={18} /> });
+      if (refreshCount < maxRefreshes) {
+        setShowGetMore(true);
+      } else {
+        setShowNoMore(true);
+      }
     }
-    // Don't show error here - let the UI handle the "no more" state
   };
 
   const handleGetMoreRecommendations = () => {
-    if (refreshCount >= maxRefreshes) {
-      setShowNoMore(true);
-      return;
-    }
-
     const startIndex = (refreshCount + 1) * 3;
     const nextMeals = allMeals.slice(startIndex, startIndex + 3);
     
     if (nextMeals.length === 0) {
+      setShowGetMore(false);
       setShowNoMore(true);
-      toast.error("No more meals available!");
       return;
     }
 
     setDisplayedMeals(nextMeals);
     setCurrentIndex(0);
     setRefreshCount(prev => prev + 1);
+    setShowGetMore(false);
     toast.success(`Here are ${nextMeals.length} more options!`, {
       icon: <Sparkles size={18} className="text-primary" />
     });
@@ -747,8 +752,6 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     }
   };
 
-  const isAtEnd = currentIndex >= displayedMeals.length - 1;
-  const canGetMore = refreshCount < maxRefreshes && !showNoMore;
   const remainingRefreshes = maxRefreshes - refreshCount;
 
   if (loading) {
@@ -773,10 +776,47 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     );
   }
 
-  // Show "no more options" screen
-  if (showNoMore || (isAtEnd && !canGetMore && displayedMeals.length > 0)) {
+  // Show "Get More Recommendations" screen after rejecting all 3
+  if (showGetMore) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6" data-testid="no-more-options">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="get-more-screen">
+        <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-6">
+          <RefreshCw size={36} className="text-secondary-foreground" strokeWidth={1.5} />
+        </div>
+        <h2 className="heading-section text-2xl text-center mb-3">Not what you're looking for?</h2>
+        <p className="text-body text-center max-w-sm mb-2">
+          No worries! We have more {info.label.toLowerCase()} options for you.
+        </p>
+        <p className="text-sm text-muted-foreground mb-8">
+          {remainingRefreshes} {remainingRefreshes === 1 ? 'refresh' : 'refreshes'} remaining
+        </p>
+        <div className="flex flex-col sm:flex-row gap-4">
+          <Button
+            variant="outline"
+            className="rounded-full px-8"
+            onClick={onBack}
+            data-testid="back-to-meals-btn"
+          >
+            <ArrowLeft size={18} className="mr-2" />
+            Back to Meals
+          </Button>
+          <Button
+            className="btn-primary px-8"
+            onClick={handleGetMoreRecommendations}
+            data-testid="get-more-btn"
+          >
+            <Sparkles size={18} className="mr-2" />
+            Show More Options
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Show "No More Options" screen
+  if (showNoMore) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="no-more-screen">
         <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-6">
           <Utensils size={36} className="text-muted-foreground" strokeWidth={1.5} />
         </div>
@@ -832,49 +872,27 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         ))}
       </div>
 
-      {/* Action Buttons */}
+      {/* Action Buttons - Always show skip and like */}
       <div className="flex items-center justify-center gap-6 mt-6">
-        {isAtEnd && canGetMore ? (
-          // Show "Get More" button when at end and can still refresh
-          <button
-            onClick={handleGetMoreRecommendations}
-            className="flex items-center gap-3 bg-secondary text-secondary-foreground px-8 py-4 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all"
-            data-testid="get-more-btn"
-          >
-            <RefreshCw size={22} />
-            <div className="text-left">
-              <p className="font-medium">Show More Options</p>
-              <p className="text-xs text-muted-foreground">{remainingRefreshes} {remainingRefreshes === 1 ? 'refresh' : 'refreshes'} left</p>
-            </div>
-          </button>
-        ) : (
-          // Normal skip/like buttons
-          <>
-            <button
-              onClick={handleSkip}
-              disabled={isAtEnd}
-              className={`w-16 h-16 rounded-full bg-white border-2 border-destructive/20 flex items-center justify-center shadow-lg transition-all ${isAtEnd ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110 hover:border-destructive/50'}`}
-              data-testid="skip-btn"
-            >
-              <X size={28} className="text-destructive" />
-            </button>
-            <button
-              onClick={handleLike}
-              className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
-              data-testid="like-btn"
-            >
-              <Heart size={32} className="text-white" fill="white" />
-            </button>
-          </>
-        )}
+        <button
+          onClick={handleSkip}
+          className="w-16 h-16 rounded-full bg-white border-2 border-destructive/20 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive/50 transition-all"
+          data-testid="skip-btn"
+        >
+          <X size={28} className="text-destructive" />
+        </button>
+        <button
+          onClick={handleLike}
+          className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
+          data-testid="like-btn"
+        >
+          <Heart size={32} className="text-white" fill="white" />
+        </button>
       </div>
 
       {/* Hint */}
       <p className="text-center text-sm text-muted-foreground mt-6">
-        {isAtEnd && canGetMore 
-          ? "Not finding what you want? Get more options!"
-          : "Swipe right to select, left to skip"
-        }
+        Swipe right to select, left to skip
       </p>
     </div>
   );
