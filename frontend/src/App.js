@@ -690,7 +690,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const handleMakeToday = () => {
     if (selectedMeal) {
       onMealSelected(mealType, selectedMeal);
-      toast.success(`${selectedMeal.name} added to today's plan!`, {
+      toast.success(`${selectedMeal.meal_name} added to today's plan!`, {
         icon: <Check className="text-accent" size={18} />
       });
     }
