@@ -512,6 +512,242 @@ async def get_meal_history(user_email: str, limit: int = 30):
     
     return result
 
+
+# ============================================
+# USER ACTIONS ENDPOINTS (For Personalization)
+# ============================================
+
+@api_router.post("/actions")
+async def save_user_action(action: UserActionCreate):
+    """Save a user action (like, skip, select) for personalization"""
+    user_action = UserAction(
+        user_email=action.user_email.lower(),
+        action_type=action.action_type.lower(),
+        meal_id=action.meal_id,
+        meal_name=action.meal_name,
+        meal_type=action.meal_type.lower(),
+        cuisine=action.cuisine,
+        base=action.base,
+        complexity=action.complexity,
+        day_of_week=datetime.now(timezone.utc).strftime("%A").lower()
+    )
+    
+    doc = user_action.model_dump()
+    doc['timestamp'] = doc['timestamp'].isoformat()
+    
+    await db.user_actions.insert_one(doc)
+    return {"message": "Action saved", "action_type": action.action_type}
+
+
+@api_router.get("/actions/{user_email}/preferences", response_model=UserPreferences)
+async def get_user_preferences(user_email: str):
+    """Get computed user preferences from their action history"""
+    actions = await db.user_actions.find(
+        {"user_email": user_email.lower()},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    if not actions:
+        return UserPreferences()
+    
+    # Count preferences from actions
+    cuisine_scores = {}
+    base_scores = {}
+    complexity_scores = {}
+    liked_meals = set()
+    skipped_meals = set()
+    
+    for action in actions:
+        action_type = action.get("action_type", "")
+        cuisine = action.get("cuisine", "")
+        base = action.get("base", "")
+        complexity = action.get("complexity", "")
+        meal_id = action.get("meal_id", "")
+        
+        # Weight: select=3, like=2, skip=-1
+        if action_type == "select":
+            weight = 3
+            liked_meals.add(meal_id)
+        elif action_type == "like":
+            weight = 2
+            liked_meals.add(meal_id)
+        elif action_type == "skip":
+            weight = -1
+            skipped_meals.add(meal_id)
+        else:
+            weight = 0
+        
+        if cuisine:
+            cuisine_scores[cuisine] = cuisine_scores.get(cuisine, 0) + weight
+        if base:
+            base_scores[base] = base_scores.get(base, 0) + weight
+        if complexity:
+            complexity_scores[complexity] = complexity_scores.get(complexity, 0) + weight
+    
+    # Sort by score and get top preferences
+    preferred_cuisines = sorted(cuisine_scores.keys(), key=lambda x: cuisine_scores[x], reverse=True)[:3]
+    preferred_bases = sorted(base_scores.keys(), key=lambda x: base_scores[x], reverse=True)[:2]
+    preferred_complexity = sorted(complexity_scores.keys(), key=lambda x: complexity_scores[x], reverse=True)[:2]
+    
+    return UserPreferences(
+        preferred_cuisines=preferred_cuisines,
+        preferred_bases=preferred_bases,
+        preferred_complexity=preferred_complexity,
+        liked_meal_ids=list(liked_meals),
+        skipped_meal_ids=list(skipped_meals),
+        total_actions=len(actions)
+    )
+
+
+# ============================================
+# PERSONALIZATION ENGINE
+# ============================================
+
+async def get_personalized_score(meal: dict, user_email: str) -> int:
+    """
+    Calculate personalization score for a meal based on user's history.
+    Returns a score that can be added to the day-of-week weight.
+    
+    Score ranges: -5 to +10
+    """
+    if not user_email:
+        return 0
+    
+    # Get user preferences
+    prefs = await get_user_preferences(user_email)
+    
+    if prefs.total_actions == 0:
+        return 0  # No history, no personalization
+    
+    score = 0
+    meal_id = meal.get("meal_id", "")
+    cuisine = meal.get("cuisine", "")
+    base = meal.get("base", "")
+    complexity = meal.get("complexity", "")
+    
+    # Previously liked meal - big bonus
+    if meal_id in prefs.liked_meal_ids:
+        score += 4
+    
+    # Previously skipped - penalty
+    if meal_id in prefs.skipped_meal_ids:
+        score -= 3
+    
+    # Preferred cuisine match
+    if cuisine in prefs.preferred_cuisines:
+        cuisine_rank = prefs.preferred_cuisines.index(cuisine)
+        score += (3 - cuisine_rank)  # Top cuisine = +3, second = +2, third = +1
+    
+    # Preferred base match
+    if base in prefs.preferred_bases:
+        base_rank = prefs.preferred_bases.index(base)
+        score += (2 - base_rank)  # Top base = +2, second = +1
+    
+    # Preferred complexity match
+    if complexity in prefs.preferred_complexity:
+        score += 1
+    
+    return score
+
+
+async def get_recommendation_with_personalization(meal_type: str, day_of_week: str, user_email: str = None) -> tuple:
+    """
+    Get a meal recommendation combining:
+    1. Personalization score (user history)
+    2. Day-of-week score (existing logic)
+    
+    Personalization is ADDITIVE to day-of-week, not replacement.
+    """
+    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
+    
+    # Query meals matching the type (primary or secondary)
+    query = {
+        "$or": [
+            {"primary_meal_type": meal_type.capitalize()},
+            {"secondary_meal_type": meal_type.capitalize()}
+        ]
+    }
+    
+    meals = await db.meals.find(query, {"_id": 0}).to_list(100)
+    
+    if not meals:
+        return None, "No meals found"
+    
+    # Calculate combined scores for each meal
+    scored_meals = []
+    
+    for meal in meals:
+        # Day-of-week score (existing logic)
+        day_score = 1
+        meal_id = meal.get("meal_id", "")
+        complexity = meal.get("complexity", "Easy")
+        base = meal.get("base", "Other")
+        
+        if day_of_week in ["monday", "tuesday"]:
+            if meal_id in SIMPLE_MEALS:
+                day_score += 3
+            if complexity == "Easy":
+                day_score += 2
+        
+        if day_of_week in ["friday", "saturday"]:
+            if meal_id in FUN_MEALS:
+                day_score += 4
+            if complexity == "Medium":
+                day_score += 2
+        
+        if day_of_week == "sunday":
+            if meal_type.lower() == "dinner" and complexity == "Easy":
+                day_score += 2
+            if meal_type.lower() == "breakfast" and complexity == "Medium":
+                day_score += 2
+        
+        if base in day_config.get("prefer_base", []):
+            day_score += 1
+        
+        if complexity in day_config.get("prefer_complexity", ["Easy"]):
+            day_score += 1
+        
+        # Personalization score (NEW)
+        personal_score = await get_personalized_score(meal, user_email) if user_email else 0
+        
+        # Combined score
+        total_score = day_score + personal_score
+        
+        # Ensure minimum score of 1
+        total_score = max(1, total_score)
+        
+        scored_meals.append((meal, total_score, personal_score > 0))
+    
+    # Create weighted list
+    weighted_meals = []
+    has_personalization = False
+    
+    for meal, score, is_personalized in scored_meals:
+        weighted_meals.extend([meal] * score)
+        if is_personalized:
+            has_personalization = True
+    
+    if not weighted_meals:
+        weighted_meals = meals
+    
+    selected_meal = random.choice(weighted_meals)
+    
+    # Generate reason
+    reason = get_recommendation_reason(selected_meal, day_of_week, meal_type)
+    
+    # Add personalization hint to reason if applicable
+    if has_personalization and user_email:
+        prefs = await get_user_preferences(user_email)
+        if selected_meal.get("meal_id") in prefs.liked_meal_ids:
+            reason = "You loved this before!"
+        elif selected_meal.get("cuisine") in prefs.preferred_cuisines[:1]:
+            reason = f"Based on your taste for {selected_meal.get('cuisine')} cuisine"
+    
+    if isinstance(selected_meal.get('created_at'), str):
+        selected_meal['created_at'] = datetime.fromisoformat(selected_meal['created_at'])
+    
+    return selected_meal, reason
+
 @api_router.get("/meals", response_model=List[Meal])
 async def get_all_meals(meal_type: Optional[str] = None):
     """Get all meals, optionally filtered by meal type"""
