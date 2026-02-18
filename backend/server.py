@@ -95,6 +95,44 @@ class DayHistory(BaseModel):
     date: str
     meals: List[MealHistoryEntry]
 
+
+# User Action Model - For Personalization Engine
+class UserAction(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_email: str
+    action_type: str  # like, skip, select
+    meal_id: str
+    meal_name: str
+    meal_type: str  # breakfast, lunch, dinner
+    cuisine: str
+    base: str
+    complexity: str
+    day_of_week: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class UserActionCreate(BaseModel):
+    user_email: str
+    action_type: str  # like, skip, select
+    meal_id: str
+    meal_name: str
+    meal_type: str
+    cuisine: str
+    base: str
+    complexity: str
+
+
+# User Preferences - Computed from actions
+class UserPreferences(BaseModel):
+    preferred_cuisines: List[str] = []
+    preferred_bases: List[str] = []
+    preferred_complexity: List[str] = []
+    liked_meal_ids: List[str] = []
+    skipped_meal_ids: List[str] = []
+    total_actions: int = 0
+
 class MealCreate(BaseModel):
     meal_id: str
     meal_name: str
