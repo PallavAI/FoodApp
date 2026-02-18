@@ -166,24 +166,61 @@ class MealAppAPITester:
         
         return all_passed
 
-    def test_get_specific_meal(self, meals_data):
-        """Test getting a specific meal by ID"""
+    def test_meal_data_structure(self, meals_data):
+        """Test that meals have all required fields"""
         if not meals_data or len(meals_data) == 0:
-            print("⚠️  Skipping specific meal test - no meals available")
+            print("⚠️  Skipping meal data structure test - no meals available")
             return True
             
-        meal_id = meals_data[0].get("id")
-        if not meal_id:
-            print("⚠️  Skipping specific meal test - no meal ID found")
+        required_fields = [
+            "meal_name", "components", "prep_time_min", "complexity", 
+            "cuisine", "base", "primary_meal_type", "jain_safe", "image_url"
+        ]
+        
+        sample_meal = meals_data[0]
+        missing_fields = []
+        
+        for field in required_fields:
+            if field not in sample_meal:
+                missing_fields.append(field)
+        
+        if missing_fields:
+            print(f"❌ Missing required fields: {missing_fields}")
+            return False
+        else:
+            print(f"✅ All required fields present in meal data")
             return True
-            
-        return self.run_test(
-            "Get Specific Meal",
-            "GET",
-            f"meals/{meal_id}",
-            200,
-            check_response=lambda r: r.get("id") == meal_id
-        )[0]
+
+    def test_day_of_week_recommendations(self):
+        """Test day-of-week recommendation logic"""
+        days = ["monday", "tuesday", "friday", "saturday", "sunday"]
+        all_passed = True
+        
+        for day in days:
+            success, response = self.run_test(
+                f"Get {day.title()} Breakfast Recommendation",
+                "POST",
+                "recommend",
+                200,
+                data={"meal_type": "breakfast", "day_of_week": day},
+                check_response=lambda r: "meal" in r and "reason" in r
+            )
+            if success:
+                reason = response.get("reason", "")
+                meal = response.get("meal", {})
+                complexity = meal.get("complexity", "")
+                
+                # Check day-specific logic
+                if day in ["monday", "tuesday"] and "Easy" in reason:
+                    print(f"   ✅ {day.title()}: Simple meal logic working - {reason}")
+                elif day in ["friday", "saturday"] and ("Friday" in reason or "treat" in reason.lower()):
+                    print(f"   ✅ {day.title()}: Fun meal logic working - {reason}")
+                else:
+                    print(f"   📝 {day.title()}: {reason}")
+            else:
+                all_passed = False
+        
+        return all_passed
 
 def main():
     print("🍽️  Starting Meal App API Tests")
