@@ -426,7 +426,7 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
       onTouchStart={isActive ? handleDragStart : undefined}
       onTouchMove={isActive ? handleDragMove : undefined}
       onTouchEnd={isActive ? handleDragEnd : undefined}
-      data-testid={`swipe-card-${meal.id}`}
+      data-testid={`swipe-card-${meal.meal_id || meal.id}`}
     >
       <div className="bg-white rounded-3xl shadow-xl overflow-hidden h-full cursor-grab active:cursor-grabbing border border-border/40">
         {/* Like/Skip indicators */}
