@@ -459,6 +459,9 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
               <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
                 <Clock size={12} /> {meal.prep_time_min} min
               </span>
+              <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full">
+                {meal.complexity}
+              </span>
             </div>
           </div>
         </div>
