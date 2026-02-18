@@ -238,21 +238,41 @@ def main():
     # 2. Seed database
     tester.test_seed_database()
     
-    # 3. Test getting all meals
+    # 3. Test getting all meals and verify count
     success, meals_data = tester.test_get_all_meals()
+    if success and meals_data:
+        print(f"\n📊 Database contains {len(meals_data)} meals total")
+        
+        # Count by primary meal type
+        breakfast_count = len([m for m in meals_data if m.get("primary_meal_type") == "Breakfast"])
+        lunch_count = len([m for m in meals_data if m.get("primary_meal_type") == "Lunch"])
+        dinner_count = len([m for m in meals_data if m.get("primary_meal_type") == "Dinner"])
+        
+        print(f"   Breakfast: {breakfast_count} meals")
+        print(f"   Lunch: {lunch_count} meals") 
+        print(f"   Dinner: {dinner_count} meals")
+        
+        # Verify expected counts
+        if breakfast_count == 13 and lunch_count == 19 and dinner_count == 18:
+            print("✅ Meal counts match expected distribution")
+        else:
+            print("⚠️  Meal counts don't match expected (13 breakfast, 19 lunch, 18 dinner)")
     
-    # 4. Test filtering by meal type
+    # 4. Test meal data structure
+    if success:
+        tester.test_meal_data_structure(meals_data)
+    
+    # 5. Test filtering by meal type
     tester.test_get_meals_by_type()
     
-    # 5. Test today's suggestions
+    # 6. Test today's suggestions
     tester.test_get_today_suggestions()
     
-    # 6. Test recommendations
-    tester.test_get_recommendation()
+    # 7. Test day-of-week recommendations
+    tester.test_day_of_week_recommendations()
     
-    # 7. Test specific meal retrieval
-    if success:
-        tester.test_get_specific_meal(meals_data)
+    # 8. Test recommendations for all meal types
+    tester.test_get_recommendation()
     
     # Print final results
     print("\n" + "=" * 50)
