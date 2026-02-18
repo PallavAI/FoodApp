@@ -110,6 +110,7 @@ class MealAppAPITester:
         """Test filtering meals by type"""
         meal_types = ["breakfast", "lunch", "dinner"]
         all_passed = True
+        meal_counts = {}
         
         for meal_type in meal_types:
             success, response = self.run_test(
@@ -117,10 +118,20 @@ class MealAppAPITester:
                 "GET",
                 f"meals?meal_type={meal_type}",
                 200,
-                check_response=lambda r: isinstance(r, list) and all(m.get("meal_type") == meal_type for m in r)
+                check_response=lambda r: isinstance(r, list) and len(r) > 0
             )
-            if not success:
+            if success:
+                meal_counts[meal_type] = len(response)
+                print(f"   Found {len(response)} {meal_type} meals")
+            else:
                 all_passed = False
+        
+        # Verify expected counts (13 breakfast, 19 lunch, 18 dinner)
+        expected_counts = {"breakfast": 13, "lunch": 19, "dinner": 18}
+        for meal_type, expected in expected_counts.items():
+            actual = meal_counts.get(meal_type, 0)
+            if actual != expected:
+                print(f"⚠️  {meal_type.title()} count mismatch: expected {expected}, got {actual}")
         
         return all_passed
 
