@@ -491,20 +491,9 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
         
         {/* Content */}
         <div className="p-6 h-[45%] flex flex-col">
-          <h3 className="heading-section text-2xl mb-1">{meal.name}</h3>
-          {meal.name_hindi && (
-            <p className="text-primary text-sm font-medium mb-3">{meal.name_hindi}</p>
-          )}
-          <p className="text-body text-sm flex-1 line-clamp-3">{meal.description}</p>
-          {meal.tags && meal.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-4">
-              {meal.tags.slice(0, 3).map((tag, idx) => (
-                <span key={idx} className="text-xs text-muted-foreground bg-muted px-3 py-1 rounded-full">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
+          <h3 className="heading-section text-2xl mb-1">{meal.meal_name}</h3>
+          <p className="text-primary text-sm font-medium mb-3">{meal.components}</p>
+          <p className="text-body text-sm flex-1 line-clamp-3">{meal.notes}</p>
         </div>
       </div>
     </div>
