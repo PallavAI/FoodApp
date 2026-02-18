@@ -25,40 +25,44 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Define Models
+# Define Models - Updated to match CSV schema
 class Meal(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    name: str
-    name_hindi: Optional[str] = None
-    description: str
-    meal_type: str  # breakfast, lunch, dinner
-    category: str  # light, medium, heavy
-    cuisine: str = "Indian"
-    prep_time: int  # in minutes
-    is_vegetarian: bool = True
-    suitable_days: List[str] = Field(default_factory=lambda: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])
-    image_url: Optional[str] = None
-    tags: List[str] = Field(default_factory=list)
+    meal_id: str  # Slug identifier
+    meal_name: str
+    components: str
+    canonical_ingredients: str
+    prep_time_min: int
+    complexity: str  # Easy, Medium
+    jain_safe: bool = True
+    primary_meal_type: str  # Breakfast, Lunch, Dinner
+    secondary_meal_type: Optional[str] = None
+    cuisine: str
+    base: str  # Rice, Roti, Other
+    notes: str
+    image_url: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MealCreate(BaseModel):
-    name: str
-    name_hindi: Optional[str] = None
-    description: str
-    meal_type: str
-    category: str
-    cuisine: str = "Indian"
-    prep_time: int
-    is_vegetarian: bool = True
-    suitable_days: List[str] = Field(default_factory=lambda: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])
-    image_url: Optional[str] = None
-    tags: List[str] = Field(default_factory=list)
+    meal_id: str
+    meal_name: str
+    components: str
+    canonical_ingredients: str
+    prep_time_min: int
+    complexity: str
+    jain_safe: bool = True
+    primary_meal_type: str
+    secondary_meal_type: Optional[str] = None
+    cuisine: str
+    base: str
+    notes: str
+    image_url: str
 
 class RecommendationRequest(BaseModel):
     meal_type: str  # breakfast, lunch, dinner
-    day_of_week: Optional[str] = None  # monday, tuesday, etc.
+    day_of_week: Optional[str] = None
 
 class RecommendationResponse(BaseModel):
     meal: Meal
@@ -70,101 +74,261 @@ class TodaySuggestions(BaseModel):
     dinner: Optional[Meal] = None
     day_of_week: str
 
-# Recommendation Rules Engine
+
+# ============================================
+# DAY-OF-WEEK RECOMMENDATION LOGIC
+# ============================================
+
+# Day vibes and preferences
+DAY_CONFIG = {
+    "monday": {
+        "vibe": "Fresh start, simple",
+        "prefer_complexity": ["Easy"],
+        "prefer_base": ["Rice", "Other"],
+        "avoid_base": [],
+        "weight_simple": 3,
+        "weight_elaborate": 0
+    },
+    "tuesday": {
+        "vibe": "Easy, no-fuss",
+        "prefer_complexity": ["Easy"],
+        "prefer_base": ["Rice", "Roti", "Other"],
+        "avoid_base": [],
+        "weight_simple": 2,
+        "weight_elaborate": 0
+    },
+    "wednesday": {
+        "vibe": "Mid-week balanced",
+        "prefer_complexity": ["Easy", "Medium"],
+        "prefer_base": ["Rice", "Roti", "Other"],
+        "avoid_base": [],
+        "weight_simple": 2,
+        "weight_elaborate": 1
+    },
+    "thursday": {
+        "vibe": "Slight variety",
+        "prefer_complexity": ["Easy", "Medium"],
+        "prefer_base": ["Rice", "Roti", "Other"],
+        "avoid_base": [],
+        "weight_simple": 1,
+        "weight_elaborate": 2
+    },
+    "friday": {
+        "vibe": "Fun & rewarding",
+        "prefer_complexity": ["Easy", "Medium"],
+        "prefer_base": ["Rice", "Other"],
+        "avoid_base": [],
+        "weight_simple": 0,
+        "weight_elaborate": 3
+    },
+    "saturday": {
+        "vibe": "Relaxed, elaborate",
+        "prefer_complexity": ["Easy", "Medium"],
+        "prefer_base": ["Rice", "Roti", "Other"],
+        "avoid_base": [],
+        "weight_simple": 0,
+        "weight_elaborate": 3
+    },
+    "sunday": {
+        "vibe": "Comfort, family",
+        "prefer_complexity": ["Easy", "Medium"],
+        "prefer_base": ["Rice", "Roti", "Other"],
+        "avoid_base": [],
+        "weight_simple": 1,
+        "weight_elaborate": 2
+    }
+}
+
+# Fun/elaborate meals for Friday-Sunday
+FUN_MEALS = [
+    "veg-fried-rice-paneer-manchurian-gravy",
+    "veg-biryani-raita",
+    "pav-bhaji",
+    "pav-bhaji-jain-style",
+    "paneer-butter-masala-naan",
+    "veggie-pizza-homemade-tawa",
+    "vegetable-noodles-manchurian",
+    "veg-manchurian-fried-rice",
+    "masala-dosa-coconut-chutney-sambar",
+    "chole-kaddu-sabzi-puri"
+]
+
+# Simple meals for Monday-Tuesday
+SIMPLE_MEALS = [
+    "poha",
+    "upma",
+    "dal-tadka-jeera-rice-bhindi-fry",
+    "jeera-rice-aloo-tamatar",
+    "khichdi",
+    "dal-fry-jeera-rice-salad",
+    "roti-sabzi",
+    "tomato-cucumber-sandwich",
+    "vegetable-sandwich"
+]
+
+
 def get_recommendation_reason(meal: dict, day_of_week: str, meal_type: str) -> str:
+    """Generate a contextual reason for the recommendation"""
+    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
+    meal_id = meal.get("meal_id", "")
+    complexity = meal.get("complexity", "Easy")
+    base = meal.get("base", "Other")
+    notes = meal.get("notes", "")
+    
     reasons = []
     
-    # Day-based reasons
-    if day_of_week == "sunday":
-        if meal.get("category") == "heavy":
-            reasons.append("Perfect for a relaxed Sunday")
-        elif meal.get("prep_time", 0) > 30:
-            reasons.append("You have time today")
-    elif day_of_week in ["monday", "tuesday", "wednesday", "thursday", "friday"]:
-        if meal.get("category") == "light" and meal_type == "breakfast":
-            reasons.append("Quick & energizing for a busy day")
-        elif meal.get("prep_time", 0) <= 20:
-            reasons.append("Fast to prepare")
+    # Day-specific reasons
+    if day_of_week == "monday":
+        if complexity == "Easy":
+            reasons.append("Easy start to the week")
+        if meal_id in SIMPLE_MEALS:
+            reasons.append("Light and energizing for Monday")
+    
+    elif day_of_week == "tuesday":
+        if complexity == "Easy":
+            reasons.append("Quick and no-fuss")
+        reasons.append("Simple comfort for Tuesday")
+    
+    elif day_of_week == "wednesday":
+        reasons.append("Mid-week balance")
+        if base == "Rice":
+            reasons.append("Satisfying rice meal")
+    
+    elif day_of_week == "thursday":
+        reasons.append("A little variety today")
+        if complexity == "Medium":
+            reasons.append("Worth the extra effort")
+    
+    elif day_of_week == "friday":
+        if meal_id in FUN_MEALS:
+            reasons.append("Friday treat!")
+        reasons.append("You've earned something special")
+        if "indo" in meal.get("cuisine", "").lower() or "chinese" in notes.lower():
+            reasons.append("Fun Friday vibes")
+    
     elif day_of_week == "saturday":
-        reasons.append("A nice weekend treat")
+        if complexity == "Medium":
+            reasons.append("Weekend indulgence")
+        reasons.append("Relaxed Saturday cooking")
+        if meal_id in FUN_MEALS:
+            reasons.append("Restaurant-style at home")
     
-    # Meal type based
-    if meal_type == "breakfast" and meal.get("category") == "light":
-        reasons.append("Light start to your day")
-    elif meal_type == "lunch" and meal.get("category") == "medium":
-        reasons.append("Balanced for afternoon energy")
-    elif meal_type == "dinner" and meal.get("category") in ["light", "medium"]:
-        reasons.append("Easy on digestion")
+    elif day_of_week == "sunday":
+        if meal_type == "breakfast" and complexity == "Medium":
+            reasons.append("Leisurely Sunday breakfast")
+        if meal_type == "dinner" and meal_id in ["moong-dal-khichdi-ghee-curd", "dal-fry-jeera-rice-salad"]:
+            reasons.append("Soothing end to the weekend")
+        reasons.append("Comfort food for Sunday")
     
+    # Meal-type specific
+    if meal_type == "breakfast" and complexity == "Easy":
+        reasons.append("Quick morning fuel")
+    elif meal_type == "lunch" and base == "Rice":
+        reasons.append("Filling afternoon meal")
+    elif meal_type == "dinner" and complexity == "Easy":
+        reasons.append("Easy on the evening")
+    
+    # Fallback
     if not reasons:
-        reasons = ["A comforting choice", "Simple and satisfying", "Always a good pick"]
+        if notes:
+            reasons.append(notes)
+        else:
+            reasons = ["A comforting choice", "Simple and satisfying", "Perfect for today"]
     
     return random.choice(reasons)
 
+
 async def get_recommendation(meal_type: str, day_of_week: str) -> tuple:
-    """Get a meal recommendation based on rules"""
+    """Get a meal recommendation based on day-of-week logic"""
     
-    # Query meals matching the type and suitable for the day
+    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
+    
+    # Query meals matching the type (primary or secondary)
     query = {
-        "meal_type": meal_type,
-        "suitable_days": day_of_week
+        "$or": [
+            {"primary_meal_type": meal_type.capitalize()},
+            {"secondary_meal_type": meal_type.capitalize()}
+        ]
     }
     
     meals = await db.meals.find(query, {"_id": 0}).to_list(100)
     
     if not meals:
-        # Fallback: just get any meal of this type
-        meals = await db.meals.find({"meal_type": meal_type}, {"_id": 0}).to_list(100)
-    
-    if not meals:
         return None, "No meals found"
     
-    # Apply rules for selection
+    # Apply day-based weighting
     weighted_meals = []
     
     for meal in meals:
         weight = 1
+        meal_id = meal.get("meal_id", "")
+        complexity = meal.get("complexity", "Easy")
+        base = meal.get("base", "Other")
         
-        # Prefer lighter meals on weekdays for breakfast
-        if day_of_week in ["monday", "tuesday", "wednesday", "thursday", "friday"]:
-            if meal_type == "breakfast" and meal.get("category") == "light":
+        # Simple meal bonus for Mon-Tue
+        if day_of_week in ["monday", "tuesday"]:
+            if meal_id in SIMPLE_MEALS:
+                weight += 3
+            if complexity == "Easy":
                 weight += 2
-            if meal.get("prep_time", 30) <= 20:
-                weight += 1
         
-        # Prefer heavier/elaborate meals on weekends
-        if day_of_week in ["saturday", "sunday"]:
-            if meal.get("category") in ["medium", "heavy"]:
+        # Fun meal bonus for Fri-Sat
+        if day_of_week in ["friday", "saturday"]:
+            if meal_id in FUN_MEALS:
+                weight += 4
+            if complexity == "Medium":
                 weight += 2
-            if meal.get("prep_time", 0) > 30:
-                weight += 1
         
-        # Evening preference for lighter dinners
-        if meal_type == "dinner" and meal.get("category") in ["light", "medium"]:
+        # Sunday comfort meals
+        if day_of_week == "sunday":
+            if meal_type.lower() == "dinner" and complexity == "Easy":
+                weight += 2
+            if meal_type.lower() == "breakfast" and complexity == "Medium":
+                weight += 2
+        
+        # Base preference bonus
+        if base in day_config.get("prefer_base", []):
+            weight += 1
+        
+        # Complexity match
+        if complexity in day_config.get("prefer_complexity", ["Easy"]):
             weight += 1
         
         weighted_meals.extend([meal] * weight)
     
+    if not weighted_meals:
+        weighted_meals = meals
+    
     selected_meal = random.choice(weighted_meals)
     reason = get_recommendation_reason(selected_meal, day_of_week, meal_type)
     
-    # Convert datetime strings back to datetime objects if needed
+    # Handle datetime conversion
     if isinstance(selected_meal.get('created_at'), str):
         selected_meal['created_at'] = datetime.fromisoformat(selected_meal['created_at'])
     
     return selected_meal, reason
 
-# Routes
+
+# ============================================
+# API ROUTES
+# ============================================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Aaj Khane Main Kya Hai - API"}
+    return {"message": "Aaj Kya Khayenge - API"}
 
 @api_router.get("/meals", response_model=List[Meal])
 async def get_all_meals(meal_type: Optional[str] = None):
     """Get all meals, optionally filtered by meal type"""
-    query = {}
     if meal_type:
-        query["meal_type"] = meal_type
+        query = {
+            "$or": [
+                {"primary_meal_type": meal_type.capitalize()},
+                {"secondary_meal_type": meal_type.capitalize()}
+            ]
+        }
+    else:
+        query = {}
     
     meals = await db.meals.find(query, {"_id": 0}).to_list(1000)
     
@@ -177,7 +341,9 @@ async def get_all_meals(meal_type: Optional[str] = None):
 @api_router.get("/meals/{meal_id}", response_model=Meal)
 async def get_meal(meal_id: str):
     """Get a specific meal by ID"""
-    meal = await db.meals.find_one({"id": meal_id}, {"_id": 0})
+    meal = await db.meals.find_one({"meal_id": meal_id}, {"_id": 0})
+    if not meal:
+        meal = await db.meals.find_one({"id": meal_id}, {"_id": 0})
     if not meal:
         raise HTTPException(status_code=404, detail="Meal not found")
     
@@ -226,270 +392,899 @@ async def get_today_suggestions():
         day_of_week=day_of_week.capitalize()
     )
 
+
+# ============================================
+# SEED DATABASE - All 50 Meals
+# ============================================
+
 @api_router.post("/seed")
 async def seed_database():
-    """Seed the database with initial Indian meals"""
+    """Seed the database with all meals from CSV"""
     
     # Check if already seeded
     count = await db.meals.count_documents({})
     if count > 0:
         return {"message": f"Database already has {count} meals", "seeded": False}
     
-    # Indian Meal Database
+    # All 50 meals with verified images
     meals = [
-        # BREAKFAST - Light
+        # ===== BREAKFAST (13 meals) =====
         {
             "id": str(uuid.uuid4()),
-            "name": "Poha",
-            "name_hindi": "पोहा",
-            "description": "Flattened rice with onions, peanuts, and mild spices. Light and easy to digest.",
-            "meal_type": "breakfast",
-            "category": "light",
+            "meal_id": "poha",
+            "meal_name": "Poha",
+            "components": "Flattened rice + vegetables",
+            "canonical_ingredients": "flattened|rice|vegetables",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": None,
             "cuisine": "Indian",
-            "prep_time": 15,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1683533678036-46ec6a0163d9?w=800",
-            "tags": ["quick", "healthy", "traditional"],
+            "base": "Rice",
+            "notes": "Quick, light, comforting breakfast",
+            "image_url": "https://images.pexels.com/photos/20408460/pexels-photo-20408460.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Upma",
-            "name_hindi": "उपमा",
-            "description": "Semolina cooked with vegetables and tempered with mustard seeds and curry leaves.",
-            "meal_type": "breakfast",
-            "category": "light",
-            "cuisine": "Indian",
-            "prep_time": 20,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1683533678033-f5d60f0a3437?w=800",
-            "tags": ["quick", "south-indian", "healthy"],
+            "meal_id": "upma",
+            "meal_name": "Upma",
+            "components": "Semolina + veggies + tadka",
+            "canonical_ingredients": "semolina|veggies|tadka",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Savory, homely start to the day",
+            "image_url": "https://images.pexels.com/photos/20408455/pexels-photo-20408455.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Idli Sambar",
-            "name_hindi": "इडली सांभर",
-            "description": "Soft steamed rice cakes served with lentil soup and coconut chutney.",
-            "meal_type": "breakfast",
-            "category": "light",
-            "cuisine": "Indian",
-            "prep_time": 25,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800",
-            "tags": ["south-indian", "healthy", "fermented"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # BREAKFAST - Medium
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Paratha with Curd",
-            "name_hindi": "पराठा दही",
-            "description": "Whole wheat flatbread stuffed with potato or paneer, served with fresh yogurt.",
-            "meal_type": "breakfast",
-            "category": "medium",
-            "cuisine": "Indian",
-            "prep_time": 30,
-            "is_vegetarian": True,
-            "suitable_days": ["saturday", "sunday", "wednesday"],
-            "image_url": "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800",
-            "tags": ["north-indian", "filling", "traditional"],
+            "meal_id": "idli-chutney-sambar",
+            "meal_name": "Idli + Chutney + Sambar",
+            "components": "Steamed cakes + sides",
+            "canonical_ingredients": "steamed|cakes|sides",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Classic South Indian breakfast",
+            "image_url": "https://images.unsplash.com/photo-1630383249896-424e482df921?w=800",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Dosa",
-            "name_hindi": "डोसा",
-            "description": "Crispy fermented rice crepe served with sambar and chutneys.",
-            "meal_type": "breakfast",
-            "category": "medium",
+            "meal_id": "vegetable-sandwich",
+            "meal_name": "Vegetable Sandwich",
+            "components": "Bread + veggie filling",
+            "canonical_ingredients": "bread|veggie|filling",
+            "prep_time_min": 15,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": None,
             "cuisine": "Indian",
-            "prep_time": 25,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=800",
-            "tags": ["south-indian", "fermented", "crispy"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # BREAKFAST - Heavy
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Chole Bhature",
-            "name_hindi": "छोले भटूरे",
-            "description": "Spiced chickpea curry with deep-fried fluffy bread. A festive indulgence.",
-            "meal_type": "breakfast",
-            "category": "heavy",
-            "cuisine": "Indian",
-            "prep_time": 45,
-            "is_vegetarian": True,
-            "suitable_days": ["saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1626132647523-66c98ba3e2f5?w=800",
-            "tags": ["north-indian", "festive", "indulgent"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # LUNCH - Light
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Dal Chawal",
-            "name_hindi": "दाल चावल",
-            "description": "Comforting lentils served with steamed rice. Simple, nourishing, timeless.",
-            "meal_type": "lunch",
-            "category": "light",
-            "cuisine": "Indian",
-            "prep_time": 30,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1742281258189-3b933879867a?w=800",
-            "tags": ["comfort", "everyday", "healthy"],
+            "base": "Other",
+            "notes": "Easy and portable breakfast",
+            "image_url": "https://images.pexels.com/photos/5713744/pexels-photo-5713744.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Khichdi",
-            "name_hindi": "खिचड़ी",
-            "description": "Rice and lentils cooked together with mild spices. Gentle on the stomach.",
-            "meal_type": "lunch",
-            "category": "light",
-            "cuisine": "Indian",
-            "prep_time": 25,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1742281257687-092746ad6021?w=800",
-            "tags": ["comfort", "healing", "one-pot"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # LUNCH - Medium
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Rajma Chawal",
-            "name_hindi": "राजमा चावल",
-            "description": "Red kidney beans in a rich tomato gravy, served with rice. A Monday favorite.",
-            "meal_type": "lunch",
-            "category": "medium",
-            "cuisine": "Indian",
-            "prep_time": 45,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "thursday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800",
-            "tags": ["north-indian", "protein", "hearty"],
+            "meal_id": "oats-upma",
+            "meal_name": "Oats Upma",
+            "components": "Oats + veggies + spices",
+            "canonical_ingredients": "oats|veggies|spices",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": None,
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Healthy twist, fiber-rich",
+            "image_url": "https://images.pexels.com/photos/20408458/pexels-photo-20408458.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Vegetable Pulao",
-            "name_hindi": "वेज पुलाव",
-            "description": "Fragrant basmati rice with mixed vegetables and aromatic spices.",
-            "meal_type": "lunch",
-            "category": "medium",
-            "cuisine": "Indian",
-            "prep_time": 35,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1596797038530-2c107229654b?w=800",
-            "tags": ["aromatic", "one-pot", "colorful"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # LUNCH - Heavy
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Thali",
-            "name_hindi": "थाली",
-            "description": "A complete meal with dal, sabzi, roti, rice, and accompaniments. The full experience.",
-            "meal_type": "lunch",
-            "category": "heavy",
-            "cuisine": "Indian",
-            "prep_time": 60,
-            "is_vegetarian": True,
-            "suitable_days": ["saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800",
-            "tags": ["complete", "traditional", "festive"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # DINNER - Light
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Roti Sabzi",
-            "name_hindi": "रोटी सब्ज़ी",
-            "description": "Simple whole wheat bread with seasonal vegetable curry. Light and satisfying.",
-            "meal_type": "dinner",
-            "category": "light",
-            "cuisine": "Indian",
-            "prep_time": 30,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1666251214795-a1296307d29c?w=800",
-            "tags": ["everyday", "healthy", "simple"],
+            "meal_id": "aloo-paratha-dahi",
+            "meal_name": "Aloo Paratha + Dahi",
+            "components": "Stuffed paratha + curd",
+            "canonical_ingredients": "stuffed|roti|curd",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "North Indian",
+            "base": "Roti",
+            "notes": "Weekend-style breakfast treat",
+            "image_url": "https://images.pexels.com/photos/12737919/pexels-photo-12737919.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Moong Dal Cheela",
-            "name_hindi": "मूंग दाल चीला",
-            "description": "Savory lentil crepes, light and protein-rich. Perfect for easy digestion.",
-            "meal_type": "dinner",
-            "category": "light",
+            "meal_id": "tomato-cucumber-sandwich",
+            "meal_name": "Tomato Cucumber Sandwich",
+            "components": "Bread + Cucumber + Tomato + Cheese + Butter",
+            "canonical_ingredients": "Bread|Cucumber|Tomato|Cheese|Butter",
+            "prep_time_min": 10,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": None,
             "cuisine": "Indian",
-            "prep_time": 20,
-            "is_vegetarian": True,
-            "suitable_days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
-            "image_url": "https://images.unsplash.com/photo-1586981114766-708f09a71e20?w=800",
-            "tags": ["healthy", "protein", "quick"],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        },
-        # DINNER - Medium
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Paneer Butter Masala",
-            "name_hindi": "पनीर बटर मसाला",
-            "description": "Cottage cheese in a creamy tomato gravy. Rich but comforting.",
-            "meal_type": "dinner",
-            "category": "medium",
-            "cuisine": "Indian",
-            "prep_time": 40,
-            "is_vegetarian": True,
-            "suitable_days": ["wednesday", "friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=800",
-            "tags": ["north-indian", "rich", "favorite"],
+            "base": "Other",
+            "notes": "No cooking; just chopping/spread",
+            "image_url": "https://images.pexels.com/photos/6467/food-vegetables-meal-breakfast.jpg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "id": str(uuid.uuid4()),
-            "name": "Palak Paneer with Naan",
-            "name_hindi": "पालक पनीर नान",
-            "description": "Spinach and cottage cheese curry with soft leavened bread.",
-            "meal_type": "dinner",
-            "category": "medium",
+            "meal_id": "avocado-toast",
+            "meal_name": "Avocado Toast",
+            "components": "Guacamole + Baked Bread",
+            "canonical_ingredients": "Avocado|Veggies|Bread",
+            "prep_time_min": 10,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": None,
             "cuisine": "Indian",
-            "prep_time": 45,
-            "is_vegetarian": True,
-            "suitable_days": ["tuesday", "thursday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1618449840665-9ed506d73a34?w=800",
-            "tags": ["healthy", "iron-rich", "classic"],
+            "base": "Other",
+            "notes": "Simple prep; depends on avocado ripeness",
+            "image_url": "https://images.pexels.com/photos/1351238/pexels-photo-1351238.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
-        # DINNER - Heavy
         {
             "id": str(uuid.uuid4()),
-            "name": "Biryani",
-            "name_hindi": "बिरयानी",
-            "description": "Layered aromatic rice with spices and vegetables. A celebration on a plate.",
-            "meal_type": "dinner",
-            "category": "heavy",
+            "meal_id": "aloo-parantha",
+            "meal_name": "Aloo Parantha",
+            "components": "Aloo mashed into Paratha",
+            "canonical_ingredients": "Aloo|Bread",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Lunch",
             "cuisine": "Indian",
-            "prep_time": 75,
-            "is_vegetarian": True,
-            "suitable_days": ["friday", "saturday", "sunday"],
-            "image_url": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800",
-            "tags": ["festive", "aromatic", "celebration"],
+            "base": "Roti",
+            "notes": "Boil/fill/roll; can pre-boil potatoes",
+            "image_url": "https://images.pexels.com/photos/33428723/pexels-photo-33428723.jpeg",
             "created_at": datetime.now(timezone.utc).isoformat()
         },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "paneer-parantha",
+            "meal_name": "Paneer Parantha",
+            "components": "Paneer mashed into Paratha",
+            "canonical_ingredients": "Paneer|Bread",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Roti",
+            "notes": "Similar to aloo; easy if paneer grated",
+            "image_url": "https://images.pexels.com/photos/35079296/pexels-photo-35079296.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "healthy-veggie-burger",
+            "meal_name": "Healthy Veggie Burger",
+            "components": "Veggie Burger + Aloo Tikki",
+            "canonical_ingredients": "Burger|Vegetable|Cheese|Aloo Tikki",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Tikki + assemble; can be prepped earlier",
+            "image_url": "https://images.pexels.com/photos/7809785/pexels-photo-7809785.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "bread-pizza",
+            "meal_name": "Bread Pizza",
+            "components": "Veg Pizza with bread as base",
+            "canonical_ingredients": "Bread|Cheese|Veggies",
+            "prep_time_min": 15,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Toast base + toppings + melt cheese",
+            "image_url": "https://images.pexels.com/photos/4203044/pexels-photo-4203044.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "uttapam",
+            "meal_name": "Uttapam",
+            "components": "Rice Batter + Veggies + Coconut chutney",
+            "canonical_ingredients": "Rice Batter|Veggies|Coconut",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Batter ready; each takes time to cook",
+            "image_url": "https://images.pexels.com/photos/20422130/pexels-photo-20422130.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "seviyan",
+            "meal_name": "Seviyan",
+            "components": "Seviyan + Veggies",
+            "canonical_ingredients": "Veggies|Seviyan",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Breakfast",
+            "secondary_meal_type": None,
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Boil + roast; easy once soaked",
+            "image_url": "https://images.pexels.com/photos/6363501/pexels-photo-6363501.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        
+        # ===== LUNCH (19 meals) =====
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "jeera-rice-aloo-tamatar",
+            "meal_name": "Jeera Rice + Aloo Tamatar",
+            "components": "Rice + light gravy sabzi",
+            "canonical_ingredients": "rice|light|gravy|sabzi",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Everyday simple combo",
+            "image_url": "https://images.pexels.com/photos/28674713/pexels-photo-28674713.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "dal-tadka-jeera-rice-bhindi-fry",
+            "meal_name": "Dal Tadka + Jeera Rice + Bhindi Fry",
+            "components": "Dal + dry sabzi + rice",
+            "canonical_ingredients": "lentils|dry|sabzi|rice",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Balanced and filling",
+            "image_url": "https://images.pexels.com/photos/28674561/pexels-photo-28674561.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "chole-plain-rice",
+            "meal_name": "Chole + Plain Rice",
+            "components": "Curry + rice",
+            "canonical_ingredients": "curry|rice",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Punjabi comfort combo",
+            "image_url": "https://images.pexels.com/photos/9345647/pexels-photo-9345647.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "vegetable-pulao-boondi-raita",
+            "meal_name": "Vegetable Pulao + Boondi Raita",
+            "components": "One-pot + side",
+            "canonical_ingredients": "one|pot|side",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Light and cooling",
+            "image_url": "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=800",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "lauki-chana-dal-phulka",
+            "meal_name": "Lauki Chana Dal + Phulka",
+            "components": "Curry + roti",
+            "canonical_ingredients": "curry|roti",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "North Indian",
+            "base": "Roti",
+            "notes": "Light, healthy tiffin",
+            "image_url": "https://images.pexels.com/photos/28674557/pexels-photo-28674557.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "mix-veg-curry-paratha",
+            "meal_name": "Mix Veg Curry + Paratha",
+            "components": "Gravy + bread",
+            "canonical_ingredients": "gravy|bread",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Roti",
+            "notes": "Versatile and satisfying",
+            "image_url": "https://images.pexels.com/photos/12737799/pexels-photo-12737799.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "paneer-bhurji-paratha",
+            "meal_name": "Paneer Bhurji + Paratha",
+            "components": "Dry sabzi + bread",
+            "canonical_ingredients": "dry|sabzi|bread",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Roti",
+            "notes": "Protein-rich combo",
+            "image_url": "https://images.pexels.com/photos/29850004/pexels-photo-29850004.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "ghiya-tomato-curry-rice",
+            "meal_name": "Ghiya Tomato Curry + Rice",
+            "components": "Mild gravy + rice",
+            "canonical_ingredients": "mild|gravy|rice",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Comfort food",
+            "image_url": "https://images.pexels.com/photos/35041645/pexels-photo-35041645.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veg-roll-paneer-mix-veg-green-chutney",
+            "meal_name": "Veg Roll (Paneer/Mix Veg) + Green Chutney",
+            "components": "Wrap meal",
+            "canonical_ingredients": "wrap|meal",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Breakfast",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Easy to pack and eat",
+            "image_url": "https://images.pexels.com/photos/7809785/pexels-photo-7809785.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "idli-sambar-coconut-chutney",
+            "meal_name": "Idli + Sambar + Coconut Chutney",
+            "components": "South Indian set",
+            "canonical_ingredients": "south|indian|set",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Light, healthy lunch",
+            "image_url": "https://images.pexels.com/photos/14831540/pexels-photo-14831540.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "chole-kaddu-sabzi-puri",
+            "meal_name": "Chole + Kaddu Sabzi + Puri",
+            "components": "Festive combo",
+            "canonical_ingredients": "festive|combo",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Great Friday/Sunday lunch",
+            "image_url": "https://images.pexels.com/photos/9287035/pexels-photo-9287035.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "pav-bhaji-jain-style",
+            "meal_name": "Pav Bhaji (Jain style)",
+            "components": "Mashed veg curry + pav",
+            "canonical_ingredients": "mashed|vegetable|curry|pav",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Fun and filling",
+            "image_url": "https://images.unsplash.com/photo-1619193100179-af4cc742ed3e?w=800",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veg-fried-rice-paneer-manchurian-gravy",
+            "meal_name": "Veg Fried Rice + Paneer Manchurian",
+            "components": "Indo-Chinese",
+            "canonical_ingredients": "indo|chinese",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Great Friday option",
+            "image_url": "https://images.pexels.com/photos/29631489/pexels-photo-29631489.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veggie-burger-potato-wedges",
+            "meal_name": "Veggie Burger + Potato Wedges",
+            "components": "Fusion Indian",
+            "canonical_ingredients": "fusion|indian",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Breakfast",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Fun alternate to rolls",
+            "image_url": "https://images.pexels.com/photos/7837694/pexels-photo-7837694.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "rajma-rice",
+            "meal_name": "Rajma + Rice",
+            "components": "Classic North Indian",
+            "canonical_ingredients": "classic|north|indian",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Always comforting",
+            "image_url": "https://images.pexels.com/photos/8992843/pexels-photo-8992843.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "kadhi-jeera-rice",
+            "meal_name": "Kadhi + Jeera Rice",
+            "components": "Light curry combo",
+            "canonical_ingredients": "light|curry|combo",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Simple, light, and homely",
+            "image_url": "https://images.pexels.com/photos/35175194/pexels-photo-35175194.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "tawa-pulao-curd",
+            "meal_name": "Tawa Pulao + Curd",
+            "components": "Mumbai street style",
+            "canonical_ingredients": "mumbai|street|style",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Flavorful but mild",
+            "image_url": "https://images.pexels.com/photos/34682732/pexels-photo-34682732.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "aloo-gobi-paratha",
+            "meal_name": "Aloo Gobi + Paratha",
+            "components": "Dry sabzi + bread",
+            "canonical_ingredients": "dry|sabzi|bread",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Breakfast",
+            "cuisine": "Indian",
+            "base": "Roti",
+            "notes": "Easy to cook and pack",
+            "image_url": "https://images.unsplash.com/photo-1642821372787-a18060c5a982?w=800",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veg-biryani-raita",
+            "meal_name": "Veg Biryani + Raita",
+            "components": "Mild spiced rice",
+            "canonical_ingredients": "mild|spiced|rice",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Lunch",
+            "secondary_meal_type": "Dinner",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Occasional Friday treat",
+            "image_url": "https://images.pexels.com/photos/29631417/pexels-photo-29631417.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        
+        # ===== DINNER (18 meals) =====
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "paneer-butter-masala-naan",
+            "meal_name": "Paneer Butter Masala + Naan",
+            "components": "Creamy curry + soft bread",
+            "canonical_ingredients": "creamy|curry|soft|bread",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Friday-night comfort, restaurant-style at home",
+            "image_url": "https://images.pexels.com/photos/12737799/pexels-photo-12737799.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veg-pulao-boondi-raita",
+            "meal_name": "Veg Pulao + Boondi Raita",
+            "components": "Rice + cooling side",
+            "canonical_ingredients": "rice|cooling|side",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Aromatic, quick, perfect after long day",
+            "image_url": "https://images.pexels.com/photos/35041654/pexels-photo-35041654.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "dum-aloo-jeera-rice",
+            "meal_name": "Dum Aloo + Jeera Rice",
+            "components": "Gravy + rice",
+            "canonical_ingredients": "gravy|rice",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Warm, rich, fulfilling",
+            "image_url": "https://images.pexels.com/photos/33643298/pexels-photo-33643298.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "moong-dal-khichdi-ghee-curd",
+            "meal_name": "Moong Dal Khichdi + Ghee + Curd",
+            "components": "One-pot + accompaniments",
+            "canonical_ingredients": "one|pot|accompaniments",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Soothing and digestion-friendly",
+            "image_url": "https://images.pexels.com/photos/6363498/pexels-photo-6363498.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veg-manchurian-fried-rice",
+            "meal_name": "Veg Manchurian + Fried Rice",
+            "components": "Indo-Chinese combo",
+            "canonical_ingredients": "indo|chinese|combo",
+            "prep_time_min": 40,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Great for Saturday-night or craving days",
+            "image_url": "https://images.pexels.com/photos/31783383/pexels-photo-31783383.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "palak-paneer-phulka",
+            "meal_name": "Palak Paneer + Phulka",
+            "components": "Curry + roti",
+            "canonical_ingredients": "curry|roti",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "North Indian",
+            "base": "Roti",
+            "notes": "Nutrient-rich yet comforting",
+            "image_url": "https://images.unsplash.com/photo-1767114915936-745dd372f1d8?w=800",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "lauki-kofta-curry-jeera-rice",
+            "meal_name": "Lauki Kofta Curry + Jeera Rice",
+            "components": "Curry + rice",
+            "canonical_ingredients": "curry|rice",
+            "prep_time_min": 40,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Soft koftas make it indulgent yet homely",
+            "image_url": "https://images.pexels.com/photos/26244108/pexels-photo-26244108.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "masala-paratha-dahi-pickle",
+            "meal_name": "Masala Paratha + Dahi + Pickle",
+            "components": "Flatbread combo",
+            "canonical_ingredients": "roti|combo",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "North Indian",
+            "base": "Roti",
+            "notes": "Quick dinner on lazy evenings",
+            "image_url": "https://images.pexels.com/photos/35079296/pexels-photo-35079296.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "aloo-paratha-sabzi",
+            "meal_name": "Aloo Paratha + Aloo Sabzi",
+            "components": "Gujarati combo",
+            "canonical_ingredients": "gujarati|combo",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Roti",
+            "notes": "Travel-friendly, earthy, satisfying",
+            "image_url": "https://images.pexels.com/photos/12737919/pexels-photo-12737919.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "dalia-upma-tomato-soup",
+            "meal_name": "Dalia Upma + Tomato Soup",
+            "components": "Wholesome grain + soup",
+            "canonical_ingredients": "wholesome|grain|soup",
+            "prep_time_min": 25,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": None,
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Light but warm and hearty",
+            "image_url": "https://images.pexels.com/photos/20408458/pexels-photo-20408458.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "chole-paratha",
+            "meal_name": "Chole + Paratha",
+            "components": "Curry + bread",
+            "canonical_ingredients": "curry|bread",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Roti",
+            "notes": "Weekend-style, heavy but loved",
+            "image_url": "https://images.pexels.com/photos/11818239/pexels-photo-11818239.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "pav-bhaji",
+            "meal_name": "Pav Bhaji",
+            "components": "Mashed curry + pav",
+            "canonical_ingredients": "mashed|curry|pav",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Classic indulgence dinner",
+            "image_url": "https://images.unsplash.com/photo-1619193099710-e54f2e2f1b28?w=800",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "dal-fry-jeera-rice-salad",
+            "meal_name": "Dal Fry + Jeera Rice + Salad",
+            "components": "Dal + rice + crunch",
+            "canonical_ingredients": "lentils|rice|crunch",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Rice",
+            "notes": "Classic closure meal after busy day",
+            "image_url": "https://images.pexels.com/photos/4595313/pexels-photo-4595313.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "veggie-pizza-homemade-tawa",
+            "meal_name": "Veggie Pizza (Homemade/Tawa)",
+            "components": "Cheesy base + vegetables",
+            "canonical_ingredients": "cheesy|base|vegetables",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Friday-night indulgence, kids and adults love it",
+            "image_url": "https://images.pexels.com/photos/4203044/pexels-photo-4203044.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "vegetable-noodles-manchurian",
+            "meal_name": "Vegetable Noodles + Manchurian",
+            "components": "Indo-Chinese combo",
+            "canonical_ingredients": "indo|chinese|combo",
+            "prep_time_min": 40,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Restaurant-style, makes dinner lively",
+            "image_url": "https://images.pexels.com/photos/34170982/pexels-photo-34170982.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "masala-dosa-coconut-chutney-sambar",
+            "meal_name": "Masala Dosa + Coconut Chutney + Sambar",
+            "components": "South Indian combo",
+            "canonical_ingredients": "south|indian|combo",
+            "prep_time_min": 35,
+            "complexity": "Medium",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Change from North Indian dinners, filling yet light",
+            "image_url": "https://images.pexels.com/photos/12392915/pexels-photo-12392915.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "set-dosa-vegetable-kurma",
+            "meal_name": "Set Dosa + Vegetable Kurma",
+            "components": "Soft dosas + curry",
+            "canonical_ingredients": "soft|dosas|curry",
+            "prep_time_min": 30,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": "Lunch",
+            "cuisine": "South Indian",
+            "base": "Other",
+            "notes": "Soft, wholesome, flavorful",
+            "image_url": "https://images.pexels.com/photos/20422138/pexels-photo-20422138.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "meal_id": "cheese-corn-toast-tomato-soup",
+            "meal_name": "Cheese Corn Toast + Tomato Soup",
+            "components": "Snack-style + soup",
+            "canonical_ingredients": "snack|style|soup",
+            "prep_time_min": 20,
+            "complexity": "Easy",
+            "jain_safe": True,
+            "primary_meal_type": "Dinner",
+            "secondary_meal_type": None,
+            "cuisine": "Indian",
+            "base": "Other",
+            "notes": "Quick dinner, comforting and warm",
+            "image_url": "https://images.pexels.com/photos/10893997/pexels-photo-10893997.jpeg",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
     ]
     
     await db.meals.insert_many(meals)
-    return {"message": f"Seeded {len(meals)} meals", "seeded": True}
+    return {"message": f"Seeded {len(meals)} meals", "seeded": True, "count": len(meals)}
+
 
 # Include the router in the main app
 app.include_router(api_router)
