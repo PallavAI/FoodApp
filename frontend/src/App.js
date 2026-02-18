@@ -327,46 +327,20 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
       <div className="flex-1 p-6 md:p-8 max-w-2xl mx-auto w-full">
         {/* Title */}
         <div className="text-center mb-6">
-          <h1 className="heading-display text-3xl md:text-4xl mb-2">{meal.name}</h1>
-          {meal.name_hindi && (
-            <p className="text-primary text-lg font-medium">{meal.name_hindi}</p>
-          )}
+          <h1 className="heading-display text-3xl md:text-4xl mb-2">{meal.meal_name}</h1>
+          <p className="text-primary text-lg font-medium">{meal.components}</p>
         </div>
 
         {/* Description */}
         <p className="text-body text-center text-lg leading-relaxed mb-8">
-          {meal.description}
+          {meal.notes}
         </p>
-
-        {/* Tags */}
-        {meal.tags && meal.tags.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-2 mb-8">
-            {meal.tags.map((tag, idx) => (
-              <span 
-                key={idx} 
-                className="text-sm text-muted-foreground bg-muted px-4 py-2 rounded-full"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
 
         {/* Category & Cuisine */}
         <div className="flex justify-center gap-6 text-sm text-muted-foreground mb-10">
           <div className="text-center">
-            <p className="font-medium text-foreground capitalize">{meal.category}</p>
-            <p>Category</p>
-          </div>
-          <div className="w-px bg-border" />
-          <div className="text-center">
-            <p className="font-medium text-foreground">{meal.cuisine}</p>
-            <p>Cuisine</p>
-          </div>
-          <div className="w-px bg-border" />
-          <div className="text-center">
-            <p className="font-medium text-foreground capitalize">{meal.meal_type}</p>
-            <p>Meal</p>
+            <p className="font-medium text-foreground capitalize">{meal.primary_meal_type}</p>
+            <p>Meal Type</p>
           </div>
         </div>
 
