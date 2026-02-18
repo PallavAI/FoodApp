@@ -1340,6 +1340,7 @@ function App() {
         <main className="flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/library" element={<LibraryPage />} />
           </Routes>
         </main>
