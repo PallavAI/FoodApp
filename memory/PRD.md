@@ -14,16 +14,18 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - Faces daily "what to cook/eat" decision fatigue
 - Wants peaceful, predictable meal suggestions
 - Values simplicity over complexity
-- Prefers traditional Indian home-cooked meals
+- Prefers traditional Indian vegetarian meals
 
 ## Core Requirements
 
 ### Functional
-1. **Welcome/Onboarding**: Simple name entry to personalize experience
-2. **Meal Database**: Store Indian meals (Breakfast, Lunch, Dinner)
-3. **Recommendation Engine**: Rule-based suggestions based on meal type & day
-4. **Tinder-style Swipe**: Select meal type → Swipe through 3 options
-5. **Meal Library**: Browse all available meals with filters
+1. **Welcome/Onboarding**: Name + Email entry to personalize experience
+2. **Meal Database**: 51 Indian vegetarian meals (Breakfast, Lunch, Dinner)
+3. **Recommendation Engine**: Day-of-week based suggestions
+4. **Personalization Engine**: Track user preferences from actions
+5. **Tinder-style Swipe**: Select meal type → Swipe through options
+6. **Meal Library**: Browse all available meals with filters
+7. **Meal History**: View past selections by date
 
 ### Non-Functional
 - Modern, minimal UI (Sukoon theme)
@@ -33,79 +35,176 @@ Build a food decision app that removes daily meal decision stress. The app focus
 
 ## What's Been Implemented ✅
 
-### Welcome Page (v2)
-- [x] Personalized name entry
-- [x] 3 benefits showcase
-- [x] localStorage persistence
-- [x] Personalized greetings
+### Authentication
+- [x] Name and Email login/registration
+- [x] localStorage session persistence
+- [x] Case-insensitive email handling
+- [x] Welcome back vs new user messages
+
+### Meal Database (51 meals)
+- [x] 17 Breakfast meals
+- [x] 16 Lunch meals  
+- [x] 18 Dinner meals
+- [x] All with images, prep time, complexity, cuisine, base type
+- [x] "Veg" tag for Jain-safe meals
 
 ### Tinder-style Flow
 - [x] Meal type selector (Breakfast, Lunch, Dinner)
-- [x] Swipeable meal cards (3 options)
-- [x] Like/Skip functionality
-- [x] **Meal Detail Page** with full info
+- [x] Swipeable meal cards (3 options at a time)
+- [x] Like/Skip buttons with visual feedback
+- [x] Meal Detail Page with full info
 - [x] "Keep Browsing" option
 - [x] "Make This Today" selection
+- [x] "Show More Options" button (2 refreshes max)
+- [x] "No More Options" screen
 
-### Home Screen
+### Home Screen (Today's Plan)
 - [x] Shows selected meals under each type
 - [x] Green checkmarks on selected meals
 - [x] "Today's Plan" summary at bottom
 - [x] Can tap to change selections
-- [x] Persists selections per day
+- [x] Persists selections per day (resets at midnight)
 
-### Backend (FastAPI + MongoDB)
-- [x] Meal CRUD operations
-- [x] Rule-based recommendation engine
-- [x] Today's suggestions API
-- [x] Database seeding with 16 Indian meals
+### Day-of-Week Recommendation Engine
+- [x] Monday/Tuesday: Simple, easy meals
+- [x] Wednesday: Balanced meals
+- [x] Thursday: Slight variety
+- [x] Friday/Saturday: Fun, elaborate meals
+- [x] Sunday: Comfort, family meals
+- [x] Context-aware reasons for suggestions
 
-### Frontend (React)
-- [x] Welcome/Login page
-- [x] Tinder-style swipe interface
-- [x] Meal Detail Page
-- [x] Meal Library with filter tabs
+### Personalization Engine (Phase 1 - Action Tracking) ✅
+- [x] **SKIP action tracking**: Records when user skips a meal
+- [x] **LIKE action tracking**: Records when user likes a meal
+- [x] **SELECT action tracking**: Records when user selects a meal
+- [x] **User preferences computation**: 
+  - Preferred cuisines (weighted by action type)
+  - Preferred bases (Rice, Roti, Other)
+  - Preferred complexity (Easy, Medium)
+  - Liked/Skipped meal lists
+- [x] **Scoring weights**: SELECT=3, LIKE=2, SKIP=-1
+- [x] **Data captured**: user_email, meal_id, meal_name, meal_type, cuisine, base, complexity, day_of_week, timestamp
+
+### Meal History
+- [x] Saves selected meals to history with date
+- [x] History page shows past selections grouped by date
+- [x] Today/Yesterday labels for recent dates
+- [x] Updates existing entry if selecting for same date/meal_type
+
+### Navigation & UI
+- [x] Navigation bar: Today, History, All Meals
+- [x] Logout functionality
 - [x] Responsive design
-- [x] Sukoon (Peace) design system
+- [x] Toast notifications
+
+## API Endpoints
+
+### Authentication
+- `POST /api/auth/login` - Login/Register user
+
+### Meals
+- `GET /api/meals` - Get all meals (with optional meal_type filter)
+- `GET /api/meals/{meal_id}` - Get specific meal
+- `POST /api/meals` - Create new meal
+
+### Recommendations
+- `POST /api/recommend` - Get meal recommendation
+- `GET /api/today` - Get today's suggestions for all types
+
+### History
+- `POST /api/history` - Save meal selection to history
+- `GET /api/history/{user_email}` - Get user's meal history
+
+### Actions (Personalization)
+- `POST /api/actions` - Save user action (like/skip/select)
+- `GET /api/actions/{user_email}/preferences` - Get computed preferences
 
 ### Database
-- 16 meals seeded (6 breakfast, 5 lunch, 5 dinner)
-- Each meal has: name, Hindi name, description, prep time, category, tags
+- `POST /api/seed` - Seed meal database
+
+## Tech Stack
+- **Frontend**: React, Tailwind CSS, Shadcn UI, Framer Motion
+- **Backend**: FastAPI, Python, Pydantic
+- **Database**: MongoDB (Motor async driver)
+- **Fonts**: Playfair Display + Manrope
 
 ## Prioritized Backlog
 
-### P0 (Next Sprint)
-- [ ] User preferences storage (dietary restrictions)
-- [ ] Meal history tracking (avoid repetition)
-- [ ] "Not today" button to skip suggestion
+### P0 (Complete) ✅
+- [x] Action tracking (like/skip/select)
+- [x] User preferences computation
+- [x] Meal history tracking
 
-### P1 (Future)
+### P1 (Next Sprint)
+- [ ] **Personalization Scoring (Phase 2)**: Use action data to boost/penalize recommendations
+- [ ] Personalized recommendation reasons ("You loved this before!")
+- [ ] Show preference-based recommendations first
+
+### P2 (Future)
+- [ ] ML-powered recommendations
+- [ ] "Couple Mode" for meal planning for two
+- [ ] Saved dietary preferences in user profile
+- [ ] Share "Today's Plan" via WhatsApp
 - [ ] Weekly meal planning view
 - [ ] Grocery list generation
-- [ ] Favorite meals marking
-- [ ] Add custom meals
 
-### P2 (Nice to Have)
-- [ ] Recipe details view
-- [ ] Seasonal meal recommendations
-- [ ] Festival-specific suggestions
-- [ ] Family meal sharing
+## Test Coverage
+- 26 backend API tests (100% pass)
+- 10 frontend E2E tests (100% pass)
+- Test file: `/app/backend/tests/test_api.py`
 
-## Tech Stack
-- **Frontend**: React, Tailwind CSS, Shadcn UI
-- **Backend**: FastAPI, Python
-- **Database**: MongoDB
-- **Fonts**: Playfair Display + Manrope
+## Data Models
 
-## User Flow
-1. Welcome Page → Enter name
-2. Meal Type Selector → Choose Breakfast/Lunch/Dinner
-3. Swipe Interface → Browse 3 options, swipe right to like
-4. **Meal Detail Page** → See full info, "Keep Browsing" or "Make This Today"
-5. Home Screen → Shows selected meal under that type with checkmark
-6. Repeat for other meals or tap to change selection
+### Meal
+```json
+{
+  "meal_id": "poha",
+  "meal_name": "Poha",
+  "components": "Rice flakes + peanuts",
+  "prep_time_min": 15,
+  "complexity": "Easy",
+  "jain_safe": true,
+  "primary_meal_type": "Breakfast",
+  "secondary_meal_type": null,
+  "cuisine": "Indian",
+  "base": "Rice",
+  "notes": "Light morning fuel",
+  "image_url": "https://..."
+}
+```
+
+### User Action
+```json
+{
+  "user_email": "user@example.com",
+  "action_type": "like|skip|select",
+  "meal_id": "poha",
+  "meal_name": "Poha",
+  "meal_type": "breakfast",
+  "cuisine": "Indian",
+  "base": "Rice",
+  "complexity": "Easy",
+  "day_of_week": "wednesday",
+  "timestamp": "2025-02-18T12:30:00Z"
+}
+```
+
+### User Preferences (Computed)
+```json
+{
+  "preferred_cuisines": ["Indian", "South Indian"],
+  "preferred_bases": ["Rice", "Roti"],
+  "preferred_complexity": ["Easy"],
+  "liked_meal_ids": ["poha", "idli-chutney-sambar"],
+  "skipped_meal_ids": ["upma"],
+  "total_actions": 5
+}
+```
 
 ## Success Metrics
 - Daily food decisions feel quiet and predictable
 - No decision fatigue at meal times
 - If the day ends without a food argument, product has succeeded
+
+---
+*Last Updated: February 18, 2025*
