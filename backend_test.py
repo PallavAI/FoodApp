@@ -4,7 +4,7 @@ from datetime import datetime
 import json
 
 class MealAppAPITester:
-    def __init__(self, base_url="https://meal-maestro-129.preview.emergentagent.com"):
+    def __init__(self, base_url="https://mealtinder.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.tests_run = 0
