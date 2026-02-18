@@ -943,7 +943,7 @@ const LibraryPage = () => {
 
   const filteredMeals = activeFilter === "all" 
     ? meals 
-    : meals.filter(m => m.meal_type === activeFilter);
+    : meals.filter(m => m.primary_meal_type?.toLowerCase() === activeFilter);
 
   if (loading) {
     return (
