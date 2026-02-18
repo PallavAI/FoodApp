@@ -312,6 +312,10 @@ const Navigation = () => {
   
   const handleLogout = () => {
     localStorage.removeItem("userName");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userId");
+    localStorage.removeItem("todaysMeals");
+    localStorage.removeItem("todaysMealsDate");
     window.location.href = "/";
   };
   
@@ -325,25 +329,37 @@ const Navigation = () => {
           <span className="font-semibold text-foreground hidden sm:block">Aaj Khane</span>
         </Link>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {userName && (
-            <span className="text-sm text-muted-foreground mr-2 hidden sm:block">
+            <span className="text-sm text-muted-foreground mr-2 hidden md:block">
               Hi, {userName}
             </span>
           )}
           <Link to="/" data-testid="nav-home">
             <Button 
               variant={location.pathname === "/" ? "secondary" : "ghost"}
-              className="rounded-full"
+              className="rounded-full px-3 sm:px-4"
+              size="sm"
             >
               <HomeIcon size={18} strokeWidth={1.5} />
               <span className="ml-2 hidden sm:inline">Today</span>
             </Button>
           </Link>
+          <Link to="/history" data-testid="nav-history">
+            <Button 
+              variant={location.pathname === "/history" ? "secondary" : "ghost"}
+              className="rounded-full px-3 sm:px-4"
+              size="sm"
+            >
+              <History size={18} strokeWidth={1.5} />
+              <span className="ml-2 hidden sm:inline">History</span>
+            </Button>
+          </Link>
           <Link to="/library" data-testid="nav-library">
             <Button 
               variant={location.pathname === "/library" ? "secondary" : "ghost"}
-              className="rounded-full"
+              className="rounded-full px-3 sm:px-4"
+              size="sm"
             >
               <BookOpen size={18} strokeWidth={1.5} />
               <span className="ml-2 hidden sm:inline">All Meals</span>
@@ -352,7 +368,8 @@ const Navigation = () => {
           {userName && (
             <Button 
               variant="ghost"
-              className="rounded-full text-muted-foreground hover:text-foreground"
+              className="rounded-full text-muted-foreground hover:text-foreground px-3"
+              size="sm"
               onClick={handleLogout}
               data-testid="logout-btn"
             >
