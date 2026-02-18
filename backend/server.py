@@ -367,6 +367,113 @@ async def get_recommendation(meal_type: str, day_of_week: str) -> tuple:
 async def root():
     return {"message": "Aaj Kya Khayenge - API"}
 
+
+# ============================================
+# AUTH ENDPOINTS
+# ============================================
+
+@api_router.post("/auth/login", response_model=UserResponse)
+async def login_or_register(user_input: UserLogin):
+    """Login existing user or register new user"""
+    # Check if user exists
+    existing_user = await db.users.find_one({"email": user_input.email.lower()}, {"_id": 0})
+    
+    if existing_user:
+        # User exists - return existing
+        return UserResponse(
+            id=existing_user["id"],
+            email=existing_user["email"],
+            name=existing_user["name"],
+            is_new=False
+        )
+    
+    # New user - create account
+    new_user = User(
+        email=user_input.email.lower(),
+        name=user_input.name
+    )
+    
+    doc = new_user.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    
+    await db.users.insert_one(doc)
+    
+    return UserResponse(
+        id=new_user.id,
+        email=new_user.email,
+        name=new_user.name,
+        is_new=True
+    )
+
+
+# ============================================
+# MEAL HISTORY ENDPOINTS
+# ============================================
+
+@api_router.post("/history")
+async def save_meal_history(entry: MealHistoryCreate):
+    """Save a meal selection to history"""
+    # Check if entry already exists for this user, date, and meal_type
+    existing = await db.meal_history.find_one({
+        "user_email": entry.user_email.lower(),
+        "date": entry.date,
+        "meal_type": entry.meal_type.lower()
+    })
+    
+    if existing:
+        # Update existing entry
+        await db.meal_history.update_one(
+            {"_id": existing["_id"]},
+            {"$set": {
+                "meal_id": entry.meal_id,
+                "meal_name": entry.meal_name,
+                "meal_image": entry.meal_image,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        return {"message": "History updated", "updated": True}
+    
+    # Create new entry
+    history_entry = MealHistoryEntry(
+        user_email=entry.user_email.lower(),
+        meal_type=entry.meal_type.lower(),
+        meal_id=entry.meal_id,
+        meal_name=entry.meal_name,
+        meal_image=entry.meal_image,
+        date=entry.date
+    )
+    
+    doc = history_entry.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    
+    await db.meal_history.insert_one(doc)
+    return {"message": "History saved", "created": True}
+
+
+@api_router.get("/history/{user_email}")
+async def get_meal_history(user_email: str, limit: int = 30):
+    """Get meal history for a user, grouped by date"""
+    entries = await db.meal_history.find(
+        {"user_email": user_email.lower()},
+        {"_id": 0}
+    ).sort("date", -1).limit(limit * 3).to_list(limit * 3)  # 3 meals per day max
+    
+    # Group by date
+    history_by_date = {}
+    for entry in entries:
+        date = entry["date"]
+        if date not in history_by_date:
+            history_by_date[date] = []
+        history_by_date[date].append(entry)
+    
+    # Convert to list format
+    result = [
+        {"date": date, "meals": meals}
+        for date, meals in sorted(history_by_date.items(), reverse=True)
+    ][:limit]
+    
+    return result
+
 @api_router.get("/meals", response_model=List[Meal])
 async def get_all_meals(meal_type: Optional[str] = None):
     """Get all meals, optionally filtered by meal type"""
