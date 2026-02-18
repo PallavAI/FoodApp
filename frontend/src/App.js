@@ -736,6 +736,27 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const info = mealTypeInfo[mealType];
   const Icon = info.icon;
 
+  // Helper to save user action
+  const saveAction = async (actionType, meal) => {
+    const userEmail = localStorage.getItem("userEmail");
+    if (!userEmail || !meal) return;
+
+    try {
+      await axios.post(`${API}/actions`, {
+        user_email: userEmail,
+        action_type: actionType,
+        meal_id: meal.meal_id || meal.id,
+        meal_name: meal.meal_name,
+        meal_type: mealType,
+        cuisine: meal.cuisine || "",
+        base: meal.base || "",
+        complexity: meal.complexity || ""
+      });
+    } catch (error) {
+      console.error("Error saving action:", error);
+    }
+  };
+
   useEffect(() => {
     const fetchMeals = async () => {
       try {
@@ -757,13 +778,22 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     fetchMeals();
   }, [mealType]);
 
-  const handleLike = () => {
+  const handleLike = async () => {
     const likedMeal = displayedMeals[currentIndex];
+    
+    // Save LIKE action
+    await saveAction("like", likedMeal);
+    
     setSelectedMeal(likedMeal);
     setShowDetail(true);
   };
 
-  const handleSkip = () => {
+  const handleSkip = async () => {
+    const skippedMeal = displayedMeals[currentIndex];
+    
+    // Save SKIP action
+    await saveAction("skip", skippedMeal);
+    
     if (currentIndex < displayedMeals.length - 1) {
       // Not at last card, just move to next
       setCurrentIndex(prev => prev + 1);
@@ -803,12 +833,12 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     setSelectedMeal(null);
   };
 
-  const handleMakeToday = () => {
+  const handleMakeToday = async () => {
     if (selectedMeal) {
+      // Save SELECT action (strongest signal)
+      await saveAction("select", selectedMeal);
+      
       onMealSelected(mealType, selectedMeal);
-      toast.success(`${selectedMeal.meal_name} added to today's plan!`, {
-        icon: <Check className="text-accent" size={18} />
-      });
     }
   };
 
