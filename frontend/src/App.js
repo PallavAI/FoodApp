@@ -627,7 +627,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
       try {
         setLoading(true);
         await axios.post(`${API}/seed`);
-        const response = await axios.get(`${API}/meals?meal_type=${mealType}`);
+        const response = await axios.get(`${API}/meals?primary_meal_type=${mealType}`);
         // Shuffle all meals
         const shuffled = response.data.sort(() => Math.random() - 0.5);
         setAllMeals(shuffled);
