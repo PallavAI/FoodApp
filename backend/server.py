@@ -151,6 +151,7 @@ class MealCreate(BaseModel):
 class RecommendationRequest(BaseModel):
     meal_type: str  # breakfast, lunch, dinner
     day_of_week: Optional[str] = None
+    user_email: Optional[str] = None  # For personalization
 
 class RecommendationResponse(BaseModel):
     meal: Meal
