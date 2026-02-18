@@ -798,10 +798,18 @@ async def create_meal(meal_input: MealCreate):
 
 @api_router.post("/recommend", response_model=RecommendationResponse)
 async def get_meal_recommendation(request: RecommendationRequest):
-    """Get a meal recommendation based on meal type and day"""
+    """Get a meal recommendation based on meal type, day, and user preferences"""
     day_of_week = request.day_of_week or datetime.now(timezone.utc).strftime("%A").lower()
     
-    meal_dict, reason = await get_recommendation(request.meal_type, day_of_week)
+    # Use personalized recommendation if user_email provided
+    if request.user_email:
+        meal_dict, reason = await get_recommendation_with_personalization(
+            request.meal_type, 
+            day_of_week, 
+            request.user_email
+        )
+    else:
+        meal_dict, reason = await get_recommendation(request.meal_type, day_of_week)
     
     if not meal_dict:
         raise HTTPException(status_code=404, detail="No meals found for recommendation")
