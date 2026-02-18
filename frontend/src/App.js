@@ -342,8 +342,18 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
         {/* Category & Cuisine */}
         <div className="flex justify-center gap-6 text-sm text-muted-foreground mb-10">
           <div className="text-center">
+            <p className="font-medium text-foreground">{meal.cuisine}</p>
+            <p>Cuisine</p>
+          </div>
+          <div className="w-px bg-border" />
+          <div className="text-center">
+            <p className="font-medium text-foreground">{meal.base}</p>
+            <p>Base</p>
+          </div>
+          <div className="w-px bg-border" />
+          <div className="text-center">
             <p className="font-medium text-foreground capitalize">{meal.primary_meal_type}</p>
-            <p>Meal Type</p>
+            <p>Meal</p>
           </div>
         </div>
 
