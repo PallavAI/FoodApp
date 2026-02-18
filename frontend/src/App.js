@@ -561,10 +561,8 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
               
               {hasSelection ? (
                 <div className="mt-2" data-testid={`selected-meal-${item.type}`}>
-                  <p className="text-foreground font-medium text-sm">{selectedMeal.name}</p>
-                  {selectedMeal.name_hindi && (
-                    <p className="text-muted-foreground text-xs">{selectedMeal.name_hindi}</p>
-                  )}
+                  <p className="text-foreground font-medium text-sm">{selectedMeal.meal_name}</p>
+                  <p className="text-muted-foreground text-xs">{selectedMeal.components}</p>
                 </div>
               ) : (
                 <p className="text-muted-foreground text-xs mt-1">{item.hindi}</p>
