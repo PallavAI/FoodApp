@@ -471,7 +471,7 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
         <div className="relative h-[55%] overflow-hidden">
           <img 
             src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
-            alt={meal.name}
+            alt={meal.meal_name}
             className="w-full h-full object-cover"
             draggable={false}
           />
