@@ -45,6 +45,56 @@ class Meal(BaseModel):
     image_url: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+
+# User Model
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    email: str
+    name: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class UserLogin(BaseModel):
+    email: str
+    name: str
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    is_new: bool = False
+
+
+# Meal History Model
+class MealHistoryEntry(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_email: str
+    meal_type: str  # breakfast, lunch, dinner
+    meal_id: str
+    meal_name: str
+    meal_image: str
+    date: str  # YYYY-MM-DD format
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class MealHistoryCreate(BaseModel):
+    user_email: str
+    meal_type: str
+    meal_id: str
+    meal_name: str
+    meal_image: str
+    date: str
+
+
+class DayHistory(BaseModel):
+    date: str
+    meals: List[MealHistoryEntry]
+
 class MealCreate(BaseModel):
     meal_id: str
     meal_name: str
