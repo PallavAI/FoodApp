@@ -471,6 +471,10 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
           <h3 className="heading-section text-2xl mb-1">{meal.meal_name}</h3>
           <p className="text-primary text-sm font-medium mb-3">{meal.components}</p>
           <p className="text-body text-sm flex-1 line-clamp-3">{meal.notes}</p>
+          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
+            <span className="bg-muted px-2 py-1 rounded-full">{meal.cuisine}</span>
+            <span className="bg-muted px-2 py-1 rounded-full">{meal.base}</span>
+          </div>
         </div>
       </div>
     </div>
