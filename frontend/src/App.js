@@ -296,7 +296,7 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
       <div className="relative h-64 md:h-80 overflow-hidden rounded-b-3xl">
         <img 
           src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
-          alt={meal.name}
+          alt={meal.meal_name}
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
