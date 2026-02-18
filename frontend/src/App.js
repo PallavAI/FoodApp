@@ -961,8 +961,9 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 // Home Page with Tinder-style flow
 const HomePage = () => {
   const [userName, setUserName] = useState(() => localStorage.getItem("userName") || "");
+  const [userEmail, setUserEmail] = useState(() => localStorage.getItem("userEmail") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
+  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName") && !!localStorage.getItem("userEmail"));
   const [todaysMeals, setTodaysMeals] = useState(() => {
     const saved = localStorage.getItem("todaysMeals");
     const savedDate = localStorage.getItem("todaysMealsDate");
@@ -978,27 +979,53 @@ const HomePage = () => {
     return saved ? JSON.parse(saved) : { breakfast: null, lunch: null, dinner: null };
   });
 
-  const handleEnter = (name) => {
+  const handleEnter = (name, email) => {
     setUserName(name);
+    setUserEmail(email);
     setIsLoggedIn(true);
   };
 
   const handleLogout = () => {
     localStorage.removeItem("userName");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userId");
     localStorage.removeItem("todaysMeals");
     localStorage.removeItem("todaysMealsDate");
     setUserName("");
+    setUserEmail("");
     setIsLoggedIn(false);
     setSelectedMealType(null);
     setTodaysMeals({ breakfast: null, lunch: null, dinner: null });
   };
 
-  const handleMealSelected = (mealType, meal) => {
+  const handleMealSelected = async (mealType, meal) => {
+    // Update local state
     const updated = { ...todaysMeals, [mealType]: meal };
     setTodaysMeals(updated);
     localStorage.setItem("todaysMeals", JSON.stringify(updated));
     localStorage.setItem("todaysMealsDate", new Date().toDateString());
-    setSelectedMealType(null); // Go back to home
+    setSelectedMealType(null);
+
+    // Save to history in backend
+    const email = localStorage.getItem("userEmail");
+    if (email) {
+      try {
+        await axios.post(`${API}/history`, {
+          user_email: email,
+          meal_type: mealType,
+          meal_id: meal.meal_id || meal.id,
+          meal_name: meal.meal_name,
+          meal_image: meal.image_url,
+          date: new Date().toISOString().split('T')[0]
+        });
+      } catch (error) {
+        console.error("Error saving to history:", error);
+      }
+    }
+
+    toast.success(`${meal.meal_name} added to today's plan!`, {
+      icon: <Check className="text-accent" size={18} />
+    });
   };
 
   // Show welcome page if not logged in
