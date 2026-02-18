@@ -35,18 +35,70 @@ const API = `${BACKEND_URL}/api`;
 // Welcome/Login Page Component
 const WelcomePage = ({ onEnter }) => {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [isAnimating, setIsAnimating] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleEnter = () => {
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const handleEmailChange = (e) => {
+    const value = e.target.value;
+    setEmail(value);
+    if (value && !validateEmail(value)) {
+      setEmailError("Please enter a valid email");
+    } else {
+      setEmailError("");
+    }
+  };
+
+  const handleEnter = async () => {
     if (!name.trim()) {
       toast.error("Please enter your name");
       return;
     }
-    setIsAnimating(true);
-    localStorage.setItem("userName", name.trim());
-    setTimeout(() => {
-      onEnter(name.trim());
-    }, 300);
+    if (!email.trim()) {
+      toast.error("Please enter your email");
+      return;
+    }
+    if (!validateEmail(email)) {
+      toast.error("Please enter a valid email");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Call backend to login/register
+      const response = await axios.post(`${API}/auth/login`, {
+        email: email.trim().toLowerCase(),
+        name: name.trim()
+      });
+
+      const userData = response.data;
+      
+      // Save to localStorage
+      localStorage.setItem("userName", userData.name);
+      localStorage.setItem("userEmail", userData.email);
+      localStorage.setItem("userId", userData.id);
+
+      setIsAnimating(true);
+      setTimeout(() => {
+        onEnter(userData.name, userData.email);
+        if (userData.is_new) {
+          toast.success(`Welcome, ${userData.name}!`);
+        } else {
+          toast.success(`Welcome back, ${userData.name}!`);
+        }
+      }, 300);
+    } catch (error) {
+      console.error("Login error:", error);
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleKeyPress = (e) => {
@@ -85,29 +137,54 @@ const WelcomePage = ({ onEnter }) => {
         </p>
       </div>
 
-      {/* Name Input Section */}
-      <div className="w-full max-w-sm mb-12 animate-fade-in-up animation-delay-200">
-        <label className="text-sm text-muted-foreground mb-2 block text-center">
-          What should we call you?
-        </label>
-        <div className="flex gap-3">
+      {/* Name & Email Input Section */}
+      <div className="w-full max-w-sm mb-12 animate-fade-in-up animation-delay-200 space-y-4">
+        <div>
+          <label className="text-sm text-muted-foreground mb-2 block">
+            Your Name
+          </label>
           <Input
             type="text"
             placeholder="Enter your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyPress={handleKeyPress}
-            className="h-14 rounded-2xl text-center text-lg border-2 border-border focus:border-primary/50 bg-white"
+            className="h-12 rounded-2xl text-base border-2 border-border focus:border-primary/50 bg-white"
             data-testid="name-input"
           />
-          <Button
-            onClick={handleEnter}
-            className="h-14 w-14 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
-            data-testid="enter-btn"
-          >
-            <ArrowRight size={24} />
-          </Button>
         </div>
+        <div>
+          <label className="text-sm text-muted-foreground mb-2 block">
+            Email ID
+          </label>
+          <Input
+            type="email"
+            placeholder="Enter your email"
+            value={email}
+            onChange={handleEmailChange}
+            onKeyPress={handleKeyPress}
+            className={`h-12 rounded-2xl text-base border-2 bg-white ${emailError ? 'border-destructive' : 'border-border focus:border-primary/50'}`}
+            data-testid="email-input"
+          />
+          {emailError && (
+            <p className="text-destructive text-xs mt-1">{emailError}</p>
+          )}
+        </div>
+        <Button
+          onClick={handleEnter}
+          disabled={isLoading}
+          className="w-full h-12 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 text-base"
+          data-testid="enter-btn"
+        >
+          {isLoading ? (
+            <RefreshCw size={20} className="animate-spin" />
+          ) : (
+            <>
+              Get Started
+              <ArrowRight size={20} className="ml-2" />
+            </>
+          )}
+        </Button>
       </div>
 
       {/* Benefits Section - Without Icons */}
