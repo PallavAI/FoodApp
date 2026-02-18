@@ -477,13 +477,13 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
           />
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-6">
             <div className="flex items-center gap-2 mb-2">
-              {meal.is_vegetarian && (
+              {meal.jain_safe && (
                 <span className="bg-accent text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                  <Leaf size={12} /> Veg
+                  <Leaf size={12} /> Jain
                 </span>
               )}
               <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                <Clock size={12} /> {meal.prep_time} min
+                <Clock size={12} /> {meal.prep_time_min} min
               </span>
             </div>
           </div>
