@@ -191,7 +191,7 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
           {meal.jain_safe && (
             <span className="tag tag-vegetarian flex items-center gap-1">
               <Leaf size={12} strokeWidth={1.5} />
-              Jain
+              Veg
             </span>
           )}
         </div>
@@ -314,7 +314,7 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
         <div className="absolute bottom-6 left-6 flex gap-2">
           {meal.jain_safe && (
             <span className="bg-accent text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
-              <Leaf size={14} /> Jain Safe
+              <Leaf size={14} /> Veg
             </span>
           )}
           <span className="bg-white/20 backdrop-blur text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
@@ -466,7 +466,7 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
             <div className="flex items-center gap-2 mb-2">
               {meal.jain_safe && (
                 <span className="bg-accent text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                  <Leaf size={12} /> Jain
+                  <Leaf size={12} /> Veg
                 </span>
               )}
               <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
