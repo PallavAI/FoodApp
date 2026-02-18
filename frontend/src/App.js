@@ -587,7 +587,7 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
                   {type === 'breakfast' && <Sunrise size={14} className="text-amber-600" />}
                   {type === 'lunch' && <Sun size={14} className="text-orange-600" />}
                   {type === 'dinner' && <Moon size={14} className="text-indigo-600" />}
-                  {meal.name}
+                  {meal.meal_name}
                 </span>
               );
             })}
