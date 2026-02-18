@@ -320,6 +320,9 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
           <span className="bg-white/20 backdrop-blur text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
             <Clock size={14} /> {meal.prep_time_min} min
           </span>
+          <span className="bg-white/20 backdrop-blur text-white text-sm px-3 py-1 rounded-full">
+            {meal.complexity}
+          </span>
         </div>
       </div>
 
