@@ -151,11 +151,14 @@ const getDayOfWeek = () => {
 // Meal Card Component
 const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "default" }) => {
   const mealTypeIcons = {
+    Breakfast: Sunrise,
     breakfast: Sunrise,
+    Lunch: Sun,
     lunch: Sun,
+    Dinner: Moon,
     dinner: Moon
   };
-  const Icon = mealTypeIcons[meal?.meal_type] || Utensils;
+  const Icon = mealTypeIcons[meal?.primary_meal_type] || Utensils;
 
   if (!meal) {
     return (
@@ -171,24 +174,24 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
   return (
     <div 
       className={`meal-card group ${size === "large" ? "" : ""}`}
-      data-testid={`meal-card-${meal.meal_type}`}
+      data-testid={`meal-card-${meal.primary_meal_type?.toLowerCase()}`}
     >
       <div className="meal-image-container">
         <img 
           src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
-          alt={meal.name}
+          alt={meal.meal_name}
           className="meal-image"
           loading="lazy"
         />
         <div className="absolute top-4 left-4 flex gap-2">
           <span className="tag tag-meal-type flex items-center gap-1">
             <Icon size={12} strokeWidth={1.5} />
-            {meal.meal_type}
+            {meal.primary_meal_type}
           </span>
-          {meal.is_vegetarian && (
+          {meal.jain_safe && (
             <span className="tag tag-vegetarian flex items-center gap-1">
               <Leaf size={12} strokeWidth={1.5} />
-              Veg
+              Jain
             </span>
           )}
         </div>
@@ -197,7 +200,7 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
             onClick={onRefresh}
             disabled={isLoading}
             className="absolute top-4 right-4 p-2 bg-white/90 backdrop-blur rounded-full shadow-sm hover:bg-white transition-all duration-300 opacity-0 group-hover:opacity-100"
-            data-testid={`refresh-${meal.meal_type}`}
+            data-testid={`refresh-${meal.primary_meal_type?.toLowerCase()}`}
           >
             <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} strokeWidth={1.5} />
           </button>
@@ -206,28 +209,17 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
       <div className="p-6 md:p-8">
         <div className="flex items-start justify-between gap-4 mb-3">
           <div>
-            <h3 className="heading-section text-xl md:text-2xl">{meal.name}</h3>
-            {meal.name_hindi && (
-              <p className="text-muted-foreground text-sm mt-0.5">{meal.name_hindi}</p>
-            )}
+            <h3 className="heading-section text-xl md:text-2xl">{meal.meal_name}</h3>
+            <p className="text-muted-foreground text-sm mt-0.5">{meal.components}</p>
           </div>
           <div className="flex items-center gap-1 text-muted-foreground shrink-0">
             <Clock size={14} strokeWidth={1.5} />
-            <span className="text-sm">{meal.prep_time} min</span>
+            <span className="text-sm">{meal.prep_time_min} min</span>
           </div>
         </div>
-        <p className="text-body text-sm md:text-base line-clamp-2">{meal.description}</p>
+        <p className="text-body text-sm md:text-base line-clamp-2">{meal.notes}</p>
         {showReason && reason && (
           <p className="mt-4 text-sm text-primary font-medium italic">"{reason}"</p>
-        )}
-        {meal.tags && meal.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            {meal.tags.slice(0, 3).map((tag, idx) => (
-              <span key={idx} className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
-                {tag}
-              </span>
-            ))}
-          </div>
         )}
       </div>
     </div>
