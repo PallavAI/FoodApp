@@ -312,13 +312,13 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
 
         {/* Tags on image */}
         <div className="absolute bottom-6 left-6 flex gap-2">
-          {meal.is_vegetarian && (
+          {meal.jain_safe && (
             <span className="bg-accent text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
-              <Leaf size={14} /> Vegetarian
+              <Leaf size={14} /> Jain Safe
             </span>
           )}
           <span className="bg-white/20 backdrop-blur text-white text-sm px-3 py-1 rounded-full flex items-center gap-1">
-            <Clock size={14} /> {meal.prep_time} min
+            <Clock size={14} /> {meal.prep_time_min} min
           </span>
         </div>
       </div>
