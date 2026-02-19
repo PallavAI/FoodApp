@@ -115,6 +115,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 
 ### Meals
 - `GET /api/meals` - Get all meals (with optional meal_type filter)
+- `GET /api/meals/personalized` - Get meals sorted by personalization score
 - `GET /api/meals/{meal_id}` - Get specific meal
 - `POST /api/meals` - Create new meal
 
