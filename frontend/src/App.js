@@ -479,7 +479,7 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
 };
 
 // Swipe Card Component for Tinder-style interaction
-const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonalized }) => {
+const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonalized, isNewDish, isExploration }) => {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
