@@ -981,6 +981,12 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         <div className="flex items-center gap-2">
           <Icon size={20} className={info.color} />
           <span className="font-medium">{info.label}</span>
+          {isPersonalized && (
+            <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
+              <Sparkles size={10} />
+              For you
+            </span>
+          )}
         </div>
         <div className="text-sm text-muted-foreground">
           {currentIndex + 1} / {displayedMeals.length}
@@ -989,16 +995,22 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 
       {/* Swipe Area */}
       <div className="flex-1 relative max-w-md mx-auto w-full" style={{ minHeight: '450px' }}>
-        {displayedMeals.map((meal, index) => (
-          <SwipeCard
-            key={meal.id}
-            meal={meal}
-            isActive={index === currentIndex}
-            onLike={handleLike}
-            onSkip={handleSkip}
-            style={{ index: index - currentIndex }}
-          />
-        ))}
+        {displayedMeals.map((meal, index) => {
+          const mealId = meal.meal_id || meal.id;
+          const mealInfo = mealReasons[mealId] || {};
+          return (
+            <SwipeCard
+              key={meal.id}
+              meal={meal}
+              isActive={index === currentIndex}
+              onLike={handleLike}
+              onSkip={handleSkip}
+              style={{ index: index - currentIndex }}
+              reason={mealInfo.reason}
+              isPersonalized={mealInfo.isPersonalized}
+            />
+          );
+        })}
       </div>
 
       {/* Action Buttons - Always show skip and like */}
