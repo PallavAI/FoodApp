@@ -129,6 +129,17 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] **Persists dismissal**: Uses localStorage to remember user's choice
 - [x] **Design**: Soft primary/10 background, sparkle icon, positioned below greeting
 
+### ML Foundation (Infrastructure) ✅
+- [x] **Data Models**: UserTasteProfile, MealPopularity, RecommendationLog, MLConfig
+- [x] **Status Endpoint**: `GET /api/ml/status` - Shows ML readiness and progress
+- [x] **User Profile**: `GET /api/ml/user/{email}/profile` - Computes taste profile from actions
+- [x] **Meal Popularity**: `GET /api/ml/meals/popularity` - Global popularity stats for cold-start
+- [x] **Recommendation Logging**: `POST /api/ml/log` - Log recommendations for A/B testing
+- [x] **A/B Test Stats**: `GET /api/ml/ab/stats` - Compare rules vs ML performance
+- [x] **Training Data Export**: `GET /api/ml/export/training-data` - Anonymized data for ML training
+- [x] **Thresholds**: 500 users, 15 actions/user, 70% confidence to enable ML
+- [x] **Current engine**: Rules-based (ML not yet enabled, collecting data)
+
 ### Navigation & UI
 - [x] Navigation bar: Today, History, All Meals
 - [x] Logout functionality
