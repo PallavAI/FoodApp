@@ -550,6 +550,20 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
           </div>
         )}
         
+        {/* New Dish Badge */}
+        {isNewDish && (
+          <div className="absolute top-4 left-4 z-20 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+            <Sparkles size={12} /> NEW
+          </div>
+        )}
+        
+        {/* Exploration Badge */}
+        {isExploration && !isNewDish && (
+          <div className="absolute top-4 left-4 z-20 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+            <Star size={12} /> Try this!
+          </div>
+        )}
+        
         {/* Image */}
         <div className="relative h-[55%] overflow-hidden">
           <img 
