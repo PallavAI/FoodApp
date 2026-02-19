@@ -993,7 +993,7 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
             if isinstance(created_at, str):
                 try:
                     created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
-                except:
+                except (ValueError, TypeError):
                     created_at = None
             
             if created_at:
