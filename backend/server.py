@@ -191,6 +191,81 @@ class UserSeenMeal(BaseModel):
 
 
 # ============================================
+# ML FOUNDATION - DATA MODELS
+# ============================================
+
+class RecommendationSource(BaseModel):
+    """Tracks which system made the recommendation"""
+    source: str = "rules"  # "rules" or "ml"
+    model_version: Optional[str] = None
+    confidence: float = 1.0  # 0-1, how confident the system is
+
+
+class UserTestGroup(BaseModel):
+    """A/B test group assignment for users"""
+    user_email: str
+    group: str = "control"  # "control" (rules) or "experiment" (ml)
+    assigned_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+
+class RecommendationLog(BaseModel):
+    """Log each recommendation for ML training and A/B analysis"""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_email: str
+    meal_id: str
+    meal_type: str
+    source: str  # "rules" or "ml"
+    score: float
+    confidence: float
+    position: int  # Position shown (1, 2, 3...)
+    outcome: Optional[str] = None  # "liked", "skipped", "selected", None (not interacted)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class MLConfig(BaseModel):
+    """ML system configuration"""
+    ml_enabled: bool = False
+    min_user_actions_for_ml: int = 15  # User needs this many actions for ML
+    min_total_users_for_ml: int = 500  # System needs this many users for ML
+    ml_confidence_threshold: float = 0.7  # Only use ML if confidence > this
+    experiment_percentage: float = 0.1  # 10% of users in experiment group
+
+
+class UserTasteProfile(BaseModel):
+    """User's taste profile for ML (computed from actions)"""
+    user_email: str
+    # Cuisine preferences (0-1 scores)
+    cuisine_scores: dict = {}
+    # Base preferences (0-1 scores)  
+    base_scores: dict = {}
+    # Complexity preferences (0-1 scores)
+    complexity_scores: dict = {}
+    # Time-based patterns
+    weekday_preferences: dict = {}  # {monday: {cuisine: score}}
+    # Meal-specific scores (for collaborative filtering)
+    meal_scores: dict = {}  # {meal_id: score}
+    # Metadata
+    total_actions: int = 0
+    last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class MealPopularity(BaseModel):
+    """Global meal popularity stats for cold-start"""
+    meal_id: str
+    times_shown: int = 0
+    times_liked: int = 0
+    times_selected: int = 0
+    times_skipped: int = 0
+    like_rate: float = 0.0  # liked / shown
+    select_rate: float = 0.0  # selected / shown
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# Default ML configuration
+ML_CONFIG = MLConfig()
+
+
+# ============================================
 # DAY-OF-WEEK RECOMMENDATION LOGIC
 # ============================================
 
