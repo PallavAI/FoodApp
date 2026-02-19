@@ -788,10 +788,11 @@ async def get_all_meals(meal_type: Optional[str] = None):
 async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None):
     """
     Get meals sorted by personalization score.
-    Combines Day-of-Week logic + User Preferences for smart ordering.
+    Combines Day-of-Week logic + User Preferences + Variety Protection for smart ordering.
     """
     day_of_week = datetime.now(timezone.utc).strftime("%A").lower()
     day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
     # Query meals matching the type
     query = {
@@ -808,9 +809,32 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     # Get user preferences if email provided
     user_prefs = None
     user_has_history = False
+    recent_meals = {}  # meal_id -> days_ago
+    
     if user_email:
         user_prefs = await get_user_preferences(user_email)
         user_has_history = user_prefs.total_actions > 0
+        
+        # Get recent meal history for variety protection (last 7 days)
+        recent_history = await db.meal_history.find(
+            {"user_email": user_email.lower()},
+            {"_id": 0, "meal_id": 1, "date": 1}
+        ).sort("date", -1).limit(21).to_list(21)  # 3 meals x 7 days
+        
+        # Calculate days ago for each meal
+        for entry in recent_history:
+            meal_id = entry.get("meal_id", "")
+            meal_date = entry.get("date", "")
+            if meal_id and meal_date:
+                try:
+                    entry_date = datetime.strptime(meal_date, "%Y-%m-%d")
+                    today_date = datetime.strptime(today, "%Y-%m-%d")
+                    days_ago = (today_date - entry_date).days
+                    # Only track if not already tracked or if this is more recent
+                    if meal_id not in recent_meals or days_ago < recent_meals[meal_id]:
+                        recent_meals[meal_id] = days_ago
+                except:
+                    pass
     
     # Score each meal
     scored_meals = []
