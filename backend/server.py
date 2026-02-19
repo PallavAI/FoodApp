@@ -810,6 +810,141 @@ async def create_meal(meal_input: MealCreate):
     await db.meals.insert_one(doc)
     return meal_obj
 
+
+@api_router.get("/meals/personalized", response_model=PersonalizedMealsResponse)
+async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None):
+    """
+    Get meals sorted by personalization score.
+    Combines Day-of-Week logic + User Preferences for smart ordering.
+    """
+    day_of_week = datetime.now(timezone.utc).strftime("%A").lower()
+    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
+    
+    # Query meals matching the type
+    query = {
+        "$or": [
+            {"primary_meal_type": meal_type.capitalize()},
+            {"secondary_meal_type": meal_type.capitalize()}
+        ]
+    }
+    meals = await db.meals.find(query, {"_id": 0}).to_list(100)
+    
+    if not meals:
+        return PersonalizedMealsResponse(meals=[], user_has_history=False, day_of_week=day_of_week)
+    
+    # Get user preferences if email provided
+    user_prefs = None
+    user_has_history = False
+    if user_email:
+        user_prefs = await get_user_preferences(user_email)
+        user_has_history = user_prefs.total_actions > 0
+    
+    # Score each meal
+    scored_meals = []
+    
+    for meal in meals:
+        meal_id = meal.get("meal_id", "")
+        complexity = meal.get("complexity", "Easy")
+        base = meal.get("base", "Other")
+        cuisine = meal.get("cuisine", "")
+        
+        # Layer 1: Day-of-Week Score
+        day_score = 1  # Base score
+        
+        # Monday/Tuesday: Boost simple meals
+        if day_of_week in ["monday", "tuesday"]:
+            if meal_id in SIMPLE_MEALS:
+                day_score += 3
+            if complexity == "Easy":
+                day_score += 2
+        
+        # Friday/Saturday: Boost fun meals
+        if day_of_week in ["friday", "saturday"]:
+            if meal_id in FUN_MEALS:
+                day_score += 4
+            if complexity == "Medium":
+                day_score += 2
+        
+        # Sunday comfort
+        if day_of_week == "sunday":
+            if meal_type.lower() == "dinner" and complexity == "Easy":
+                day_score += 2
+            if meal_type.lower() == "breakfast" and complexity == "Medium":
+                day_score += 2
+        
+        # Base/Complexity match
+        if base in day_config.get("prefer_base", []):
+            day_score += 1
+        if complexity in day_config.get("prefer_complexity", ["Easy"]):
+            day_score += 1
+        
+        # Layer 2: Personalization Score
+        personal_score = 0
+        is_personalized = False
+        personal_reason = None
+        
+        if user_prefs and user_has_history:
+            # Previously liked/selected meal - big bonus
+            if meal_id in user_prefs.liked_meal_ids:
+                personal_score += 4
+                is_personalized = True
+                personal_reason = "You loved this before!"
+            
+            # Previously skipped - penalty
+            if meal_id in user_prefs.skipped_meal_ids:
+                personal_score -= 3
+                is_personalized = True
+            
+            # Preferred cuisine match
+            if cuisine in user_prefs.preferred_cuisines:
+                cuisine_rank = user_prefs.preferred_cuisines.index(cuisine)
+                bonus = 3 - cuisine_rank  # Top = +3, second = +2, third = +1
+                personal_score += bonus
+                if not personal_reason and bonus >= 2:
+                    personal_reason = f"Based on your taste for {cuisine}"
+                is_personalized = True
+            
+            # Preferred base match
+            if base in user_prefs.preferred_bases:
+                base_rank = user_prefs.preferred_bases.index(base)
+                personal_score += (2 - base_rank)
+                is_personalized = True
+            
+            # Preferred complexity match
+            if complexity in user_prefs.preferred_complexity:
+                personal_score += 1
+                is_personalized = True
+        
+        # Combined score
+        total_score = day_score + personal_score
+        
+        # Generate reason
+        if personal_reason:
+            reason = personal_reason
+        else:
+            reason = get_recommendation_reason(meal, day_of_week, meal_type)
+        
+        # Handle datetime
+        if isinstance(meal.get('created_at'), str):
+            meal['created_at'] = datetime.fromisoformat(meal['created_at'])
+        
+        scored_meals.append(PersonalizedMeal(
+            meal=Meal(**meal),
+            score=total_score,
+            reason=reason,
+            is_personalized=is_personalized
+        ))
+    
+    # Sort by score (highest first), add small randomness for variety
+    scored_meals.sort(key=lambda x: (x.score, random.random()), reverse=True)
+    
+    return PersonalizedMealsResponse(
+        meals=scored_meals,
+        user_has_history=user_has_history,
+        day_of_week=day_of_week
+    )
+
+
 @api_router.post("/recommend", response_model=RecommendationResponse)
 async def get_meal_recommendation(request: RecommendationRequest):
     """Get a meal recommendation based on meal type, day, and user preferences"""
