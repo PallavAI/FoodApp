@@ -912,11 +912,33 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                 personal_score += 1
                 is_personalized = True
         
-        # Combined score
-        total_score = day_score + personal_score
+        # Layer 3: Variety Protection Score
+        variety_penalty = 0
+        variety_reason = None
         
-        # Generate reason
-        if personal_reason:
+        if meal_id in recent_meals:
+            days_ago = recent_meals[meal_id]
+            if days_ago == 0:
+                # Selected today - strong penalty (avoid same meal twice)
+                variety_penalty = -8
+                variety_reason = "Had this today"
+            elif days_ago <= 2:
+                # Selected 1-2 days ago - moderate penalty
+                variety_penalty = -4
+                variety_reason = "Had this recently"
+            elif days_ago <= 4:
+                # Selected 3-4 days ago - small penalty
+                variety_penalty = -2
+            # 5+ days ago - no penalty, enough variety
+        
+        # Combined score
+        total_score = day_score + personal_score + variety_penalty
+        
+        # Generate reason (variety warnings take priority for recently eaten meals)
+        if variety_reason and variety_penalty <= -4:
+            reason = variety_reason
+            is_personalized = True  # Mark as personalized to show the reason
+        elif personal_reason:
             reason = personal_reason
         else:
             reason = get_recommendation_reason(meal, day_of_week, meal_type)
