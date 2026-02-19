@@ -105,6 +105,17 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] **Variety reasons**: "Had this today", "Had this recently"
 - [x] **Smart balance**: Even favorite meals get pushed down if eaten recently
 
+### New Dish Discovery ✅
+- [x] **New dish boost**: +5 points for dishes added in last 7 days, +3 for 8-14 days
+- [x] **"Haven't tried" boost**: +2 points for dishes user has never seen
+- [x] **Exploration slot**: Guarantees at least one new/unseen dish in top 3
+- [x] **Seen meals tracking**: `POST /api/seen` tracks which meals user has been shown
+- [x] **Visual indicators**: 
+  - Orange "NEW" badge for new dishes
+  - Purple "Try this!" badge for exploration dishes
+- [x] **Personalized reasons**: "New this week!", "Recently added", "Haven't tried this yet"
+- [x] **has_new_dishes flag**: API response indicates if new dishes exist
+
 ### Meal History
 - [x] Saves selected meals to history with date
 - [x] History page shows past selections grouped by date
