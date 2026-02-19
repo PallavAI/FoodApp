@@ -1043,6 +1043,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
               style={{ index: index - currentIndex }}
               reason={mealInfo.reason}
               isPersonalized={mealInfo.isPersonalized}
+              isNewDish={mealInfo.isNewDish}
+              isExploration={mealInfo.isExploration}
             />
           );
         })}
