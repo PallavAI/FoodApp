@@ -783,32 +783,6 @@ async def get_all_meals(meal_type: Optional[str] = None):
     
     return meals
 
-@api_router.get("/meals/{meal_id}", response_model=Meal)
-async def get_meal(meal_id: str):
-    """Get a specific meal by ID"""
-    meal = await db.meals.find_one({"meal_id": meal_id}, {"_id": 0})
-    if not meal:
-        meal = await db.meals.find_one({"id": meal_id}, {"_id": 0})
-    if not meal:
-        raise HTTPException(status_code=404, detail="Meal not found")
-    
-    if isinstance(meal.get('created_at'), str):
-        meal['created_at'] = datetime.fromisoformat(meal['created_at'])
-    
-    return meal
-
-@api_router.post("/meals", response_model=Meal)
-async def create_meal(meal_input: MealCreate):
-    """Create a new meal"""
-    meal_dict = meal_input.model_dump()
-    meal_obj = Meal(**meal_dict)
-    
-    doc = meal_obj.model_dump()
-    doc['created_at'] = doc['created_at'].isoformat()
-    
-    await db.meals.insert_one(doc)
-    return meal_obj
-
 
 @api_router.get("/meals/personalized", response_model=PersonalizedMealsResponse)
 async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None):
@@ -942,6 +916,33 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         user_has_history=user_has_history,
         day_of_week=day_of_week
     )
+
+
+@api_router.get("/meals/{meal_id}", response_model=Meal)
+async def get_meal(meal_id: str):
+    """Get a specific meal by ID"""
+    meal = await db.meals.find_one({"meal_id": meal_id}, {"_id": 0})
+    if not meal:
+        meal = await db.meals.find_one({"id": meal_id}, {"_id": 0})
+    if not meal:
+        raise HTTPException(status_code=404, detail="Meal not found")
+    
+    if isinstance(meal.get('created_at'), str):
+        meal['created_at'] = datetime.fromisoformat(meal['created_at'])
+    
+    return meal
+
+@api_router.post("/meals", response_model=Meal)
+async def create_meal(meal_input: MealCreate):
+    """Create a new meal"""
+    meal_dict = meal_input.model_dump()
+    meal_obj = Meal(**meal_dict)
+    
+    doc = meal_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    
+    await db.meals.insert_one(doc)
+    return meal_obj
 
 
 @api_router.post("/recommend", response_model=RecommendationResponse)
