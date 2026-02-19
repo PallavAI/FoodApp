@@ -170,6 +170,15 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - `GET /api/actions/{user_email}/preferences` - Get computed preferences
 - `POST /api/seen` - Track meals shown to user (for discovery)
 
+### ML Foundation
+- `GET /api/ml/status` - ML system status and readiness
+- `GET /api/ml/user/{email}/profile` - User's computed taste profile
+- `GET /api/ml/meals/popularity` - Global meal popularity stats
+- `POST /api/ml/log` - Log recommendation for A/B testing
+- `POST /api/ml/log/{id}/outcome` - Update recommendation outcome
+- `GET /api/ml/ab/stats` - A/B test statistics (rules vs ML)
+- `GET /api/ml/export/training-data` - Export anonymized training data
+
 ### Database
 - `POST /api/seed` - Seed meal database
 
