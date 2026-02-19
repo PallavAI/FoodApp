@@ -479,7 +479,7 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
 };
 
 // Swipe Card Component for Tinder-style interaction
-const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
+const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonalized }) => {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -578,8 +578,23 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style }) => {
         {/* Content */}
         <div className="p-6 h-[45%] flex flex-col">
           <h3 className="heading-section text-2xl mb-1">{meal.meal_name}</h3>
-          <p className="text-primary text-sm font-medium mb-3">{meal.components}</p>
-          <p className="text-body text-sm flex-1 line-clamp-3">{meal.notes}</p>
+          <p className="text-primary text-sm font-medium mb-2">{meal.components}</p>
+          
+          {/* Personalized Reason */}
+          {reason && (
+            <p className="text-sm mb-2 flex items-center gap-1.5">
+              {isPersonalized ? (
+                <>
+                  <Sparkles size={14} className="text-primary" />
+                  <span className="text-primary font-medium italic">"{reason}"</span>
+                </>
+              ) : (
+                <span className="text-muted-foreground italic">"{reason}"</span>
+              )}
+            </p>
+          )}
+          
+          <p className="text-body text-sm flex-1 line-clamp-2">{meal.notes}</p>
           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
             <span className="bg-muted px-2 py-1 rounded-full">{meal.cuisine}</span>
             <span className="bg-muted px-2 py-1 rounded-full">{meal.base}</span>
