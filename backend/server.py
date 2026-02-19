@@ -170,12 +170,24 @@ class PersonalizedMeal(BaseModel):
     score: int
     reason: str
     is_personalized: bool = False
+    is_new_dish: bool = False  # Added in last 14 days
+    is_exploration: bool = False  # Exploration slot dish
 
 
 class PersonalizedMealsResponse(BaseModel):
     meals: List[PersonalizedMeal]
     user_has_history: bool
     day_of_week: str
+    has_new_dishes: bool = False  # Whether any new dishes exist
+
+
+# User Seen Meals - Track what user has been shown
+class UserSeenMeal(BaseModel):
+    user_email: str
+    meal_id: str
+    times_shown: int = 1
+    first_seen: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_seen: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # ============================================
