@@ -85,6 +85,17 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] **Scoring weights**: SELECT=3, LIKE=2, SKIP=-1
 - [x] **Data captured**: user_email, meal_id, meal_name, meal_type, cuisine, base, complexity, day_of_week, timestamp
 
+### Personalization Engine (Phase 2 - Smart Recommendations) ✅
+- [x] **Combined scoring algorithm**: Day-of-Week + User Preferences
+- [x] **Liked meals boosted**: +4 points for previously liked/selected meals
+- [x] **Skipped meals penalized**: -3 points for previously skipped meals
+- [x] **Cuisine preference bonus**: +1 to +3 based on rank
+- [x] **Base preference bonus**: +1 to +2 based on rank
+- [x] **Personalized reasons**: "You loved this before!", "Based on your taste for {cuisine}"
+- [x] **"For you" badge**: Displayed when user has preference history
+- [x] **Sparkle icon**: Visual indicator for personalized recommendations
+- [x] **GET /api/meals/personalized endpoint**: Returns sorted meals with scores and reasons
+
 ### Meal History
 - [x] Saves selected meals to history with date
 - [x] History page shows past selections grouped by date
