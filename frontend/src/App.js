@@ -624,6 +624,34 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
 const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
+  
+  // Learning banner state - show for first 7 days, dismissible
+  const [showLearningBanner, setShowLearningBanner] = useState(() => {
+    // Check if user dismissed the banner
+    const dismissed = localStorage.getItem("learningBannerDismissed");
+    if (dismissed === "true") return false;
+    
+    // Check how long user has been using the app
+    const signupDate = localStorage.getItem("userSignupDate");
+    if (!signupDate) {
+      // First time - set signup date
+      localStorage.setItem("userSignupDate", new Date().toISOString());
+      return true;
+    }
+    
+    // Calculate days since signup
+    const daysSinceSignup = Math.floor(
+      (new Date() - new Date(signupDate)) / (1000 * 60 * 60 * 24)
+    );
+    
+    // Show banner only for first 7 days
+    return daysSinceSignup <= 7;
+  });
+
+  const dismissLearningBanner = () => {
+    setShowLearningBanner(false);
+    localStorage.setItem("learningBannerDismissed", "true");
+  };
 
   const mealTypes = [
     { 
