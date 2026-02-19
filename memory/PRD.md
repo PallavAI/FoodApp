@@ -86,7 +86,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] **Data captured**: user_email, meal_id, meal_name, meal_type, cuisine, base, complexity, day_of_week, timestamp
 
 ### Personalization Engine (Phase 2 - Smart Recommendations) ✅
-- [x] **Combined scoring algorithm**: Day-of-Week + User Preferences
+- [x] **Combined scoring algorithm**: Day-of-Week + User Preferences + Variety Protection
 - [x] **Liked meals boosted**: +4 points for previously liked/selected meals
 - [x] **Skipped meals penalized**: -3 points for previously skipped meals
 - [x] **Cuisine preference bonus**: +1 to +3 based on rank
@@ -95,6 +95,15 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] **"For you" badge**: Displayed when user has preference history
 - [x] **Sparkle icon**: Visual indicator for personalized recommendations
 - [x] **GET /api/meals/personalized endpoint**: Returns sorted meals with scores and reasons
+
+### Meal Variety Protection ✅
+- [x] **Recent history tracking**: Checks last 7 days of meal selections
+- [x] **Today penalty**: -8 points for meals selected today (avoid repeating same day)
+- [x] **1-2 days ago penalty**: -4 points (recently had, suggest variety)
+- [x] **3-4 days ago penalty**: -2 points (small variety nudge)
+- [x] **5+ days ago**: No penalty (enough variety elapsed)
+- [x] **Variety reasons**: "Had this today", "Had this recently"
+- [x] **Smart balance**: Even favorite meals get pushed down if eaten recently
 
 ### Meal History
 - [x] Saves selected meals to history with date
