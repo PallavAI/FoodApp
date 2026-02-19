@@ -161,6 +161,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] Personalized recommendation reasons ("You loved this before!")
 - [x] Show preference-based recommendations first
 - [x] "For you" badge for personalized results
+- [x] **Meal Variety Protection**: Avoid showing recently eaten meals
 
 ### P2 (Future)
 - [ ] ML-powered recommendations
