@@ -147,10 +147,11 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] User preferences computation
 - [x] Meal history tracking
 
-### P1 (Next Sprint)
-- [ ] **Personalization Scoring (Phase 2)**: Use action data to boost/penalize recommendations
-- [ ] Personalized recommendation reasons ("You loved this before!")
-- [ ] Show preference-based recommendations first
+### P1 (Complete) ✅
+- [x] **Personalization Scoring (Phase 2)**: Use action data to boost/penalize recommendations
+- [x] Personalized recommendation reasons ("You loved this before!")
+- [x] Show preference-based recommendations first
+- [x] "For you" badge for personalized results
 
 ### P2 (Future)
 - [ ] ML-powered recommendations
@@ -161,9 +162,9 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [ ] Grocery list generation
 
 ## Test Coverage
-- 26 backend API tests (100% pass)
-- 10 frontend E2E tests (100% pass)
-- Test file: `/app/backend/tests/test_api.py`
+- 43 backend API tests (100% pass)
+- Full frontend E2E tests (100% pass)
+- Test files: `/app/backend/tests/test_api.py`, `/app/backend/tests/test_personalization_phase2.py`
 
 ## Data Models
 
