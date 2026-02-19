@@ -565,6 +565,36 @@ async def save_user_action(action: UserActionCreate):
     return {"message": "Action saved", "action_type": action.action_type}
 
 
+class SeenMealsRequest(BaseModel):
+    user_email: str
+    meal_ids: List[str]
+
+
+@api_router.post("/seen")
+async def track_seen_meals(request: SeenMealsRequest):
+    """Track which meals a user has been shown (for discovery/exploration)"""
+    user_email = request.user_email.lower()
+    now = datetime.now(timezone.utc)
+    
+    for meal_id in request.meal_ids:
+        # Upsert: update if exists, insert if not
+        await db.user_seen_meals.update_one(
+            {"user_email": user_email, "meal_id": meal_id},
+            {
+                "$set": {"last_seen": now.isoformat()},
+                "$inc": {"times_shown": 1},
+                "$setOnInsert": {
+                    "first_seen": now.isoformat(),
+                    "user_email": user_email,
+                    "meal_id": meal_id
+                }
+            },
+            upsert=True
+        )
+    
+    return {"message": f"Tracked {len(request.meal_ids)} meals as seen"}
+
+
 @api_router.get("/actions/{user_email}/preferences", response_model=UserPreferences)
 async def get_user_preferences(user_email: str):
     """Get computed user preferences from their action history"""
