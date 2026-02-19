@@ -122,6 +122,13 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] Today/Yesterday labels for recent dates
 - [x] Updates existing entry if selecting for same date/meal_type
 
+### Learning Banner (UX) ✅
+- [x] **Soft educational banner**: "Every swipe teaches me your taste. The more you use, the better I get!"
+- [x] **Shows for first 7 days** only (then auto-hides)
+- [x] **Dismissible**: X button to close
+- [x] **Persists dismissal**: Uses localStorage to remember user's choice
+- [x] **Design**: Soft primary/10 background, sparkle icon, positioned below greeting
+
 ### Navigation & UI
 - [x] Navigation bar: Today, History, All Meals
 - [x] Logout functionality
