@@ -952,13 +952,49 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                 variety_penalty = -2
             # 5+ days ago - no penalty, enough variety
         
-        # Combined score
-        total_score = day_score + personal_score + variety_penalty
+        # Layer 4: New Dish Discovery Score
+        discovery_score = 0
+        is_new_dish = False
+        discovery_reason = None
         
-        # Generate reason (variety warnings take priority for recently eaten meals)
+        # Check if dish is new (added in last 14 days)
+        created_at = meal.get('created_at')
+        if created_at:
+            if isinstance(created_at, str):
+                try:
+                    created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+                except:
+                    created_at = None
+            
+            if created_at:
+                days_since_added = (now - created_at).days
+                if days_since_added <= 7:
+                    discovery_score += 5  # Very new dish - big boost
+                    is_new_dish = True
+                    discovery_reason = "New this week!"
+                elif days_since_added <= 14:
+                    discovery_score += 3  # Fairly new dish
+                    is_new_dish = True
+                    discovery_reason = "Recently added"
+        
+        # Check if user has never seen this dish
+        never_seen = False
+        if user_email and meal_id not in user_seen_meals:
+            discovery_score += 2  # Boost unseen dishes
+            never_seen = True
+            if not discovery_reason:
+                discovery_reason = "Haven't tried this yet"
+        
+        # Combined score
+        total_score = day_score + personal_score + variety_penalty + discovery_score
+        
+        # Generate reason (priority: variety warning > discovery > personal > default)
         if variety_reason and variety_penalty <= -4:
             reason = variety_reason
-            is_personalized = True  # Mark as personalized to show the reason
+            is_personalized = True
+        elif discovery_reason and (is_new_dish or never_seen):
+            reason = discovery_reason
+            is_personalized = True
         elif personal_reason:
             reason = personal_reason
         else:
@@ -972,16 +1008,38 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
             meal=Meal(**meal),
             score=total_score,
             reason=reason,
-            is_personalized=is_personalized
+            is_personalized=is_personalized,
+            is_new_dish=is_new_dish,
+            is_exploration=never_seen and not is_new_dish
         ))
     
     # Sort by score (highest first), add small randomness for variety
     scored_meals.sort(key=lambda x: (x.score, random.random()), reverse=True)
     
+    # Exploration Slot: Ensure at least one new/unseen dish in top 3
+    # Find dishes that are new or never seen by user
+    exploration_candidates = [m for m in scored_meals[3:] if m.is_new_dish or m.is_exploration]
+    
+    # If we have exploration candidates and none in top 3, swap one in
+    top_3_has_discovery = any(m.is_new_dish or m.is_exploration for m in scored_meals[:3])
+    
+    if exploration_candidates and not top_3_has_discovery and len(scored_meals) >= 3:
+        # Pick a random exploration candidate
+        exploration_meal = random.choice(exploration_candidates[:5])  # From top 5 candidates
+        exploration_meal.reason = "✨ " + exploration_meal.reason  # Mark as exploration
+        
+        # Remove from current position and insert at position 3 (slot 3)
+        scored_meals.remove(exploration_meal)
+        scored_meals.insert(2, exploration_meal)  # Index 2 = 3rd position
+    
+    # Check if there are any new dishes
+    has_new_dishes = any(m.is_new_dish for m in scored_meals)
+    
     return PersonalizedMealsResponse(
         meals=scored_meals,
         user_has_history=user_has_history,
-        day_of_week=day_of_week
+        day_of_week=day_of_week,
+        has_new_dishes=has_new_dishes
     )
 
 
