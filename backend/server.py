@@ -884,7 +884,7 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                     # Only track if not already tracked or if this is more recent
                     if meal_id not in recent_meals or days_ago < recent_meals[meal_id]:
                         recent_meals[meal_id] = days_ago
-                except:
+                except (ValueError, TypeError):
                     pass
     
     # Score each meal
