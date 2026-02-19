@@ -704,6 +704,28 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
         </p>
       </div>
 
+      {/* Learning Banner - Shows for first 7 days */}
+      {showLearningBanner && (
+        <div className="w-full max-w-md mb-8 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+          <div className="relative bg-primary/10 rounded-2xl px-5 py-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+              <Sparkles size={20} className="text-primary" />
+            </div>
+            <p className="text-sm text-foreground/80 pr-6">
+              <span className="font-medium text-foreground">Every swipe teaches me your taste.</span>
+              {" "}The more you use, the better I get!
+            </p>
+            <button
+              onClick={dismissLearningBanner}
+              className="absolute top-2 right-2 p-1.5 rounded-full hover:bg-primary/10 transition-colors"
+              aria-label="Dismiss"
+            >
+              <X size={16} className="text-muted-foreground" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Meal Type Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl">
         {mealTypes.map((item, index) => {
