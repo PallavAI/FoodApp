@@ -272,7 +272,6 @@ SIMPLE_MEALS = [
 
 def get_recommendation_reason(meal: dict, day_of_week: str, meal_type: str) -> str:
     """Generate a contextual reason for the recommendation"""
-    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
     meal_id = meal.get("meal_id", "")
     complexity = meal.get("complexity", "Easy")
     base = meal.get("base", "Other")
