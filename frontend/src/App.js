@@ -774,6 +774,21 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     }
   };
 
+  // Track meals as seen
+  const trackSeenMeals = async (meals) => {
+    const userEmail = localStorage.getItem("userEmail");
+    if (!userEmail || !meals.length) return;
+
+    try {
+      await axios.post(`${API}/seen`, {
+        user_email: userEmail,
+        meal_ids: meals.map(m => m.meal_id || m.id)
+      });
+    } catch (error) {
+      console.error("Error tracking seen meals:", error);
+    }
+  };
+
   useEffect(() => {
     const fetchMeals = async () => {
       try {
@@ -789,8 +804,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
           }
         });
         
-        const { meals: personalizedMeals, user_has_history } = response.data;
-        setIsPersonalized(user_has_history);
+        const { meals: personalizedMeals, user_has_history, has_new_dishes } = response.data;
+        setIsPersonalized(user_has_history || has_new_dishes);
         
         // Extract meals and store reasons
         const mealsOnly = personalizedMeals.map(pm => pm.meal);
@@ -799,6 +814,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
           reasons[pm.meal.meal_id || pm.meal.id] = {
             reason: pm.reason,
             isPersonalized: pm.is_personalized,
+            isNewDish: pm.is_new_dish,
+            isExploration: pm.is_exploration,
             score: pm.score
           };
         });
@@ -806,7 +823,11 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         setAllMeals(mealsOnly);
         setMealReasons(reasons);
         // Take first 3 for display (already sorted by score)
-        setDisplayedMeals(mealsOnly.slice(0, 3));
+        const displayMeals = mealsOnly.slice(0, 3);
+        setDisplayedMeals(displayMeals);
+        
+        // Track these meals as seen
+        trackSeenMeals(displayMeals);
       } catch (e) {
         console.error("Error fetching meals:", e);
         toast.error("Couldn't load meals");
