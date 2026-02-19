@@ -800,11 +800,12 @@ async def get_all_meals(meal_type: Optional[str] = None):
 async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None):
     """
     Get meals sorted by personalization score.
-    Combines Day-of-Week logic + User Preferences + Variety Protection for smart ordering.
+    Combines Day-of-Week logic + User Preferences + Variety Protection + New Dish Discovery.
     """
     day_of_week = datetime.now(timezone.utc).strftime("%A").lower()
     day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    now = datetime.now(timezone.utc)
     
     # Query meals matching the type
     query = {
@@ -816,16 +817,24 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     meals = await db.meals.find(query, {"_id": 0}).to_list(100)
     
     if not meals:
-        return PersonalizedMealsResponse(meals=[], user_has_history=False, day_of_week=day_of_week)
+        return PersonalizedMealsResponse(meals=[], user_has_history=False, day_of_week=day_of_week, has_new_dishes=False)
     
     # Get user preferences if email provided
     user_prefs = None
     user_has_history = False
     recent_meals = {}  # meal_id -> days_ago
+    user_seen_meals = set()  # meal_ids user has seen before
     
     if user_email:
         user_prefs = await get_user_preferences(user_email)
         user_has_history = user_prefs.total_actions > 0
+        
+        # Get meals user has seen before
+        seen_records = await db.user_seen_meals.find(
+            {"user_email": user_email.lower()},
+            {"_id": 0, "meal_id": 1}
+        ).to_list(500)
+        user_seen_meals = {r["meal_id"] for r in seen_records}
         
         # Get recent meal history for variety protection (last 7 days)
         recent_history = await db.meal_history.find(
