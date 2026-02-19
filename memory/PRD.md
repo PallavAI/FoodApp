@@ -150,6 +150,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ### Actions (Personalization)
 - `POST /api/actions` - Save user action (like/skip/select)
 - `GET /api/actions/{user_email}/preferences` - Get computed preferences
+- `POST /api/seen` - Track meals shown to user (for discovery)
 
 ### Database
 - `POST /api/seed` - Seed meal database
