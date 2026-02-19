@@ -164,6 +164,20 @@ class TodaySuggestions(BaseModel):
     day_of_week: str
 
 
+# Personalized Meal Response
+class PersonalizedMeal(BaseModel):
+    meal: Meal
+    score: int
+    reason: str
+    is_personalized: bool = False
+
+
+class PersonalizedMealsResponse(BaseModel):
+    meals: List[PersonalizedMeal]
+    user_has_history: bool
+    day_of_week: str
+
+
 # ============================================
 # DAY-OF-WEEK RECOMMENDATION LOGIC
 # ============================================
