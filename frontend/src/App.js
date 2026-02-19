@@ -718,6 +718,7 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
 const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [allMeals, setAllMeals] = useState([]);
   const [displayedMeals, setDisplayedMeals] = useState([]);
+  const [mealReasons, setMealReasons] = useState({}); // Store reasons for each meal
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedMeal, setSelectedMeal] = useState(null);
@@ -725,6 +726,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [refreshCount, setRefreshCount] = useState(0);
   const [showGetMore, setShowGetMore] = useState(false);
   const [showNoMore, setShowNoMore] = useState(false);
+  const [isPersonalized, setIsPersonalized] = useState(false); // Track if results are personalized
   const maxRefreshes = 2;
 
   const mealTypeInfo = {
@@ -762,12 +764,34 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
       try {
         setLoading(true);
         await axios.post(`${API}/seed`);
-        const response = await axios.get(`${API}/meals?meal_type=${mealType}`);
-        // Shuffle all meals
-        const shuffled = response.data.sort(() => Math.random() - 0.5);
-        setAllMeals(shuffled);
-        // Take first 3 for display
-        setDisplayedMeals(shuffled.slice(0, 3));
+        
+        // Use personalized endpoint
+        const userEmail = localStorage.getItem("userEmail");
+        const response = await axios.get(`${API}/meals/personalized`, {
+          params: {
+            meal_type: mealType,
+            user_email: userEmail || undefined
+          }
+        });
+        
+        const { meals: personalizedMeals, user_has_history } = response.data;
+        setIsPersonalized(user_has_history);
+        
+        // Extract meals and store reasons
+        const mealsOnly = personalizedMeals.map(pm => pm.meal);
+        const reasons = {};
+        personalizedMeals.forEach(pm => {
+          reasons[pm.meal.meal_id || pm.meal.id] = {
+            reason: pm.reason,
+            isPersonalized: pm.is_personalized,
+            score: pm.score
+          };
+        });
+        
+        setAllMeals(mealsOnly);
+        setMealReasons(reasons);
+        // Take first 3 for display (already sorted by score)
+        setDisplayedMeals(mealsOnly.slice(0, 3));
       } catch (e) {
         console.error("Error fetching meals:", e);
         toast.error("Couldn't load meals");
