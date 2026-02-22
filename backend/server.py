@@ -31,6 +31,22 @@ if static_dir.exists():
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Import FileResponse for serving images
+from fastapi.responses import FileResponse
+
+# Image serving endpoint (since /static doesn't route through ingress)
+@api_router.get("/images/{image_name}")
+async def serve_image(image_name: str):
+    """Serve meal images from the static folder"""
+    image_path = ROOT_DIR / "static" / "images" / image_name
+    if image_path.exists():
+        return FileResponse(
+            path=str(image_path),
+            media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=86400"}
+        )
+    raise HTTPException(status_code=404, detail="Image not found")
+
 # Define Models - Updated to match CSV schema
 class Meal(BaseModel):
     model_config = ConfigDict(extra="ignore")
