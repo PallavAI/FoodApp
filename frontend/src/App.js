@@ -1046,27 +1046,27 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         })}
       </div>
 
-      {/* Action Buttons - Always show skip and like */}
-      <div className="flex items-center justify-center gap-6 mt-6">
+      {/* Action Buttons - Cross to reject, Tick to select */}
+      <div className="flex items-center justify-center gap-8 mt-6">
         <button
           onClick={handleSkip}
-          className="w-16 h-16 rounded-full bg-white border-2 border-destructive/20 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive/50 transition-all"
+          className="w-16 h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
           data-testid="skip-btn"
         >
           <X size={28} className="text-destructive" />
         </button>
         <button
           onClick={handleLike}
-          className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
+          className="w-16 h-16 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
           data-testid="like-btn"
         >
-          <Heart size={32} className="text-white" fill="white" />
+          <Check size={28} className="text-white" strokeWidth={3} />
         </button>
       </div>
 
       {/* Hint */}
       <p className="text-center text-sm text-muted-foreground mt-6">
-        Swipe right to select, left to skip
+        ✗ Skip · ✓ Select
       </p>
     </div>
   );
