@@ -479,78 +479,23 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
   );
 };
 
-// Swipe Card Component for Tinder-style interaction
+// Meal Card Component (simplified - no swipe)
 const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonalized, isNewDish, isExploration }) => {
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleDragStart = (e) => {
-    const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
-    const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
-    setDragStart({ x: clientX, y: clientY });
-    setIsDragging(true);
-  };
-
-  const handleDragMove = (e) => {
-    if (!isDragging) return;
-    const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
-    const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
-    setDragOffset({
-      x: clientX - dragStart.x,
-      y: clientY - dragStart.y
-    });
-  };
-
-  const handleDragEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    
-    if (dragOffset.x > 100) {
-      onLike();
-    } else if (dragOffset.x < -100) {
-      onSkip();
-    }
-    setDragOffset({ x: 0, y: 0 });
-  };
-
   if (!meal) return null;
-
-  const rotation = dragOffset.x * 0.1;
-  const opacity = Math.max(0.5, 1 - Math.abs(dragOffset.x) / 300);
 
   return (
     <div
       className={`absolute inset-0 transition-all duration-300 ${isActive ? 'z-10' : 'z-0'}`}
       style={{
         transform: isActive 
-          ? `translateX(${dragOffset.x}px) translateY(${dragOffset.y * 0.3}px) rotate(${rotation}deg)` 
+          ? 'scale(1)' 
           : `scale(${0.95 - (style?.index || 0) * 0.02}) translateY(${(style?.index || 0) * 8}px)`,
-        opacity: isActive ? opacity : 0.7 - (style?.index || 0) * 0.2,
+        opacity: isActive ? 1 : 0.7 - (style?.index || 0) * 0.2,
         ...style
       }}
-      onMouseDown={isActive ? handleDragStart : undefined}
-      onMouseMove={isActive ? handleDragMove : undefined}
-      onMouseUp={isActive ? handleDragEnd : undefined}
-      onMouseLeave={isActive && isDragging ? handleDragEnd : undefined}
-      onTouchStart={isActive ? handleDragStart : undefined}
-      onTouchMove={isActive ? handleDragMove : undefined}
-      onTouchEnd={isActive ? handleDragEnd : undefined}
       data-testid={`swipe-card-${meal.meal_id || meal.id}`}
     >
-      <div className="bg-white rounded-3xl shadow-xl overflow-hidden h-full cursor-grab active:cursor-grabbing border border-border/40">
-        {/* Like/Skip indicators */}
-        {isActive && dragOffset.x > 50 && (
-          <div className="absolute top-8 left-8 z-20 bg-accent text-white px-4 py-2 rounded-full font-bold rotate-[-15deg] animate-pulse">
-            YUM!
-          </div>
-        )}
-        {isActive && dragOffset.x < -50 && (
-          <div className="absolute top-8 right-8 z-20 bg-destructive text-white px-4 py-2 rounded-full font-bold rotate-[15deg] animate-pulse">
-            SKIP
-          </div>
-        )}
-        
+      <div className="bg-white rounded-3xl shadow-xl overflow-hidden h-full border border-border/40">
         {/* New Dish Badge */}
         {isNewDish && (
           <div className="absolute top-4 left-4 z-20 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
