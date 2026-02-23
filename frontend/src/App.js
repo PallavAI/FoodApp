@@ -1074,6 +1074,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 
 // Home Page with Tinder-style flow
 const HomePage = () => {
+  const location = useLocation();
   const [userName, setUserName] = useState(() => localStorage.getItem("userName") || "");
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem("userEmail") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
