@@ -1115,15 +1115,21 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         # Combined score
         total_score = day_score + personal_score + variety_penalty + discovery_score
         
-        # Generate reason (priority: variety warning > discovery > personal > default)
+        # Generate reason (priority: variety warning > personal > new dish > never seen > default)
         if variety_reason and variety_penalty <= -4:
             reason = variety_reason
             is_personalized = True
-        elif discovery_reason and (is_new_dish or never_seen):
+        elif personal_reason:
+            # Personal reasons (liked before, cuisine preference) take priority
+            reason = personal_reason
+        elif is_new_dish and discovery_reason:
+            # New dish reasons
             reason = discovery_reason
             is_personalized = True
-        elif personal_reason:
-            reason = personal_reason
+        elif never_seen and discovery_reason:
+            # "Haven't tried" is lowest priority personalized reason
+            reason = discovery_reason
+            is_personalized = True
         else:
             reason = get_recommendation_reason(meal, day_of_week, meal_type)
         
