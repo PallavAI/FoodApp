@@ -145,6 +145,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] Logout functionality
 - [x] Responsive design
 - [x] Toast notifications
+- [x] **Logo navigation fix**: Clicking logo/app name from meal selection returns to home (meal type selector)
 
 ## API Endpoints
 
