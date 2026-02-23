@@ -1094,6 +1094,13 @@ const HomePage = () => {
     return saved ? JSON.parse(saved) : { breakfast: null, lunch: null, dinner: null };
   });
 
+  // Reset selectedMealType when navigating to home via logo/nav
+  useEffect(() => {
+    if (location.pathname === "/" && location.key !== "default") {
+      setSelectedMealType(null);
+    }
+  }, [location]);
+
   const handleEnter = (name, email) => {
     setUserName(name);
     setUserEmail(email);
