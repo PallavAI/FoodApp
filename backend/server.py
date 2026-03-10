@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -2134,82 +2134,58 @@ async def seed_database():
 
 
 @api_router.post("/fix-images")
-async def fix_meal_images():
-    """Fix broken image URLs by updating them from the seed data"""
+async def fix_meal_images(request: Request):
+    """Fix image URLs by using locally stored user-uploaded images"""
+    import os
     
-    # Map of meal_id to correct image_url (from seed data)
-    image_fixes = {
-        "poha": "https://images.pexels.com/photos/20408460/pexels-photo-20408460.jpeg",
-        "upma": "https://images.pexels.com/photos/20408455/pexels-photo-20408455.jpeg",
-        "idli-chutney-sambar": "https://images.unsplash.com/photo-1630383249896-424e482df921?w=800",
-        "vegetable-sandwich": "https://images.pexels.com/photos/5713744/pexels-photo-5713744.jpeg",
-        "oats-upma": "https://images.pexels.com/photos/20408458/pexels-photo-20408458.jpeg",
-        "aloo-paratha-dahi": "https://images.pexels.com/photos/12737919/pexels-photo-12737919.jpeg",
-        "tomato-cucumber-sandwich": "https://images.pexels.com/photos/6467/food-vegetables-meal-breakfast.jpg",
-        "avocado-toast": "https://images.pexels.com/photos/1351238/pexels-photo-1351238.jpeg",
-        "aloo-parantha": "https://images.pexels.com/photos/33428723/pexels-photo-33428723.jpeg",
-        "paneer-parantha": "https://images.pexels.com/photos/35079296/pexels-photo-35079296.jpeg",
-        "healthy-veggie-burger": "https://images.pexels.com/photos/7809785/pexels-photo-7809785.jpeg",
-        "bread-pizza": "https://images.pexels.com/photos/4203044/pexels-photo-4203044.jpeg",
-        "uttapam": "https://images.pexels.com/photos/20422130/pexels-photo-20422130.jpeg",
-        "seviyan": "https://images.pexels.com/photos/6363501/pexels-photo-6363501.jpeg",
-        "jeera-rice-aloo-tamatar": "https://images.pexels.com/photos/28674713/pexels-photo-28674713.jpeg",
-        "dal-tadka-jeera-rice-bhindi-fry": "https://images.pexels.com/photos/28674561/pexels-photo-28674561.jpeg",
-        "chole-plain-rice": "https://images.pexels.com/photos/9345647/pexels-photo-9345647.jpeg",
-        "vegetable-pulao-boondi-raita": "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=800",
-        "lauki-chana-dal-phulka": "https://images.pexels.com/photos/28674557/pexels-photo-28674557.jpeg",
-        "mix-veg-curry-paratha": "https://images.pexels.com/photos/12737799/pexels-photo-12737799.jpeg",
-        "paneer-bhurji-paratha": "https://images.pexels.com/photos/29850004/pexels-photo-29850004.jpeg",
-        "ghiya-tomato-curry-rice": "https://images.pexels.com/photos/35041645/pexels-photo-35041645.jpeg",
-        "veg-roll-paneer-mix-veg-green-chutney": "https://images.pexels.com/photos/7809785/pexels-photo-7809785.jpeg",
-        "idli-sambar-coconut-chutney": "https://images.pexels.com/photos/14831540/pexels-photo-14831540.jpeg",
-        "chole-kaddu-sabzi-puri": "https://images.pexels.com/photos/9287035/pexels-photo-9287035.jpeg",
-        "pav-bhaji-jain-style": "https://images.unsplash.com/photo-1619193100179-af4cc742ed3e?w=800",
-        "veg-fried-rice-paneer-manchurian-gravy": "https://images.pexels.com/photos/29631489/pexels-photo-29631489.jpeg",
-        "veggie-burger-potato-wedges": "https://images.pexels.com/photos/7837694/pexels-photo-7837694.jpeg",
-        "rajma-rice": "https://images.pexels.com/photos/8992843/pexels-photo-8992843.jpeg",
-        "kadhi-jeera-rice": "https://images.pexels.com/photos/35175194/pexels-photo-35175194.jpeg",
-        "tawa-pulao-curd": "https://images.pexels.com/photos/34682732/pexels-photo-34682732.jpeg",
-        "aloo-gobi-paratha": "https://images.unsplash.com/photo-1642821372787-a18060c5a982?w=800",
-        "veg-biryani-raita": "https://images.pexels.com/photos/29631417/pexels-photo-29631417.jpeg",
-        "paneer-butter-masala-naan": "https://images.pexels.com/photos/12737799/pexels-photo-12737799.jpeg",
-        "veg-pulao-boondi-raita": "https://images.pexels.com/photos/35041654/pexels-photo-35041654.jpeg",
-        "dum-aloo-jeera-rice": "https://images.pexels.com/photos/33643298/pexels-photo-33643298.jpeg",
-        "moong-dal-khichdi-ghee-curd": "https://images.pexels.com/photos/6363498/pexels-photo-6363498.jpeg",
-        "veg-manchurian-fried-rice": "https://images.pexels.com/photos/31783383/pexels-photo-31783383.jpeg",
-        "palak-paneer-phulka": "https://images.unsplash.com/photo-1767114915936-745dd372f1d8?w=800",
-        "lauki-kofta-curry-jeera-rice": "https://images.pexels.com/photos/26244108/pexels-photo-26244108.jpeg",
-        "masala-paratha-dahi-pickle": "https://images.pexels.com/photos/35079296/pexels-photo-35079296.jpeg",
-        "aloo-paratha-sabzi": "https://images.pexels.com/photos/12737919/pexels-photo-12737919.jpeg",
-        "dalia-upma-tomato-soup": "https://images.pexels.com/photos/20408458/pexels-photo-20408458.jpeg",
-        "chole-paratha": "https://images.pexels.com/photos/11818239/pexels-photo-11818239.jpeg",
-        "pav-bhaji": "https://images.unsplash.com/photo-1619193099710-e54f2e2f1b28?w=800",
-        "dal-fry-jeera-rice-salad": "https://images.pexels.com/photos/4595313/pexels-photo-4595313.jpeg",
-        "veggie-pizza-homemade-tawa": "https://images.pexels.com/photos/4203044/pexels-photo-4203044.jpeg",
-        "vegetable-noodles-manchurian": "https://images.pexels.com/photos/34170982/pexels-photo-34170982.jpeg",
-        "masala-dosa-coconut-chutney-sambar": "https://images.pexels.com/photos/12392915/pexels-photo-12392915.jpeg",
-        "set-dosa-vegetable-kurma": "https://images.pexels.com/photos/20422138/pexels-photo-20422138.jpeg",
-        "cheese-corn-toast-tomato-soup": "https://images.pexels.com/photos/10893997/pexels-photo-10893997.jpeg",
-        "paneer-tikka-wrap": "https://images.pexels.com/photos/7809785/pexels-photo-7809785.jpeg"
-    }
+    # Get the base URL - use the external URL for proper routing
+    # The ingress routes /api/* to the backend
+    base_url = os.environ.get("EXTERNAL_URL", "")
+    if not base_url:
+        # Fallback: construct from request but ensure HTTPS and proper path
+        base_url = str(request.base_url).rstrip('/')
+        # Ensure HTTPS
+        if base_url.startswith("http://"):
+            base_url = base_url.replace("http://", "https://", 1)
+    
+    # Get list of available local images
+    images_dir = ROOT_DIR / "static" / "images"
+    local_images = {}
+    if images_dir.exists():
+        for img_file in os.listdir(images_dir):
+            if img_file.endswith(('.jpg', '.jpeg', '.png')):
+                # Create meal_id from filename (remove extension)
+                meal_id = os.path.splitext(img_file)[0]
+                # Use /api/images/ path for proper ingress routing
+                local_images[meal_id] = f"{base_url}/api/images/{img_file}"
     
     updated_count = 0
-    not_found = []
+    updated_meals = []
+    no_local_image = []
     
-    for meal_id, new_image_url in image_fixes.items():
-        result = await db.meals.update_one(
-            {"meal_id": meal_id},
-            {"$set": {"image_url": new_image_url}}
-        )
-        if result.modified_count > 0:
-            updated_count += 1
-        elif result.matched_count == 0:
-            not_found.append(meal_id)
+    # Get all meals from database
+    meals = await db.meals.find({}, {"meal_id": 1, "meal_name": 1, "image_url": 1, "_id": 0}).to_list(100)
+    
+    for meal in meals:
+        meal_id = meal.get("meal_id")
+        if meal_id in local_images:
+            # Update to use local image
+            result = await db.meals.update_one(
+                {"meal_id": meal_id},
+                {"$set": {"image_url": local_images[meal_id]}}
+            )
+            if result.modified_count > 0:
+                updated_count += 1
+                updated_meals.append(meal.get("meal_name", meal_id))
+        else:
+            no_local_image.append(meal.get("meal_name", meal_id))
     
     return {
-        "message": f"Updated {updated_count} meal images",
+        "message": f"Updated {updated_count} meal images to use local files",
         "updated_count": updated_count,
-        "not_found_meals": not_found
+        "local_images_available": len(local_images),
+        "meals_without_local_image": no_local_image,
+        "sample_url": list(local_images.values())[0] if local_images else None
     }
 
 
