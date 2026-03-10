@@ -47,6 +47,38 @@ async def serve_image(image_name: str):
         )
     raise HTTPException(status_code=404, detail="Image not found")
 
+
+# Helper function to prioritize local images over external URLs
+def get_local_image_url(meal_id: str) -> Optional[str]:
+    """
+    Check if a local image exists for the meal and return its URL.
+    Priority: local uploaded images > external URLs in database
+    """
+    images_dir = ROOT_DIR / "static" / "images"
+    external_url = os.environ.get("EXTERNAL_URL", "https://food-suggest-preview.preview.emergentagent.com")
+    
+    # Check for common image extensions
+    for ext in ['.jpg', '.jpeg', '.png']:
+        image_path = images_dir / f"{meal_id}{ext}"
+        if image_path.exists():
+            return f"{external_url}/api/images/{meal_id}{ext}"
+    
+    return None
+
+
+def apply_local_image_priority(meal: dict) -> dict:
+    """
+    If a local image exists for this meal, use it instead of the database URL.
+    This ensures user-uploaded images always take priority.
+    """
+    meal_id = meal.get("meal_id")
+    if meal_id:
+        local_url = get_local_image_url(meal_id)
+        if local_url:
+            meal["image_url"] = local_url
+    return meal
+
+
 # Define Models - Updated to match CSV schema
 class Meal(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -919,6 +951,8 @@ async def get_all_meals(meal_type: Optional[str] = None):
     for meal in meals:
         if isinstance(meal.get('created_at'), str):
             meal['created_at'] = datetime.fromisoformat(meal['created_at'])
+        # Apply local image priority - user uploads take precedence
+        apply_local_image_priority(meal)
     
     return meals
 
@@ -1137,6 +1171,9 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         if isinstance(meal.get('created_at'), str):
             meal['created_at'] = datetime.fromisoformat(meal['created_at'])
         
+        # Apply local image priority - user uploads take precedence
+        apply_local_image_priority(meal)
+        
         scored_meals.append(PersonalizedMeal(
             meal=Meal(**meal),
             score=total_score,
@@ -1187,6 +1224,9 @@ async def get_meal(meal_id: str):
     
     if isinstance(meal.get('created_at'), str):
         meal['created_at'] = datetime.fromisoformat(meal['created_at'])
+    
+    # Apply local image priority - user uploads take precedence
+    apply_local_image_priority(meal)
     
     return meal
 
