@@ -55,7 +55,11 @@ def get_local_image_url(meal_id: str) -> Optional[str]:
     Priority: local uploaded images > external URLs in database
     """
     images_dir = ROOT_DIR / "static" / "images"
-    external_url = os.environ.get("EXTERNAL_URL", "https://food-suggest-preview.preview.emergentagent.com")
+    external_url = os.environ.get("EXTERNAL_URL", "")
+    
+    if not external_url:
+        # Fallback for local development
+        external_url = "http://localhost:8001"
     
     # Check for common image extensions
     for ext in ['.jpg', '.jpeg', '.png']:
