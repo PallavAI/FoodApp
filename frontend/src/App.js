@@ -526,11 +526,10 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
           ? 'scale(1)' 
           : `scale(${0.95 - (style?.index || 0) * 0.02}) translateY(${(style?.index || 0) * 8}px)`,
         opacity: isActive ? 1 : 0.7 - (style?.index || 0) * 0.2,
-        ...style
       }}
       data-testid={`swipe-card-${meal.meal_id || meal.id}`}
     >
-      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden h-full border border-border/40">
+      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden h-full border border-border/40 flex flex-col">
         {/* New Dish Badge */}
         {isNewDish && (
           <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
@@ -545,16 +544,16 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
           </div>
         )}
         
-        {/* Image */}
-        <div className="relative h-[50%] sm:h-[55%] overflow-hidden">
+        {/* Image - Takes more space on mobile */}
+        <div className="relative flex-1 min-h-0 overflow-hidden">
           <img 
             src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
             alt={meal.meal_name}
             className="w-full h-full object-cover"
             draggable={false}
           />
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 sm:p-6">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3 sm:p-6">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {meal.jain_safe && (
                 <span className="bg-accent text-white text-xs px-2 py-0.5 sm:py-1 rounded-full flex items-center gap-1">
                   <Leaf size={10} className="sm:w-3 sm:h-3" /> Veg
@@ -570,17 +569,17 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
           </div>
         </div>
         
-        {/* Content */}
-        <div className="p-4 sm:p-6 h-[50%] sm:h-[45%] flex flex-col">
-          <h3 className="heading-section text-xl sm:text-2xl mb-1">{meal.meal_name}</h3>
-          <p className="text-primary text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{meal.components}</p>
+        {/* Content - Compact on mobile */}
+        <div className="p-3 sm:p-5 flex flex-col gap-1 sm:gap-2">
+          <h3 className="font-semibold text-lg sm:text-xl leading-tight">{meal.meal_name}</h3>
+          <p className="text-primary text-xs sm:text-sm font-medium">{meal.components}</p>
           
           {/* Personalized Reason */}
           {reason && (
-            <p className="text-xs sm:text-sm mb-1.5 sm:mb-2 flex items-center gap-1.5">
+            <p className="text-xs sm:text-sm flex items-center gap-1">
               {isPersonalized ? (
                 <>
-                  <Sparkles size={12} className="text-primary sm:w-3.5 sm:h-3.5" />
+                  <Sparkles size={12} className="text-primary" />
                   <span className="text-primary font-medium italic">"{reason}"</span>
                 </>
               ) : (
@@ -589,10 +588,10 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
             </p>
           )}
           
-          <p className="text-body text-xs sm:text-sm flex-1 line-clamp-2">{meal.notes}</p>
-          <div className="flex items-center gap-1.5 sm:gap-2 mt-2 sm:mt-3 text-xs text-muted-foreground">
-            <span className="bg-muted px-2 py-0.5 sm:py-1 rounded-full">{meal.cuisine}</span>
-            <span className="bg-muted px-2 py-0.5 sm:py-1 rounded-full">{meal.base}</span>
+          <p className="text-muted-foreground text-xs sm:text-sm line-clamp-1 sm:line-clamp-2">{meal.notes}</p>
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-muted-foreground">
+            <span className="bg-muted px-2 py-0.5 rounded-full">{meal.cuisine}</span>
+            <span className="bg-muted px-2 py-0.5 rounded-full">{meal.base}</span>
           </div>
         </div>
       </div>
@@ -1041,9 +1040,9 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   }
 
   return (
-    <div className="min-h-[70vh] flex flex-col px-4 sm:px-6 py-6 sm:py-8" data-testid="swipe-interface">
+    <div className="min-h-[80vh] flex flex-col px-3 sm:px-6 py-4 sm:py-8" data-testid="swipe-interface">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4 sm:mb-6">
+      <div className="flex items-center justify-between mb-3 sm:mb-6">
         <button
           onClick={onBack}
           className="flex items-center gap-1 sm:gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -1067,26 +1066,28 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         </div>
       </div>
 
-      {/* Swipe Area - Centered and responsive */}
-      <div className="flex-1 relative w-full max-w-sm sm:max-w-md mx-auto" style={{ minHeight: '400px' }}>
-        {displayedMeals.map((meal, index) => {
-          const mealId = meal.meal_id || meal.id;
-          const mealInfo = mealReasons[mealId] || {};
-          return (
-            <SwipeCard
-              key={meal.id}
-              meal={meal}
-              isActive={index === currentIndex}
-              onLike={handleLike}
-              onSkip={handleSkip}
-              style={{ index: index - currentIndex }}
-              reason={mealInfo.reason}
-              isPersonalized={mealInfo.isPersonalized}
-              isNewDish={mealInfo.isNewDish}
-              isExploration={mealInfo.isExploration}
-            />
-          );
-        })}
+      {/* Swipe Area - Centered with fixed height */}
+      <div className="flex-1 flex items-center justify-center">
+        <div className="relative w-[92%] sm:w-full max-w-md" style={{ height: 'min(480px, 60vh)' }}>
+          {displayedMeals.map((meal, index) => {
+            const mealId = meal.meal_id || meal.id;
+            const mealInfo = mealReasons[mealId] || {};
+            return (
+              <SwipeCard
+                key={meal.id}
+                meal={meal}
+                isActive={index === currentIndex}
+                onLike={handleLike}
+                onSkip={handleSkip}
+                style={{ index: index - currentIndex }}
+                reason={mealInfo.reason}
+                isPersonalized={mealInfo.isPersonalized}
+                isNewDish={mealInfo.isNewDish}
+                isExploration={mealInfo.isExploration}
+              />
+            );
+          })}
+        </div>
       </div>
 
       {/* Action Buttons - Cross to reject, Tick to select */}
@@ -1108,7 +1109,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
       </div>
 
       {/* Hint */}
-      <p className="text-center text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6">
+      <p className="text-center text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-6">
         ✗ Skip · ✓ Select
       </p>
     </div>
