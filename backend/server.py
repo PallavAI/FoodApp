@@ -184,7 +184,9 @@ class UserPreferences(BaseModel):
     preferred_bases: List[str] = []
     preferred_complexity: List[str] = []
     liked_meal_ids: List[str] = []
+    selected_meal_ids: List[str] = []  # Meals user selected (strongest signal)
     skipped_meal_ids: List[str] = []
+    skip_counts: dict = {}  # meal_id -> number of times skipped
     total_actions: int = 0
 
 class MealCreate(BaseModel):
@@ -323,168 +325,90 @@ ML_CONFIG = MLConfig()
 # DAY-OF-WEEK RECOMMENDATION LOGIC
 # ============================================
 
-# Day vibes and preferences
-DAY_CONFIG = {
-    "monday": {
-        "vibe": "Fresh start, simple",
-        "prefer_complexity": ["Easy"],
-        "prefer_base": ["Rice", "Other"],
-        "avoid_base": [],
-        "weight_simple": 3,
-        "weight_elaborate": 0
-    },
-    "tuesday": {
-        "vibe": "Easy, no-fuss",
-        "prefer_complexity": ["Easy"],
-        "prefer_base": ["Rice", "Roti", "Other"],
-        "avoid_base": [],
-        "weight_simple": 2,
-        "weight_elaborate": 0
-    },
-    "wednesday": {
-        "vibe": "Mid-week balanced",
-        "prefer_complexity": ["Easy", "Medium"],
-        "prefer_base": ["Rice", "Roti", "Other"],
-        "avoid_base": [],
-        "weight_simple": 2,
-        "weight_elaborate": 1
-    },
-    "thursday": {
-        "vibe": "Slight variety",
-        "prefer_complexity": ["Easy", "Medium"],
-        "prefer_base": ["Rice", "Roti", "Other"],
-        "avoid_base": [],
-        "weight_simple": 1,
-        "weight_elaborate": 2
-    },
-    "friday": {
-        "vibe": "Fun & rewarding",
-        "prefer_complexity": ["Easy", "Medium"],
-        "prefer_base": ["Rice", "Other"],
-        "avoid_base": [],
-        "weight_simple": 0,
-        "weight_elaborate": 3
-    },
-    "saturday": {
-        "vibe": "Relaxed, elaborate",
-        "prefer_complexity": ["Easy", "Medium"],
-        "prefer_base": ["Rice", "Roti", "Other"],
-        "avoid_base": [],
-        "weight_simple": 0,
-        "weight_elaborate": 3
-    },
-    "sunday": {
-        "vibe": "Comfort, family",
-        "prefer_complexity": ["Easy", "Medium"],
-        "prefer_base": ["Rice", "Roti", "Other"],
-        "avoid_base": [],
-        "weight_simple": 1,
-        "weight_elaborate": 2
-    }
+# ============================================
+# NEW RECOMMENDATION MODEL V2
+# Behavior + Freshness + Diversity
+# ============================================
+
+# Meal categories for soft day hints (new users only)
+# These are NOT hardcoded boosts - just gentle suggestions
+MEAL_CATEGORIES = {
+    "light": [
+        "poha", "upma", "idli-chutney-sambar", "vegetable-sandwich", 
+        "tomato-cucumber-sandwich", "idli-sambar-coconut-chutney",
+        "dalia-upma-tomato-soup", "uttapam", "seviyan"
+    ],
+    "indulgent": [
+        "veg-biryani-raita", "paneer-butter-masala-naan", "pav-bhaji",
+        "pav-bhaji-jain-style", "veg-fried-rice-paneer-manchurian-gravy",
+        "veggie-pizza-homemade-tawa", "vegetable-noodles-manchurian",
+        "veg-manchurian-fried-rice", "masala-dosa-coconut-chutney-sambar",
+        "chole-kaddu-sabzi-puri"
+    ],
+    "comfort": [
+        "rajma-rice", "dal-fry-jeera-rice-salad", "kadhi-jeera-rice",
+        "moong-dal-khichdi-ghee-curd", "aloo-paratha-dahi", "chole-paratha",
+        "palak-paneer-phulka", "dal-tadka-jeera-rice-bhindi-fry"
+    ]
 }
 
-# Fun/elaborate meals for Friday-Sunday
-FUN_MEALS = [
-    "veg-fried-rice-paneer-manchurian-gravy",
-    "veg-biryani-raita",
-    "pav-bhaji",
-    "pav-bhaji-jain-style",
-    "paneer-butter-masala-naan",
-    "veggie-pizza-homemade-tawa",
-    "vegetable-noodles-manchurian",
-    "veg-manchurian-fried-rice",
-    "masala-dosa-coconut-chutney-sambar",
-    "chole-kaddu-sabzi-puri"
-]
+# Soft day hints for NEW users only (max +2 boost)
+SOFT_DAY_HINTS = {
+    "monday": "light",
+    "tuesday": "light", 
+    "wednesday": None,  # Neutral
+    "thursday": None,   # Neutral
+    "friday": "indulgent",
+    "saturday": "indulgent",
+    "sunday": "comfort"
+}
 
-# Simple meals for Monday-Tuesday
-SIMPLE_MEALS = [
-    "poha",
-    "upma",
-    "dal-tadka-jeera-rice-bhindi-fry",
-    "jeera-rice-aloo-tamatar",
-    "khichdi",
-    "dal-fry-jeera-rice-salad",
-    "roti-sabzi",
-    "tomato-cucumber-sandwich",
-    "vegetable-sandwich"
-]
+# Minimum interactions to be considered a "returning user"
+MIN_INTERACTIONS_FOR_PERSONALIZATION = 5
 
 
-def get_recommendation_reason(meal: dict, day_of_week: str, meal_type: str) -> str:
-    """Generate a contextual reason for the recommendation"""
-    meal_id = meal.get("meal_id", "")
-    complexity = meal.get("complexity", "Easy")
-    base = meal.get("base", "Other")
-    notes = meal.get("notes", "")
+def get_recommendation_reason_v2(meal: dict, is_new_user: bool, day_hint: str, behavior_info: dict) -> str:
+    """Generate contextual reason for recommendation (V2 model)"""
+    cuisine = meal.get("cuisine", "")
     
-    reasons = []
+    # Priority 1: Personal behavior reasons (returning users)
+    if behavior_info.get("was_selected"):
+        return "You loved this before!"
+    if behavior_info.get("was_liked"):
+        return "You liked this one!"
+    if behavior_info.get("preferred_cuisine"):
+        return f"Matches your taste for {cuisine}"
     
-    # Day-specific reasons
-    if day_of_week == "monday":
-        if complexity == "Easy":
-            reasons.append("Easy start to the week")
-        if meal_id in SIMPLE_MEALS:
-            reasons.append("Light and energizing for Monday")
+    # Priority 2: Freshness reasons
+    if behavior_info.get("never_seen"):
+        return "Haven't tried this yet"
+    if behavior_info.get("not_seen_recently"):
+        return "Been a while since you saw this"
     
-    elif day_of_week == "tuesday":
-        if complexity == "Easy":
-            reasons.append("Quick and no-fuss")
-        reasons.append("Simple comfort for Tuesday")
-    
-    elif day_of_week == "wednesday":
-        reasons.append("Mid-week balance")
-        if base == "Rice":
-            reasons.append("Satisfying rice meal")
-    
-    elif day_of_week == "thursday":
-        reasons.append("A little variety today")
-        if complexity == "Medium":
-            reasons.append("Worth the extra effort")
-    
-    elif day_of_week == "friday":
-        if meal_id in FUN_MEALS:
-            reasons.append("Friday treat!")
-        reasons.append("You've earned something special")
-        if "indo" in meal.get("cuisine", "").lower() or "chinese" in notes.lower():
-            reasons.append("Fun Friday vibes")
-    
-    elif day_of_week == "saturday":
-        if complexity == "Medium":
-            reasons.append("Weekend indulgence")
-        reasons.append("Relaxed Saturday cooking")
-        if meal_id in FUN_MEALS:
-            reasons.append("Restaurant-style at home")
-    
-    elif day_of_week == "sunday":
-        if meal_type == "breakfast" and complexity == "Medium":
-            reasons.append("Leisurely Sunday breakfast")
-        if meal_type == "dinner" and meal_id in ["moong-dal-khichdi-ghee-curd", "dal-fry-jeera-rice-salad"]:
-            reasons.append("Soothing end to the weekend")
-        reasons.append("Comfort food for Sunday")
-    
-    # Meal-type specific
-    if meal_type == "breakfast" and complexity == "Easy":
-        reasons.append("Quick morning fuel")
-    elif meal_type == "lunch" and base == "Rice":
-        reasons.append("Filling afternoon meal")
-    elif meal_type == "dinner" and complexity == "Easy":
-        reasons.append("Easy on the evening")
+    # Priority 3: New user day hints
+    if is_new_user and day_hint:
+        if day_hint == "light":
+            return "Light and easy to start"
+        elif day_hint == "indulgent":
+            return "Treat yourself today!"
+        elif day_hint == "comfort":
+            return "Comfort food for the soul"
     
     # Fallback
-    if not reasons:
-        if notes:
-            reasons.append(notes)
-        else:
-            reasons = ["A comforting choice", "Simple and satisfying", "Perfect for today"]
-    
-    return random.choice(reasons)
+    return meal.get("notes", "A delicious choice")
+
+
+# Legacy function for backward compatibility with old endpoints
+def get_recommendation_reason(meal: dict, day_of_week: str, meal_type: str) -> str:
+    """Legacy reason generator - kept for backward compatibility"""
+    notes = meal.get("notes", "")
+    if notes:
+        return notes
+    return "A delicious choice for today"
 
 
 async def get_recommendation(meal_type: str, day_of_week: str) -> tuple:
-    """Get a meal recommendation based on day-of-week logic"""
-    
-    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
+    """Legacy recommendation function - simplified for backward compatibility"""
     
     # Query meals matching the type (primary or secondary)
     query = {
@@ -499,50 +423,8 @@ async def get_recommendation(meal_type: str, day_of_week: str) -> tuple:
     if not meals:
         return None, "No meals found"
     
-    # Apply day-based weighting
-    weighted_meals = []
-    
-    for meal in meals:
-        weight = 1
-        meal_id = meal.get("meal_id", "")
-        complexity = meal.get("complexity", "Easy")
-        base = meal.get("base", "Other")
-        
-        # Simple meal bonus for Mon-Tue
-        if day_of_week in ["monday", "tuesday"]:
-            if meal_id in SIMPLE_MEALS:
-                weight += 3
-            if complexity == "Easy":
-                weight += 2
-        
-        # Fun meal bonus for Fri-Sat
-        if day_of_week in ["friday", "saturday"]:
-            if meal_id in FUN_MEALS:
-                weight += 4
-            if complexity == "Medium":
-                weight += 2
-        
-        # Sunday comfort meals
-        if day_of_week == "sunday":
-            if meal_type.lower() == "dinner" and complexity == "Easy":
-                weight += 2
-            if meal_type.lower() == "breakfast" and complexity == "Medium":
-                weight += 2
-        
-        # Base preference bonus
-        if base in day_config.get("prefer_base", []):
-            weight += 1
-        
-        # Complexity match
-        if complexity in day_config.get("prefer_complexity", ["Easy"]):
-            weight += 1
-        
-        weighted_meals.extend([meal] * weight)
-    
-    if not weighted_meals:
-        weighted_meals = meals
-    
-    selected_meal = random.choice(weighted_meals)
+    # Simple random selection for legacy endpoint
+    selected_meal = random.choice(meals)
     reason = get_recommendation_reason(selected_meal, day_of_week, meal_type)
     
     # Handle datetime conversion
@@ -740,7 +622,9 @@ async def get_user_preferences(user_email: str):
     base_scores = {}
     complexity_scores = {}
     liked_meals = set()
+    selected_meals = set()
     skipped_meals = set()
+    skip_counts = {}  # Track how many times each meal was skipped
     
     for action in actions:
         action_type = action.get("action_type", "")
@@ -752,6 +636,7 @@ async def get_user_preferences(user_email: str):
         # Weight: select=3, like=2, skip=-1
         if action_type == "select":
             weight = 3
+            selected_meals.add(meal_id)
             liked_meals.add(meal_id)
         elif action_type == "like":
             weight = 2
@@ -759,6 +644,8 @@ async def get_user_preferences(user_email: str):
         elif action_type == "skip":
             weight = -1
             skipped_meals.add(meal_id)
+            # Track skip count
+            skip_counts[meal_id] = skip_counts.get(meal_id, 0) + 1
         else:
             weight = 0
         
@@ -779,7 +666,9 @@ async def get_user_preferences(user_email: str):
         preferred_bases=preferred_bases,
         preferred_complexity=preferred_complexity,
         liked_meal_ids=list(liked_meals),
+        selected_meal_ids=list(selected_meals),
         skipped_meal_ids=list(skipped_meals),
+        skip_counts=skip_counts,
         total_actions=len(actions)
     )
 
@@ -837,15 +726,10 @@ async def get_personalized_score(meal: dict, user_email: str) -> int:
 
 async def get_recommendation_with_personalization(meal_type: str, day_of_week: str, user_email: str = None) -> tuple:
     """
-    Get a meal recommendation combining:
-    1. Personalization score (user history)
-    2. Day-of-week score (existing logic)
-    
-    Personalization is ADDITIVE to day-of-week, not replacement.
+    Legacy personalized recommendation function - simplified for backward compatibility.
+    The main app uses /meals/personalized endpoint instead.
     """
-    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
-    
-    # Query meals matching the type (primary or secondary)
+    # Query meals matching the type
     query = {
         "$or": [
             {"primary_meal_type": meal_type.capitalize()},
@@ -858,75 +742,22 @@ async def get_recommendation_with_personalization(meal_type: str, day_of_week: s
     if not meals:
         return None, "No meals found"
     
-    # Calculate combined scores for each meal
+    # Simple scoring: personalization score only
     scored_meals = []
     
     for meal in meals:
-        # Day-of-week score (existing logic)
-        day_score = 1
-        meal_id = meal.get("meal_id", "")
-        complexity = meal.get("complexity", "Easy")
-        base = meal.get("base", "Other")
-        
-        if day_of_week in ["monday", "tuesday"]:
-            if meal_id in SIMPLE_MEALS:
-                day_score += 3
-            if complexity == "Easy":
-                day_score += 2
-        
-        if day_of_week in ["friday", "saturday"]:
-            if meal_id in FUN_MEALS:
-                day_score += 4
-            if complexity == "Medium":
-                day_score += 2
-        
-        if day_of_week == "sunday":
-            if meal_type.lower() == "dinner" and complexity == "Easy":
-                day_score += 2
-            if meal_type.lower() == "breakfast" and complexity == "Medium":
-                day_score += 2
-        
-        if base in day_config.get("prefer_base", []):
-            day_score += 1
-        
-        if complexity in day_config.get("prefer_complexity", ["Easy"]):
-            day_score += 1
-        
-        # Personalization score (NEW)
         personal_score = await get_personalized_score(meal, user_email) if user_email else 0
-        
-        # Combined score
-        total_score = day_score + personal_score
-        
-        # Ensure minimum score of 1
-        total_score = max(1, total_score)
-        
-        scored_meals.append((meal, total_score, personal_score > 0))
+        scored_meals.append((meal, personal_score))
     
-    # Create weighted list
-    weighted_meals = []
-    has_personalization = False
+    # Sort by score and pick from top
+    scored_meals.sort(key=lambda x: x[1], reverse=True)
     
-    for meal, score, is_personalized in scored_meals:
-        weighted_meals.extend([meal] * score)
-        if is_personalized:
-            has_personalization = True
-    
-    if not weighted_meals:
-        weighted_meals = meals
-    
-    selected_meal = random.choice(weighted_meals)
+    # Pick randomly from top 5
+    top_meals = [m[0] for m in scored_meals[:5]]
+    selected_meal = random.choice(top_meals)
     
     # Generate reason
     reason = get_recommendation_reason(selected_meal, day_of_week, meal_type)
-    
-    # Add personalization hint to reason if applicable
-    if has_personalization and user_email:
-        prefs = await get_user_preferences(user_email)
-        if selected_meal.get("meal_id") in prefs.liked_meal_ids:
-            reason = "You loved this before!"
-        elif selected_meal.get("cuisine") in prefs.preferred_cuisines[:1]:
-            reason = f"Based on your taste for {selected_meal.get('cuisine')} cuisine"
     
     if isinstance(selected_meal.get('created_at'), str):
         selected_meal['created_at'] = datetime.fromisoformat(selected_meal['created_at'])
@@ -960,11 +791,14 @@ async def get_all_meals(meal_type: Optional[str] = None):
 @api_router.get("/meals/personalized", response_model=PersonalizedMealsResponse)
 async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None):
     """
-    Get meals sorted by personalization score.
-    Combines Day-of-Week logic + User Preferences + Variety Protection + New Dish Discovery.
+    NEW RECOMMENDATION MODEL V2
+    ==========================
+    Combines: Behavior Score + Freshness Score + Diversity Filter
+    
+    For NEW users (< 5 interactions): Soft day hints + Freshness + Diversity
+    For RETURNING users (5+ interactions): Pure behavior + Freshness + Diversity
     """
     day_of_week = datetime.now(timezone.utc).strftime("%A").lower()
-    day_config = DAY_CONFIG.get(day_of_week, DAY_CONFIG["wednesday"])
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     now = datetime.now(timezone.utc)
     
@@ -980,30 +814,40 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     if not meals:
         return PersonalizedMealsResponse(meals=[], user_has_history=False, day_of_week=day_of_week, has_new_dishes=False)
     
-    # Get user preferences if email provided
+    # Get user data
     user_prefs = None
-    user_has_history = False
+    is_returning_user = False
     recent_meals = {}  # meal_id -> days_ago
-    user_seen_meals = set()  # meal_ids user has seen before
+    user_seen_meals = {}  # meal_id -> last_seen_days_ago
     
     if user_email:
         user_prefs = await get_user_preferences(user_email)
-        user_has_history = user_prefs.total_actions > 0
+        is_returning_user = user_prefs.total_actions >= MIN_INTERACTIONS_FOR_PERSONALIZATION
         
-        # Get meals user has seen before
+        # Get meals user has seen before (with timing)
         seen_records = await db.user_seen_meals.find(
             {"user_email": user_email.lower()},
-            {"_id": 0, "meal_id": 1}
+            {"_id": 0, "meal_id": 1, "last_seen": 1}
         ).to_list(500)
-        user_seen_meals = {r["meal_id"] for r in seen_records}
         
-        # Get recent meal history for variety protection (last 7 days)
+        for r in seen_records:
+            meal_id = r.get("meal_id")
+            last_seen = r.get("last_seen")
+            if meal_id and last_seen:
+                try:
+                    if isinstance(last_seen, str):
+                        last_seen = datetime.fromisoformat(last_seen.replace('Z', '+00:00'))
+                    days_ago = (now - last_seen).days
+                    user_seen_meals[meal_id] = days_ago
+                except (ValueError, TypeError, AttributeError):
+                    user_seen_meals[meal_id] = 0
+        
+        # Get recent meal history for freshness (last 7 days)
         recent_history = await db.meal_history.find(
             {"user_email": user_email.lower()},
             {"_id": 0, "meal_id": 1, "date": 1}
-        ).sort("date", -1).limit(21).to_list(21)  # 3 meals x 7 days
+        ).sort("date", -1).limit(21).to_list(21)
         
-        # Calculate days ago for each meal
         for entry in recent_history:
             meal_id = entry.get("meal_id", "")
             meal_date = entry.get("date", "")
@@ -1012,204 +856,177 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                     entry_date = datetime.strptime(meal_date, "%Y-%m-%d")
                     today_date = datetime.strptime(today, "%Y-%m-%d")
                     days_ago = (today_date - entry_date).days
-                    # Only track if not already tracked or if this is more recent
                     if meal_id not in recent_meals or days_ago < recent_meals[meal_id]:
                         recent_meals[meal_id] = days_ago
                 except (ValueError, TypeError):
                     pass
+    
+    # Get soft day hint for new users
+    day_hint = SOFT_DAY_HINTS.get(day_of_week) if not is_returning_user else None
+    day_hint_meals = MEAL_CATEGORIES.get(day_hint, []) if day_hint else []
     
     # Score each meal
     scored_meals = []
     
     for meal in meals:
         meal_id = meal.get("meal_id", "")
-        complexity = meal.get("complexity", "Easy")
         base = meal.get("base", "Other")
         cuisine = meal.get("cuisine", "")
         
-        # Layer 1: Day-of-Week Score
-        day_score = 1  # Base score
+        total_score = 0
+        behavior_info = {}
         
-        # Monday/Tuesday: Boost simple meals
-        if day_of_week in ["monday", "tuesday"]:
-            if meal_id in SIMPLE_MEALS:
-                day_score += 3
-            if complexity == "Easy":
-                day_score += 2
-        
-        # Friday/Saturday: Boost fun meals
-        if day_of_week in ["friday", "saturday"]:
-            if meal_id in FUN_MEALS:
-                day_score += 4
-            if complexity == "Medium":
-                day_score += 2
-        
-        # Sunday comfort
-        if day_of_week == "sunday":
-            if meal_type.lower() == "dinner" and complexity == "Easy":
-                day_score += 2
-            if meal_type.lower() == "breakfast" and complexity == "Medium":
-                day_score += 2
-        
-        # Base/Complexity match
-        if base in day_config.get("prefer_base", []):
-            day_score += 1
-        if complexity in day_config.get("prefer_complexity", ["Easy"]):
-            day_score += 1
-        
-        # Layer 2: Personalization Score
-        personal_score = 0
-        is_personalized = False
-        personal_reason = None
-        
-        if user_prefs and user_has_history:
-            # Previously liked/selected meal - big bonus
-            if meal_id in user_prefs.liked_meal_ids:
-                personal_score += 4
-                is_personalized = True
-                personal_reason = "You loved this before!"
+        # ============================================
+        # BEHAVIOR SCORE (Returning users only)
+        # ============================================
+        if is_returning_user and user_prefs:
+            # Selected before: +5
+            if meal_id in user_prefs.selected_meal_ids:
+                total_score += 5
+                behavior_info["was_selected"] = True
+            # Liked before: +3
+            elif meal_id in user_prefs.liked_meal_ids:
+                total_score += 3
+                behavior_info["was_liked"] = True
             
-            # Previously skipped - penalty
-            if meal_id in user_prefs.skipped_meal_ids:
-                personal_score -= 3
-                is_personalized = True
+            # Preferred cuisine: +2 (top cuisine only)
+            if user_prefs.preferred_cuisines and cuisine == user_prefs.preferred_cuisines[0]:
+                total_score += 2
+                behavior_info["preferred_cuisine"] = True
             
-            # Preferred cuisine match
-            if cuisine in user_prefs.preferred_cuisines:
-                cuisine_rank = user_prefs.preferred_cuisines.index(cuisine)
-                bonus = 3 - cuisine_rank  # Top = +3, second = +2, third = +1
-                personal_score += bonus
-                if not personal_reason and bonus >= 2:
-                    personal_reason = f"Based on your taste for {cuisine}"
-                is_personalized = True
+            # Preferred base: +1 (top base only)
+            if user_prefs.preferred_bases and base == user_prefs.preferred_bases[0]:
+                total_score += 1
             
-            # Preferred base match
-            if base in user_prefs.preferred_bases:
-                base_rank = user_prefs.preferred_bases.index(base)
-                personal_score += (2 - base_rank)
-                is_personalized = True
-            
-            # Preferred complexity match
-            if complexity in user_prefs.preferred_complexity:
-                personal_score += 1
-                is_personalized = True
+            # Skip penalty (progressive)
+            skip_count = user_prefs.skip_counts.get(meal_id, 0)
+            if skip_count >= 5:
+                total_score -= 6
+            elif skip_count >= 2:
+                total_score -= 4
+            elif skip_count >= 1:
+                total_score -= 2
         
-        # Layer 3: Variety Protection Score
-        variety_penalty = 0
-        variety_reason = None
+        # ============================================
+        # SOFT DAY HINT (New users only, max +2)
+        # ============================================
+        if not is_returning_user and meal_id in day_hint_meals:
+            total_score += 2
         
+        # ============================================
+        # FRESHNESS SCORE (All users)
+        # ============================================
+        # Never seen by user: +3
+        if user_email and meal_id not in user_seen_meals:
+            total_score += 3
+            behavior_info["never_seen"] = True
+        # Not seen in 7+ days: +2
+        elif meal_id in user_seen_meals and user_seen_meals[meal_id] >= 7:
+            total_score += 2
+            behavior_info["not_seen_recently"] = True
+        
+        # Freshness based on eating history
         if meal_id in recent_meals:
             days_ago = recent_meals[meal_id]
             if days_ago == 0:
-                # Selected today - strong penalty (avoid same meal twice)
-                variety_penalty = -8
-                variety_reason = "Had this today"
+                total_score -= 10  # Eaten today
             elif days_ago <= 2:
-                # Selected 1-2 days ago - moderate penalty
-                variety_penalty = -4
-                variety_reason = "Had this recently"
+                total_score -= 5   # Eaten 1-2 days ago
             elif days_ago <= 4:
-                # Selected 3-4 days ago - small penalty
-                variety_penalty = -2
-            # 5+ days ago - no penalty, enough variety
+                total_score -= 2   # Eaten 3-4 days ago
+            # 5+ days ago: +1 bonus
+            elif days_ago >= 5:
+                total_score += 1
         
-        # Layer 4: New Dish Discovery Score
-        discovery_score = 0
-        is_new_dish = False
-        discovery_reason = None
-        
-        # Check if dish is new (added in last 14 days)
-        created_at = meal.get('created_at')
-        if created_at:
-            if isinstance(created_at, str):
-                try:
-                    created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
-                except (ValueError, TypeError):
-                    created_at = None
-            
-            if created_at:
-                days_since_added = (now - created_at).days
-                if days_since_added <= 7:
-                    discovery_score += 5  # Very new dish - big boost
-                    is_new_dish = True
-                    discovery_reason = "New this week!"
-                elif days_since_added <= 14:
-                    discovery_score += 3  # Fairly new dish
-                    is_new_dish = True
-                    discovery_reason = "Recently added"
-        
-        # Check if user has never seen this dish
-        never_seen = False
-        if user_email and meal_id not in user_seen_meals:
-            discovery_score += 2  # Boost unseen dishes
-            never_seen = True
-            if not discovery_reason:
-                discovery_reason = "Haven't tried this yet"
-        
-        # Combined score
-        total_score = day_score + personal_score + variety_penalty + discovery_score
-        
-        # Generate reason (priority: variety warning > personal > new dish > never seen > default)
-        if variety_reason and variety_penalty <= -4:
-            reason = variety_reason
-            is_personalized = True
-        elif personal_reason:
-            # Personal reasons (liked before, cuisine preference) take priority
-            reason = personal_reason
-        elif is_new_dish and discovery_reason:
-            # New dish reasons
-            reason = discovery_reason
-            is_personalized = True
-        elif never_seen and discovery_reason:
-            # "Haven't tried" is lowest priority personalized reason
-            reason = discovery_reason
-            is_personalized = True
-        else:
-            reason = get_recommendation_reason(meal, day_of_week, meal_type)
+        # Generate reason
+        reason = get_recommendation_reason_v2(meal, not is_returning_user, day_hint, behavior_info)
         
         # Handle datetime
         if isinstance(meal.get('created_at'), str):
             meal['created_at'] = datetime.fromisoformat(meal['created_at'])
         
-        # Apply local image priority - user uploads take precedence
+        # Apply local image priority
         apply_local_image_priority(meal)
         
-        scored_meals.append(PersonalizedMeal(
-            meal=Meal(**meal),
-            score=total_score,
-            reason=reason,
-            is_personalized=is_personalized,
-            is_new_dish=is_new_dish,
-            is_exploration=never_seen and not is_new_dish
+        scored_meals.append({
+            "meal": meal,
+            "score": total_score,
+            "reason": reason,
+            "base": base,
+            "cuisine": cuisine,
+            "is_personalized": is_returning_user and bool(behavior_info),
+            "behavior_info": behavior_info
+        })
+    
+    # Sort by score (highest first), with randomness for tie-breaking
+    scored_meals.sort(key=lambda x: (x["score"], random.random()), reverse=True)
+    
+    # ============================================
+    # DIVERSITY FILTER: Ensure variety in top 3
+    # ============================================
+    final_top_3 = []
+    used_bases = set()
+    used_cuisines = set()
+    remaining = scored_meals.copy()
+    
+    # Slot 1: Highest score (any base/cuisine)
+    if remaining:
+        top = remaining.pop(0)
+        final_top_3.append(top)
+        used_bases.add(top["base"])
+        used_cuisines.add(top["cuisine"])
+    
+    # Slot 2: Highest score with DIFFERENT base
+    for i, m in enumerate(remaining):
+        if m["base"] not in used_bases:
+            final_top_3.append(remaining.pop(i))
+            used_bases.add(m["base"])
+            used_cuisines.add(m["cuisine"])
+            break
+    else:
+        # No different base found, take highest score
+        if remaining:
+            top = remaining.pop(0)
+            final_top_3.append(top)
+            used_bases.add(top["base"])
+            used_cuisines.add(top["cuisine"])
+    
+    # Slot 3: Highest score with DIFFERENT base, or different cuisine if base exhausted
+    for i, m in enumerate(remaining):
+        if m["base"] not in used_bases:
+            final_top_3.append(remaining.pop(i))
+            break
+    else:
+        # No different base, try different cuisine
+        for i, m in enumerate(remaining):
+            if m["cuisine"] not in used_cuisines:
+                final_top_3.append(remaining.pop(i))
+                break
+        else:
+            # Just take highest score
+            if remaining:
+                final_top_3.append(remaining.pop(0))
+    
+    # Rebuild the full list: diverse top 3 + rest sorted by score
+    final_meals = final_top_3 + remaining
+    
+    # Convert to PersonalizedMeal response
+    result_meals = []
+    for m in final_meals:
+        result_meals.append(PersonalizedMeal(
+            meal=Meal(**m["meal"]),
+            score=m["score"],
+            reason=m["reason"],
+            is_personalized=m["is_personalized"],
+            is_new_dish=False,
+            is_exploration=m["behavior_info"].get("never_seen", False)
         ))
     
-    # Sort by score (highest first), add small randomness for variety
-    scored_meals.sort(key=lambda x: (x.score, random.random()), reverse=True)
-    
-    # Exploration Slot: Ensure at least one new/unseen dish in top 3
-    # Find dishes that are new or never seen by user
-    exploration_candidates = [m for m in scored_meals[3:] if m.is_new_dish or m.is_exploration]
-    
-    # If we have exploration candidates and none in top 3, swap one in
-    top_3_has_discovery = any(m.is_new_dish or m.is_exploration for m in scored_meals[:3])
-    
-    if exploration_candidates and not top_3_has_discovery and len(scored_meals) >= 3:
-        # Pick a random exploration candidate
-        exploration_meal = random.choice(exploration_candidates[:5])  # From top 5 candidates
-        exploration_meal.reason = "✨ " + exploration_meal.reason  # Mark as exploration
-        
-        # Remove from current position and insert at position 3 (slot 3)
-        scored_meals.remove(exploration_meal)
-        scored_meals.insert(2, exploration_meal)  # Index 2 = 3rd position
-    
-    # Check if there are any new dishes
-    has_new_dishes = any(m.is_new_dish for m in scored_meals)
-    
     return PersonalizedMealsResponse(
-        meals=scored_meals,
-        user_has_history=user_has_history,
+        meals=result_meals,
+        user_has_history=is_returning_user,
         day_of_week=day_of_week,
-        has_new_dishes=has_new_dishes
+        has_new_dishes=False
     )
 
 
