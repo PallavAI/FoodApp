@@ -215,6 +215,41 @@ const WelcomePage = ({ onEnter }) => {
   );
 };
 
+// First-time User Welcome/Onboarding Screen
+const WelcomeOnboarding = ({ onStart }) => {
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="welcome-onboarding">
+      {/* Chef Hat Icon */}
+      <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-8">
+        <ChefHat size={48} className="text-primary" strokeWidth={1.5} />
+      </div>
+      
+      {/* Headline */}
+      <h1 className="text-3xl sm:text-4xl font-bold text-foreground text-center mb-4" style={{ fontFamily: 'serif' }}>
+        Aaj khane mein kya banega?
+      </h1>
+      
+      {/* Subtext */}
+      <p className="text-muted-foreground text-center max-w-sm mb-4">
+        We'll help you decide.
+      </p>
+      <p className="text-muted-foreground text-center max-w-sm mb-12 text-sm">
+        The more you use the app, the better your suggestions become.
+      </p>
+      
+      {/* Let's Start Button */}
+      <Button
+        onClick={onStart}
+        className="btn-primary px-10 py-6 text-lg rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all"
+        data-testid="lets-start-btn"
+      >
+        <Sparkles size={20} className="mr-2" />
+        Let's Start
+      </Button>
+    </div>
+  );
+};
+
 // Helper to get time-based greeting
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -1087,6 +1122,7 @@ const HomePage = () => {
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem("userEmail") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName") && !!localStorage.getItem("userEmail"));
+  const [showWelcomeOnboarding, setShowWelcomeOnboarding] = useState(false); // For first-time users
   const [todaysMeals, setTodaysMeals] = useState(() => {
     const saved = localStorage.getItem("todaysMeals");
     const savedDate = localStorage.getItem("todaysMealsDate");
@@ -1113,6 +1149,18 @@ const HomePage = () => {
     setUserName(name);
     setUserEmail(email);
     setIsLoggedIn(true);
+    
+    // Check if this is a first-time user (hasn't seen welcome screen before)
+    const hasSeenWelcome = localStorage.getItem("hasSeenWelcome");
+    if (!hasSeenWelcome) {
+      setShowWelcomeOnboarding(true);
+    }
+  };
+
+  const handleWelcomeComplete = () => {
+    // Mark that user has seen the welcome screen
+    localStorage.setItem("hasSeenWelcome", "true");
+    setShowWelcomeOnboarding(false);
   };
 
   const handleLogout = () => {
@@ -1121,10 +1169,12 @@ const HomePage = () => {
     localStorage.removeItem("userId");
     localStorage.removeItem("todaysMeals");
     localStorage.removeItem("todaysMealsDate");
+    // Note: We don't remove "hasSeenWelcome" - they've already seen it
     setUserName("");
     setUserEmail("");
     setIsLoggedIn(false);
     setSelectedMealType(null);
+    setShowWelcomeOnboarding(false);
     setTodaysMeals({ breakfast: null, lunch: null, dinner: null });
   };
 
@@ -1161,6 +1211,11 @@ const HomePage = () => {
   // Show welcome page if not logged in
   if (!isLoggedIn) {
     return <WelcomePage onEnter={handleEnter} />;
+  }
+
+  // Show welcome onboarding for first-time users
+  if (showWelcomeOnboarding) {
+    return <WelcomeOnboarding onStart={handleWelcomeComplete} />;
   }
 
   if (selectedMealType) {
