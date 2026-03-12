@@ -218,32 +218,32 @@ const WelcomePage = ({ onEnter }) => {
 // First-time User Welcome/Onboarding Screen
 const WelcomeOnboarding = ({ onStart }) => {
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="welcome-onboarding">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 sm:px-8 animate-fade-in-up" data-testid="welcome-onboarding">
       {/* Chef Hat Icon */}
-      <div className="w-28 h-28 rounded-full bg-primary/10 flex items-center justify-center mb-10">
-        <ChefHat size={56} className="text-primary" strokeWidth={1.5} />
+      <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-primary/10 flex items-center justify-center mb-8 sm:mb-10">
+        <ChefHat size={40} className="text-primary sm:w-14 sm:h-14" strokeWidth={1.5} />
       </div>
       
       {/* Headline */}
-      <h1 className="text-4xl sm:text-5xl font-bold text-foreground text-center mb-6 leading-tight" style={{ fontFamily: 'serif' }}>
+      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground text-center mb-4 sm:mb-6 leading-tight" style={{ fontFamily: 'serif' }}>
         Aaj khane mein kya banega?
       </h1>
       
       {/* Subtext - Made more prominent */}
-      <p className="text-xl sm:text-2xl text-foreground/80 text-center max-w-md mb-3 font-medium">
+      <p className="text-lg sm:text-xl md:text-2xl text-foreground/80 text-center max-w-md mb-2 sm:mb-3 font-medium">
         We'll help you decide.
       </p>
-      <p className="text-base sm:text-lg text-muted-foreground text-center max-w-md mb-14">
+      <p className="text-sm sm:text-base md:text-lg text-muted-foreground text-center max-w-md mb-10 sm:mb-14">
         The more you use the app, the better your suggestions become.
       </p>
       
       {/* Let's Start Button */}
       <Button
         onClick={onStart}
-        className="btn-primary px-12 py-7 text-xl rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all"
+        className="btn-primary px-8 sm:px-12 py-5 sm:py-7 text-lg sm:text-xl rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all"
         data-testid="lets-start-btn"
       >
-        <Sparkles size={22} className="mr-3" />
+        <Sparkles size={20} className="mr-2 sm:mr-3 sm:w-6 sm:h-6" />
         Let's Start
       </Button>
     </div>
@@ -530,40 +530,40 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
       }}
       data-testid={`swipe-card-${meal.meal_id || meal.id}`}
     >
-      <div className="bg-white rounded-3xl shadow-xl overflow-hidden h-full border border-border/40">
+      <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden h-full border border-border/40">
         {/* New Dish Badge */}
         {isNewDish && (
-          <div className="absolute top-4 left-4 z-20 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
             <Sparkles size={12} /> NEW
           </div>
         )}
         
         {/* Exploration Badge */}
         {isExploration && !isNewDish && (
-          <div className="absolute top-4 left-4 z-20 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
             <Star size={12} /> Try this!
           </div>
         )}
         
         {/* Image */}
-        <div className="relative h-[55%] overflow-hidden">
+        <div className="relative h-[50%] sm:h-[55%] overflow-hidden">
           <img 
             src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
             alt={meal.meal_name}
             className="w-full h-full object-cover"
             draggable={false}
           />
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-6">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 sm:p-6">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
               {meal.jain_safe && (
-                <span className="bg-accent text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                  <Leaf size={12} /> Veg
+                <span className="bg-accent text-white text-xs px-2 py-0.5 sm:py-1 rounded-full flex items-center gap-1">
+                  <Leaf size={10} className="sm:w-3 sm:h-3" /> Veg
                 </span>
               )}
-              <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                <Clock size={12} /> {meal.prep_time_min} min
+              <span className="bg-white/20 text-white text-xs px-2 py-0.5 sm:py-1 rounded-full flex items-center gap-1">
+                <Clock size={10} className="sm:w-3 sm:h-3" /> {meal.prep_time_min} min
               </span>
-              <span className="bg-white/20 text-white text-xs px-2 py-1 rounded-full">
+              <span className="bg-white/20 text-white text-xs px-2 py-0.5 sm:py-1 rounded-full">
                 {meal.complexity}
               </span>
             </div>
@@ -571,16 +571,16 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
         </div>
         
         {/* Content */}
-        <div className="p-6 h-[45%] flex flex-col">
-          <h3 className="heading-section text-2xl mb-1">{meal.meal_name}</h3>
-          <p className="text-primary text-sm font-medium mb-2">{meal.components}</p>
+        <div className="p-4 sm:p-6 h-[50%] sm:h-[45%] flex flex-col">
+          <h3 className="heading-section text-xl sm:text-2xl mb-1">{meal.meal_name}</h3>
+          <p className="text-primary text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{meal.components}</p>
           
           {/* Personalized Reason */}
           {reason && (
-            <p className="text-sm mb-2 flex items-center gap-1.5">
+            <p className="text-xs sm:text-sm mb-1.5 sm:mb-2 flex items-center gap-1.5">
               {isPersonalized ? (
                 <>
-                  <Sparkles size={14} className="text-primary" />
+                  <Sparkles size={12} className="text-primary sm:w-3.5 sm:h-3.5" />
                   <span className="text-primary font-medium italic">"{reason}"</span>
                 </>
               ) : (
@@ -589,10 +589,10 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
             </p>
           )}
           
-          <p className="text-body text-sm flex-1 line-clamp-2">{meal.notes}</p>
-          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-            <span className="bg-muted px-2 py-1 rounded-full">{meal.cuisine}</span>
-            <span className="bg-muted px-2 py-1 rounded-full">{meal.base}</span>
+          <p className="text-body text-xs sm:text-sm flex-1 line-clamp-2">{meal.notes}</p>
+          <div className="flex items-center gap-1.5 sm:gap-2 mt-2 sm:mt-3 text-xs text-muted-foreground">
+            <span className="bg-muted px-2 py-0.5 sm:py-1 rounded-full">{meal.cuisine}</span>
+            <span className="bg-muted px-2 py-0.5 sm:py-1 rounded-full">{meal.base}</span>
           </div>
         </div>
       </div>
@@ -666,17 +666,17 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
   const hasAnySelection = Object.values(todaysMeals || {}).some(m => m);
 
   return (
-    <div className="min-h-[70vh] flex flex-col items-center justify-center px-6" data-testid="meal-type-selector">
+    <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 sm:px-6" data-testid="meal-type-selector">
       {/* Header */}
-      <div className="text-center mb-12 animate-fade-in-up">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-          <GreetingIcon size={32} className="text-primary" strokeWidth={1.5} />
+      <div className="text-center mb-8 sm:mb-12 animate-fade-in-up">
+        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 sm:mb-6">
+          <GreetingIcon size={28} className="text-primary sm:w-8 sm:h-8" strokeWidth={1.5} />
         </div>
-        <p className="text-caption mb-2">{getDayOfWeek()}</p>
-        <h1 className="heading-display text-3xl md:text-4xl mb-4">
+        <p className="text-caption mb-2 text-xs sm:text-sm">{getDayOfWeek()}</p>
+        <h1 className="heading-display text-2xl sm:text-3xl md:text-4xl mb-3 sm:mb-4">
           {greeting.text}{userName ? `, ${userName}` : ''}
         </h1>
-        <p className="text-body text-lg max-w-md mx-auto">
+        <p className="text-body text-base sm:text-lg max-w-md mx-auto">
           {hasAnySelection 
             ? "Here's your plan for today. Tap to change any meal."
             : "What meal are you thinking about?"
@@ -686,12 +686,12 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
 
       {/* Learning Banner - Shows for first 7 days */}
       {showLearningBanner && (
-        <div className="w-full max-w-md mb-8 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-          <div className="relative bg-primary/10 rounded-2xl px-5 py-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-              <Sparkles size={20} className="text-primary" />
+        <div className="w-full max-w-md mb-6 sm:mb-8 animate-fade-in-up px-2" style={{ animationDelay: '200ms' }}>
+          <div className="relative bg-primary/10 rounded-xl sm:rounded-2xl px-4 sm:px-5 py-3 sm:py-4 flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+              <Sparkles size={16} className="text-primary sm:w-5 sm:h-5" />
             </div>
-            <p className="text-sm text-foreground/80 pr-6">
+            <p className="text-xs sm:text-sm text-foreground/80 pr-6">
               <span className="font-medium text-foreground">Every swipe teaches me your taste.</span>
               {" "}The more you use, the better I get!
             </p>
@@ -700,14 +700,14 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
               className="absolute top-2 right-2 p-1.5 rounded-full hover:bg-primary/10 transition-colors"
               aria-label="Dismiss"
             >
-              <X size={16} className="text-muted-foreground" />
+              <X size={14} className="text-muted-foreground sm:w-4 sm:h-4" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Meal Type Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl">
+      {/* Meal Type Cards - Stack on mobile, row on desktop */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full max-w-3xl px-2 sm:px-0">
         {mealTypes.map((item, index) => {
           const Icon = item.icon;
           const selectedMeal = todaysMeals?.[item.type];
@@ -717,31 +717,31 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
             <button
               key={item.type}
               onClick={() => onSelect(item.type)}
-              className={`${hasSelection ? item.selectedColor : item.color} border-2 rounded-3xl p-6 transition-all duration-300 hover:scale-105 hover:shadow-lg animate-fade-in-up group relative overflow-hidden`}
+              className={`${hasSelection ? item.selectedColor : item.color} border-2 rounded-2xl sm:rounded-3xl p-4 sm:p-6 transition-all duration-300 hover:scale-105 hover:shadow-lg animate-fade-in-up group relative overflow-hidden`}
               style={{ animationDelay: `${index * 100}ms` }}
               data-testid={`select-${item.type}`}
             >
               {/* Selected indicator */}
               {hasSelection && (
-                <div className="absolute top-3 right-3">
-                  <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center">
-                    <Check size={14} className="text-white" strokeWidth={3} />
+                <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
+                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-accent flex items-center justify-center">
+                    <Check size={12} className="text-white sm:w-3.5 sm:h-3.5" strokeWidth={3} />
                   </div>
                 </div>
               )}
               
-              <div className={`w-12 h-12 rounded-2xl bg-white flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:scale-110 transition-transform`}>
-                <Icon size={24} className={item.iconColor} strokeWidth={1.5} />
+              <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white flex items-center justify-center mx-auto mb-2 sm:mb-3 shadow-sm group-hover:scale-110 transition-transform`}>
+                <Icon size={20} className={`${item.iconColor} sm:w-6 sm:h-6`} strokeWidth={1.5} />
               </div>
-              <h3 className="heading-section text-lg mb-1">{item.label}</h3>
+              <h3 className="heading-section text-base sm:text-lg mb-0.5 sm:mb-1">{item.label}</h3>
               
               {hasSelection ? (
-                <div className="mt-2" data-testid={`selected-meal-${item.type}`}>
-                  <p className="text-foreground font-medium text-sm">{selectedMeal.meal_name}</p>
-                  <p className="text-muted-foreground text-xs">{selectedMeal.components}</p>
+                <div className="mt-1 sm:mt-2" data-testid={`selected-meal-${item.type}`}>
+                  <p className="text-foreground font-medium text-xs sm:text-sm">{selectedMeal.meal_name}</p>
+                  <p className="text-muted-foreground text-xs hidden sm:block">{selectedMeal.components}</p>
                 </div>
               ) : (
-                <p className="text-muted-foreground text-xs mt-1">{item.hindi}</p>
+                <p className="text-muted-foreground text-xs mt-0.5 sm:mt-1">{item.hindi}</p>
               )}
             </button>
           );
@@ -750,19 +750,19 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
 
       {/* Today's Plan Summary */}
       {hasAnySelection && (
-        <div className="mt-10 text-center animate-fade-in-up animation-delay-300">
-          <p className="text-sm text-muted-foreground mb-4">Today's Plan</p>
-          <div className="flex items-center justify-center gap-2 flex-wrap">
+        <div className="mt-8 sm:mt-10 text-center animate-fade-in-up animation-delay-300">
+          <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">Today's Plan</p>
+          <div className="flex items-center justify-center gap-2 flex-wrap px-2">
             {Object.entries(todaysMeals).map(([type, meal]) => {
               if (!meal) return null;
               return (
                 <span 
                   key={type}
-                  className="inline-flex items-center gap-2 bg-white border border-border/50 rounded-full px-4 py-2 text-sm"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-white border border-border/50 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm"
                 >
-                  {type === 'breakfast' && <Sunrise size={14} className="text-amber-600" />}
-                  {type === 'lunch' && <Sun size={14} className="text-orange-600" />}
-                  {type === 'dinner' && <Moon size={14} className="text-indigo-600" />}
+                  {type === 'breakfast' && <Sunrise size={12} className="text-amber-600 sm:w-3.5 sm:h-3.5" />}
+                  {type === 'lunch' && <Sun size={12} className="text-orange-600 sm:w-3.5 sm:h-3.5" />}
+                  {type === 'dinner' && <Moon size={12} className="text-indigo-600 sm:w-3.5 sm:h-3.5" />}
                   {meal.meal_name}
                 </span>
               );
@@ -1041,20 +1041,20 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   }
 
   return (
-    <div className="min-h-[70vh] flex flex-col px-6 py-8" data-testid="swipe-interface">
+    <div className="min-h-[70vh] flex flex-col px-4 sm:px-6 py-6 sm:py-8" data-testid="swipe-interface">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4 sm:mb-6">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          className="flex items-center gap-1 sm:gap-2 text-muted-foreground hover:text-foreground transition-colors"
           data-testid="back-btn"
         >
-          <ArrowLeft size={20} />
-          <span>Back</span>
+          <ArrowLeft size={18} />
+          <span className="text-sm sm:text-base">Back</span>
         </button>
-        <div className="flex items-center gap-2">
-          <Icon size={20} className={info.color} />
-          <span className="font-medium">{info.label}</span>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Icon size={18} className={info.color} />
+          <span className="font-medium text-sm sm:text-base">{info.label}</span>
           {isPersonalized && (
             <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
               <Sparkles size={10} />
@@ -1062,13 +1062,13 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
             </span>
           )}
         </div>
-        <div className="text-sm text-muted-foreground">
+        <div className="text-xs sm:text-sm text-muted-foreground">
           {currentIndex + 1} / {displayedMeals.length}
         </div>
       </div>
 
-      {/* Swipe Area */}
-      <div className="flex-1 relative max-w-md mx-auto w-full" style={{ minHeight: '450px' }}>
+      {/* Swipe Area - Centered and responsive */}
+      <div className="flex-1 relative w-full max-w-sm sm:max-w-md mx-auto" style={{ minHeight: '400px' }}>
         {displayedMeals.map((meal, index) => {
           const mealId = meal.meal_id || meal.id;
           const mealInfo = mealReasons[mealId] || {};
@@ -1090,25 +1090,25 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
       </div>
 
       {/* Action Buttons - Cross to reject, Tick to select */}
-      <div className="flex items-center justify-center gap-8 mt-6">
+      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6">
         <button
           onClick={handleSkip}
-          className="w-16 h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
+          className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
           data-testid="skip-btn"
         >
-          <X size={28} className="text-destructive" />
+          <X size={24} className="text-destructive sm:w-7 sm:h-7" />
         </button>
         <button
           onClick={handleLike}
-          className="w-16 h-16 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
+          className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
           data-testid="like-btn"
         >
-          <Check size={28} className="text-white" strokeWidth={3} />
+          <Check size={24} className="text-white sm:w-7 sm:h-7" strokeWidth={3} />
         </button>
       </div>
 
       {/* Hint */}
-      <p className="text-center text-sm text-muted-foreground mt-6">
+      <p className="text-center text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6">
         ✗ Skip · ✓ Select
       </p>
     </div>
