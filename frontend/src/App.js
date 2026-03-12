@@ -752,7 +752,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [showGetMore, setShowGetMore] = useState(false);
   const [showNoMore, setShowNoMore] = useState(false);
   const [isPersonalized, setIsPersonalized] = useState(false); // Track if results are personalized
-  const maxRefreshes = 2;
+  const mealsPerBatch = 5; // Show 5 meals at a time
+  const maxRefreshes = 1; // Only 2 batches total (initial + 1 refresh = 10 meals)
 
   const mealTypeInfo = {
     breakfast: { label: 'Breakfast', icon: Sunrise, color: 'text-amber-600' },
@@ -832,8 +833,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         
         setAllMeals(mealsOnly);
         setMealReasons(reasons);
-        // Take first 3 for display (already sorted by score)
-        const displayMeals = mealsOnly.slice(0, 3);
+        // Take first 5 for display (already sorted by score with diversity)
+        const displayMeals = mealsOnly.slice(0, mealsPerBatch);
         setDisplayedMeals(displayMeals);
         
         // Track these meals as seen
@@ -880,8 +881,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   };
 
   const handleGetMoreRecommendations = () => {
-    const startIndex = (refreshCount + 1) * 3;
-    const nextMeals = allMeals.slice(startIndex, startIndex + 3);
+    const startIndex = (refreshCount + 1) * mealsPerBatch;
+    const nextMeals = allMeals.slice(startIndex, startIndex + mealsPerBatch);
     
     if (nextMeals.length === 0) {
       setShowGetMore(false);
@@ -893,6 +894,10 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     setCurrentIndex(0);
     setRefreshCount(prev => prev + 1);
     setShowGetMore(false);
+    
+    // Track these new meals as seen
+    trackSeenMeals(nextMeals);
+    
     toast.success(`Here are ${nextMeals.length} more options!`, {
       icon: <Sparkles size={18} className="text-primary" />
     });
@@ -936,7 +941,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     );
   }
 
-  // Show "Get More Recommendations" screen after rejecting all 3
+  // Show "Get More Recommendations" screen after skipping all 5
   if (showGetMore) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="get-more-screen">
@@ -945,10 +950,10 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         </div>
         <h2 className="heading-section text-2xl text-center mb-3">Not what you're looking for?</h2>
         <p className="text-body text-center max-w-sm mb-2">
-          No worries! We have more {info.label.toLowerCase()} options for you.
+          No worries! Here are 5 more {info.label.toLowerCase()} options for you.
         </p>
         <p className="text-sm text-muted-foreground mb-8">
-          {remainingRefreshes} {remainingRefreshes === 1 ? 'refresh' : 'refreshes'} remaining
+          This is the last batch
         </p>
         <div className="flex flex-col sm:flex-row gap-4">
           <Button
@@ -973,16 +978,19 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     );
   }
 
-  // Show "No More Options" screen
+  // Show "No More Options" screen - polite regret after 10 skips
   if (showNoMore) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="no-more-screen">
         <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-6">
           <Utensils size={36} className="text-muted-foreground" strokeWidth={1.5} />
         </div>
-        <h2 className="heading-section text-2xl text-center mb-3">That's all we have!</h2>
-        <p className="text-body text-center max-w-sm mb-8">
-          You've seen all our {info.label.toLowerCase()} options. Maybe try a different meal type?
+        <h2 className="heading-section text-2xl text-center mb-3">We're sorry!</h2>
+        <p className="text-body text-center max-w-sm mb-4">
+          We couldn't find a {info.label.toLowerCase()} that suits your taste today.
+        </p>
+        <p className="text-sm text-muted-foreground mb-8">
+          The more you use the app, the better we'll understand your preferences.
         </p>
         <Button
           variant="outline"

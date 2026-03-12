@@ -962,53 +962,31 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     scored_meals.sort(key=lambda x: (x["score"], random.random()), reverse=True)
     
     # ============================================
-    # DIVERSITY FILTER: Ensure variety in top 3
+    # DIVERSITY FILTER: Ensure variety in top 5
+    # Goal: At least one of each base type (Rice, Roti, Other) in top 5
+    # Remaining slots filled by highest score
     # ============================================
-    final_top_3 = []
+    final_top_5 = []
     used_bases = set()
-    used_cuisines = set()
     remaining = scored_meals.copy()
     
-    # Slot 1: Highest score (any base/cuisine)
-    if remaining:
-        top = remaining.pop(0)
-        final_top_3.append(top)
-        used_bases.add(top["base"])
-        used_cuisines.add(top["cuisine"])
-    
-    # Slot 2: Highest score with DIFFERENT base
-    for i, m in enumerate(remaining):
-        if m["base"] not in used_bases:
-            final_top_3.append(remaining.pop(i))
-            used_bases.add(m["base"])
-            used_cuisines.add(m["cuisine"])
-            break
-    else:
-        # No different base found, take highest score
-        if remaining:
-            top = remaining.pop(0)
-            final_top_3.append(top)
-            used_bases.add(top["base"])
-            used_cuisines.add(top["cuisine"])
-    
-    # Slot 3: Highest score with DIFFERENT base, or different cuisine if base exhausted
-    for i, m in enumerate(remaining):
-        if m["base"] not in used_bases:
-            final_top_3.append(remaining.pop(i))
-            break
-    else:
-        # No different base, try different cuisine
+    # First pass: Get one of each base type from top scorers
+    for base_type in ["Rice", "Roti", "Other"]:
         for i, m in enumerate(remaining):
-            if m["cuisine"] not in used_cuisines:
-                final_top_3.append(remaining.pop(i))
+            if m["base"] == base_type:
+                final_top_5.append(remaining.pop(i))
+                used_bases.add(base_type)
                 break
-        else:
-            # Just take highest score
-            if remaining:
-                final_top_3.append(remaining.pop(0))
     
-    # Rebuild the full list: diverse top 3 + rest sorted by score
-    final_meals = final_top_3 + remaining
+    # Second pass: Fill remaining slots (up to 5) with highest scorers
+    while len(final_top_5) < 5 and remaining:
+        final_top_5.append(remaining.pop(0))
+    
+    # Sort final_top_5 by score (highest first) to maintain score ordering
+    final_top_5.sort(key=lambda x: x["score"], reverse=True)
+    
+    # Rebuild the full list: diverse top 5 + rest sorted by score
+    final_meals = final_top_5 + remaining
     
     # Convert to PersonalizedMeal response
     result_meals = []
