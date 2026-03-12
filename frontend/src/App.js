@@ -220,30 +220,30 @@ const WelcomeOnboarding = ({ onStart }) => {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 animate-fade-in-up" data-testid="welcome-onboarding">
       {/* Chef Hat Icon */}
-      <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-8">
-        <ChefHat size={48} className="text-primary" strokeWidth={1.5} />
+      <div className="w-28 h-28 rounded-full bg-primary/10 flex items-center justify-center mb-10">
+        <ChefHat size={56} className="text-primary" strokeWidth={1.5} />
       </div>
       
       {/* Headline */}
-      <h1 className="text-3xl sm:text-4xl font-bold text-foreground text-center mb-4" style={{ fontFamily: 'serif' }}>
+      <h1 className="text-4xl sm:text-5xl font-bold text-foreground text-center mb-6 leading-tight" style={{ fontFamily: 'serif' }}>
         Aaj khane mein kya banega?
       </h1>
       
-      {/* Subtext */}
-      <p className="text-muted-foreground text-center max-w-sm mb-4">
+      {/* Subtext - Made more prominent */}
+      <p className="text-xl sm:text-2xl text-foreground/80 text-center max-w-md mb-3 font-medium">
         We'll help you decide.
       </p>
-      <p className="text-muted-foreground text-center max-w-sm mb-12 text-sm">
+      <p className="text-base sm:text-lg text-muted-foreground text-center max-w-md mb-14">
         The more you use the app, the better your suggestions become.
       </p>
       
       {/* Let's Start Button */}
       <Button
         onClick={onStart}
-        className="btn-primary px-10 py-6 text-lg rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all"
+        className="btn-primary px-12 py-7 text-xl rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all"
         data-testid="lets-start-btn"
       >
-        <Sparkles size={20} className="mr-2" />
+        <Sparkles size={22} className="mr-3" />
         Let's Start
       </Button>
     </div>
