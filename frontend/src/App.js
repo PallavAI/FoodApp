@@ -1040,9 +1040,9 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   }
 
   return (
-    <div className="min-h-[80vh] flex flex-col px-3 sm:px-6 py-4 sm:py-8" data-testid="swipe-interface">
+    <div className="min-h-[80vh] flex flex-col items-center px-4 sm:px-6 py-4 sm:py-8" data-testid="swipe-interface">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3 sm:mb-6">
+      <div className="flex items-center justify-between mb-3 sm:mb-6 w-full max-w-md">
         <button
           onClick={onBack}
           className="flex items-center gap-1 sm:gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -1066,38 +1066,33 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         </div>
       </div>
 
-      {/* Swipe Area - Centered with explicit margin auto */}
-      <div className="flex-1 flex items-center justify-center w-full">
-        <div 
-          className="relative mx-auto"
-          style={{ 
-            width: 'min(92vw, 400px)',
-            height: 'min(480px, 58vh)'
-          }}
-        >
-          {displayedMeals.map((meal, index) => {
-            const mealId = meal.meal_id || meal.id;
-            const mealInfo = mealReasons[mealId] || {};
-            return (
-              <SwipeCard
-                key={meal.id}
-                meal={meal}
-                isActive={index === currentIndex}
-                onLike={handleLike}
-                onSkip={handleSkip}
-                style={{ index: index - currentIndex }}
-                reason={mealInfo.reason}
-                isPersonalized={mealInfo.isPersonalized}
-                isNewDish={mealInfo.isNewDish}
-                isExploration={mealInfo.isExploration}
-              />
-            );
-          })}
-        </div>
+      {/* Swipe Area - Properly centered */}
+      <div 
+        className="relative flex-1 w-full max-w-md"
+        style={{ maxHeight: '500px', minHeight: '400px' }}
+      >
+        {displayedMeals.map((meal, index) => {
+          const mealId = meal.meal_id || meal.id;
+          const mealInfo = mealReasons[mealId] || {};
+          return (
+            <SwipeCard
+              key={meal.id}
+              meal={meal}
+              isActive={index === currentIndex}
+              onLike={handleLike}
+              onSkip={handleSkip}
+              style={{ index: index - currentIndex }}
+              reason={mealInfo.reason}
+              isPersonalized={mealInfo.isPersonalized}
+              isNewDish={mealInfo.isNewDish}
+              isExploration={mealInfo.isExploration}
+            />
+          );
+        })}
       </div>
 
       {/* Action Buttons - Cross to reject, Tick to select */}
-      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6 w-full">
+      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6">
         <button
           onClick={handleSkip}
           className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
