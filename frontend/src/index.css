@@ -127,3 +127,22 @@ html {
     background-color: hsl(var(--primary) / 0.2);
     color: hsl(var(--foreground));
 }
+
+/* Mobile meal card centering */
+@media (max-width: 640px) {
+    [data-testid="swipe-interface"] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+    
+    [data-testid="swipe-interface"] > div {
+        width: 100%;
+    }
+    
+    [data-testid^="swipe-card"] {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+}

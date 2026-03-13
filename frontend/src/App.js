@@ -1066,9 +1066,15 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         </div>
       </div>
 
-      {/* Swipe Area - Centered with fixed height */}
-      <div className="flex-1 flex items-center justify-center">
-        <div className="relative w-[92%] sm:w-full max-w-md" style={{ height: 'min(480px, 60vh)' }}>
+      {/* Swipe Area - Centered with explicit margin auto */}
+      <div className="flex-1 flex items-center justify-center w-full">
+        <div 
+          className="relative mx-auto"
+          style={{ 
+            width: 'min(92vw, 400px)',
+            height: 'min(480px, 58vh)'
+          }}
+        >
           {displayedMeals.map((meal, index) => {
             const mealId = meal.meal_id || meal.id;
             const mealInfo = mealReasons[mealId] || {};
@@ -1091,7 +1097,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
       </div>
 
       {/* Action Buttons - Cross to reject, Tick to select */}
-      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6">
+      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6 w-full">
         <button
           onClick={handleSkip}
           className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
