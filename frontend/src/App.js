@@ -683,6 +683,29 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
         </p>
       </div>
 
+      {/* Today's Plan Summary - At the top for visibility */}
+      {hasAnySelection && (
+        <div className="mb-6 sm:mb-8 text-center animate-fade-in-up w-full max-w-3xl" data-testid="todays-plan">
+          <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">Today's Plan</p>
+          <div className="flex items-center justify-center gap-2 flex-wrap px-2">
+            {Object.entries(todaysMeals).map(([type, meal]) => {
+              if (!meal) return null;
+              return (
+                <span 
+                  key={type}
+                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-white border border-primary/20 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm shadow-sm"
+                >
+                  {type === 'breakfast' && <Sunrise size={12} className="text-amber-600 sm:w-3.5 sm:h-3.5" />}
+                  {type === 'lunch' && <Sun size={12} className="text-orange-600 sm:w-3.5 sm:h-3.5" />}
+                  {type === 'dinner' && <Moon size={12} className="text-indigo-600 sm:w-3.5 sm:h-3.5" />}
+                  <span className="font-medium">{meal.meal_name}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Learning Banner - Shows for first 7 days */}
       {showLearningBanner && (
         <div className="w-full max-w-md mb-6 sm:mb-8 animate-fade-in-up px-2" style={{ animationDelay: '200ms' }}>
@@ -746,29 +769,6 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
           );
         })}
       </div>
-
-      {/* Today's Plan Summary */}
-      {hasAnySelection && (
-        <div className="mt-8 sm:mt-10 text-center animate-fade-in-up animation-delay-300">
-          <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">Today's Plan</p>
-          <div className="flex items-center justify-center gap-2 flex-wrap px-2">
-            {Object.entries(todaysMeals).map(([type, meal]) => {
-              if (!meal) return null;
-              return (
-                <span 
-                  key={type}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-white border border-border/50 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm"
-                >
-                  {type === 'breakfast' && <Sunrise size={12} className="text-amber-600 sm:w-3.5 sm:h-3.5" />}
-                  {type === 'lunch' && <Sun size={12} className="text-orange-600 sm:w-3.5 sm:h-3.5" />}
-                  {type === 'dinner' && <Moon size={12} className="text-indigo-600 sm:w-3.5 sm:h-3.5" />}
-                  {meal.meal_name}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 };
