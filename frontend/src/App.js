@@ -26,7 +26,11 @@ import {
   HeartHandshake,
   History,
   Calendar,
-  Star
+  Star,
+  Shield,
+  LogOut,
+  Upload,
+  Plus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1691,11 +1695,11 @@ const AdminPage = () => {
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                 <Shield size={32} className="text-primary" />
               </div>
-              <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+              <h1 className="text-2xl font-bold text-foreground" data-testid="admin-login-title">Admin Panel</h1>
               <p className="text-muted-foreground mt-2">Sign in to manage dishes</p>
             </div>
             
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} className="space-y-4" data-testid="admin-login-form">
               <div>
                 <label className="block text-sm font-medium mb-2">Email</label>
                 <input
@@ -1705,6 +1709,7 @@ const AdminPage = () => {
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                   placeholder="admin@example.com"
                   required
+                  data-testid="admin-email-input"
                 />
               </div>
               <div>
@@ -1716,12 +1721,14 @@ const AdminPage = () => {
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                   placeholder="••••••••"
                   required
+                  data-testid="admin-password-input"
                 />
               </div>
               <Button
                 type="submit"
                 disabled={loading}
                 className="w-full btn-primary py-6 text-lg rounded-xl"
+                data-testid="admin-login-submit"
               >
                 {loading ? "Signing in..." : "Sign In"}
               </Button>
@@ -1742,7 +1749,7 @@ const AdminPage = () => {
             <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
             <p className="text-muted-foreground">Add new dishes to the menu</p>
           </div>
-          <Button variant="outline" onClick={handleLogout} className="gap-2">
+          <Button variant="outline" onClick={handleLogout} className="gap-2" data-testid="admin-logout-btn">
             <LogOut size={18} />
             Logout
           </Button>
@@ -1755,18 +1762,19 @@ const AdminPage = () => {
             Add New Dish
           </h2>
           
-          <form onSubmit={handleSubmitDish} className="space-y-5">
+          <form onSubmit={handleSubmitDish} className="space-y-5" data-testid="admin-add-dish-form">
             {/* Image Upload */}
             <div>
               <label className="block text-sm font-medium mb-2">Dish Image *</label>
-              <div className="border-2 border-dashed border-border rounded-xl p-4 text-center">
+              <div className="border-2 border-dashed border-border rounded-xl p-4 text-center" data-testid="admin-image-upload-area">
                 {imagePreview ? (
                   <div className="relative">
-                    <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover rounded-lg" />
+                    <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover rounded-lg" data-testid="admin-image-preview" />
                     <button
                       type="button"
                       onClick={() => { setImageFile(null); setImagePreview(null); }}
                       className="absolute top-2 right-2 bg-white rounded-full p-1 shadow"
+                      data-testid="admin-image-remove-btn"
                     >
                       <X size={16} />
                     </button>
@@ -1780,6 +1788,7 @@ const AdminPage = () => {
                       accept="image/*"
                       onChange={handleImageChange}
                       className="hidden"
+                      data-testid="admin-image-file-input"
                     />
                   </label>
                 )}
@@ -1796,6 +1805,7 @@ const AdminPage = () => {
                 className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                 placeholder="e.g., Paneer Biryani"
                 required
+                data-testid="admin-meal-name-input"
               />
             </div>
 
@@ -1809,6 +1819,7 @@ const AdminPage = () => {
                 className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                 placeholder="e.g., Rice + Paneer + Raita"
                 required
+                data-testid="admin-components-input"
               />
             </div>
 
@@ -1820,6 +1831,7 @@ const AdminPage = () => {
                   value={dishForm.primary_meal_type}
                   onChange={(e) => setDishForm({...dishForm, primary_meal_type: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  data-testid="admin-primary-meal-type-select"
                 >
                   <option value="Breakfast">Breakfast</option>
                   <option value="Lunch">Lunch</option>
@@ -1832,6 +1844,7 @@ const AdminPage = () => {
                   value={dishForm.secondary_meal_type}
                   onChange={(e) => setDishForm({...dishForm, secondary_meal_type: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  data-testid="admin-secondary-meal-type-select"
                 >
                   <option value="">None</option>
                   <option value="Breakfast">Breakfast</option>
@@ -1849,6 +1862,7 @@ const AdminPage = () => {
                   value={dishForm.base}
                   onChange={(e) => setDishForm({...dishForm, base: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  data-testid="admin-base-select"
                 >
                   <option value="Rice">Rice</option>
                   <option value="Roti">Roti</option>
@@ -1861,6 +1875,7 @@ const AdminPage = () => {
                   value={dishForm.cuisine}
                   onChange={(e) => setDishForm({...dishForm, cuisine: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  data-testid="admin-cuisine-select"
                 >
                   <option value="Indian">Indian</option>
                   <option value="North Indian">North Indian</option>
@@ -1879,6 +1894,7 @@ const AdminPage = () => {
                   value={dishForm.complexity}
                   onChange={(e) => setDishForm({...dishForm, complexity: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  data-testid="admin-complexity-select"
                 >
                   <option value="Easy">Easy</option>
                   <option value="Medium">Medium</option>
@@ -1893,6 +1909,7 @@ const AdminPage = () => {
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                   min="5"
                   max="120"
+                  data-testid="admin-prep-time-input"
                 />
               </div>
             </div>
@@ -1906,6 +1923,7 @@ const AdminPage = () => {
                 className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
                 rows={3}
                 placeholder="Any special notes about this dish..."
+                data-testid="admin-notes-textarea"
               />
             </div>
 
@@ -1917,6 +1935,7 @@ const AdminPage = () => {
                 checked={dishForm.jain_safe}
                 onChange={(e) => setDishForm({...dishForm, jain_safe: e.target.checked})}
                 className="w-5 h-5 rounded border-border text-primary focus:ring-primary"
+                data-testid="admin-jain-safe-checkbox"
               />
               <label htmlFor="jain_safe" className="text-sm font-medium">Jain Safe (No onion/garlic)</label>
             </div>
@@ -1926,6 +1945,7 @@ const AdminPage = () => {
               type="submit"
               disabled={submitting}
               className="w-full btn-primary py-6 text-lg rounded-xl gap-2"
+              data-testid="admin-submit-dish-btn"
             >
               {submitting ? (
                 <>
@@ -1974,6 +1994,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Routes>
         </main>
         {isLoggedIn && <Footer />}
