@@ -842,7 +842,6 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     const fetchMeals = async () => {
       try {
         setLoading(true);
-        await axios.post(`${API}/seed`);
         
         // Use personalized endpoint
         const userEmail = localStorage.getItem("userEmail");
@@ -1417,9 +1416,7 @@ const LibraryPage = () => {
     const fetchMeals = async () => {
       try {
         setLoading(true);
-        // Seed first
-        await axios.post(`${API}/seed`);
-        // Then fetch
+        // Fetch all meals
         const response = await axios.get(`${API}/meals`);
         setMeals(response.data);
       } catch (e) {
@@ -1970,18 +1967,23 @@ const AdminPage = () => {
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
 
+  // Seed database once on app startup
+  useEffect(() => {
+    axios.post(`${API}/seed`).catch(() => {});
+  }, []);
+
   // Listen for storage changes to update login state
   useEffect(() => {
     const checkLogin = () => {
-      setIsLoggedIn(!!localStorage.getItem("userName"));
+      const loggedIn = !!localStorage.getItem("userName");
+      setIsLoggedIn(prev => {
+        if (prev !== loggedIn) return loggedIn;
+        return prev;
+      });
     };
     window.addEventListener("storage", checkLogin);
-    
-    // Also check on route changes
-    const interval = setInterval(checkLogin, 500);
     return () => {
       window.removeEventListener("storage", checkLogin);
-      clearInterval(interval);
     };
   }, []);
 
