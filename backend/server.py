@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -11,6 +11,8 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import random
+import hashlib
+import secrets
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,6 +21,11 @@ load_dotenv(ROOT_DIR / '.env')
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+# Admin credentials (hashed password)
+ADMIN_EMAIL = "pallav.modi@gmail.com"
+ADMIN_PASSWORD_HASH = hashlib.sha256("Khuma83@".encode()).hexdigest()
+admin_tokens = {}  # Simple in-memory token storage
 
 # Create the main app without a prefix
 app = FastAPI()
@@ -2358,6 +2365,163 @@ async def export_training_data(limit: int = 10000):
         "interactions": actions,
         "format": "Ready for collaborative filtering (user_id, meal_id, action_type)"
     }
+
+
+# ============================================
+# ADMIN PANEL ENDPOINTS
+# ============================================
+
+class AdminLogin(BaseModel):
+    email: str
+    password: str
+
+class AdminDishCreate(BaseModel):
+    meal_name: str
+    components: str
+    primary_meal_type: str  # Breakfast, Lunch, Dinner
+    secondary_meal_type: Optional[str] = None
+    cuisine: str = "Indian"
+    base: str = "Other"  # Rice, Roti, Other
+    complexity: str = "Easy"  # Easy, Medium
+    prep_time_min: int = 30
+    jain_safe: bool = True
+    notes: str = ""
+
+@api_router.post("/admin/login")
+async def admin_login(credentials: AdminLogin):
+    """Admin login endpoint"""
+    if credentials.email.lower() != ADMIN_EMAIL.lower():
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    password_hash = hashlib.sha256(credentials.password.encode()).hexdigest()
+    if password_hash != ADMIN_PASSWORD_HASH:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    # Generate a simple token
+    token = secrets.token_hex(32)
+    admin_tokens[token] = {
+        "email": credentials.email,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    return {"success": True, "token": token, "message": "Login successful"}
+
+@api_router.get("/admin/verify")
+async def admin_verify(token: str):
+    """Verify admin token"""
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return {"success": True, "email": admin_tokens[token]["email"]}
+
+@api_router.post("/admin/dishes")
+async def admin_create_dish(
+    meal_name: str = Form(...),
+    components: str = Form(...),
+    primary_meal_type: str = Form(...),
+    secondary_meal_type: Optional[str] = Form(None),
+    cuisine: str = Form("Indian"),
+    base: str = Form("Other"),
+    complexity: str = Form("Easy"),
+    prep_time_min: int = Form(30),
+    jain_safe: bool = Form(True),
+    notes: str = Form(""),
+    token: str = Form(...),
+    image: UploadFile = File(...)
+):
+    """Create a new dish with image upload (Admin only)"""
+    # Verify admin token
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    
+    # Generate meal_id from name
+    meal_id = meal_name.lower().replace(" ", "-").replace("+", "-").replace("&", "-")
+    meal_id = "-".join(filter(None, meal_id.split("-")))  # Remove empty parts
+    
+    # Check if meal already exists
+    existing = await db.meals.find_one({"meal_id": meal_id})
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Dish with ID '{meal_id}' already exists")
+    
+    # Save the image
+    images_dir = ROOT_DIR / "static" / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Determine file extension
+    file_ext = ".jpg"
+    if image.filename:
+        ext = Path(image.filename).suffix.lower()
+        if ext in [".jpg", ".jpeg", ".png", ".webp"]:
+            file_ext = ext
+    
+    image_filename = f"{meal_id}{file_ext}"
+    image_path = images_dir / image_filename
+    
+    # Read and save the image
+    try:
+        from PIL import Image as PILImage
+        import io
+        
+        contents = await image.read()
+        img = PILImage.open(io.BytesIO(contents))
+        img = img.convert("RGB")  # Ensure RGB for JPEG
+        
+        # Resize if too large (max 800px width)
+        if img.width > 800:
+            ratio = 800 / img.width
+            new_size = (800, int(img.height * ratio))
+            img = img.resize(new_size, PILImage.Resampling.LANCZOS)
+        
+        # Save as JPEG
+        image_filename = f"{meal_id}.jpg"
+        image_path = images_dir / image_filename
+        img.save(str(image_path), "JPEG", quality=85)
+    except Exception as e:
+        # Fallback: save raw file
+        with open(image_path, "wb") as f:
+            f.write(contents)
+    
+    # Get external URL for image
+    external_url = os.environ.get("EXTERNAL_URL", "")
+    image_url = f"{external_url}/api/images/{image_filename}" if external_url else f"/api/images/{image_filename}"
+    
+    # Create the dish document
+    dish = {
+        "meal_id": meal_id,
+        "meal_name": meal_name,
+        "components": components,
+        "primary_meal_type": primary_meal_type.capitalize(),
+        "secondary_meal_type": secondary_meal_type.capitalize() if secondary_meal_type else None,
+        "cuisine": cuisine,
+        "base": base,
+        "complexity": complexity,
+        "prep_time_min": prep_time_min,
+        "jain_safe": jain_safe,
+        "notes": notes,
+        "image_url": image_url,
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    # Insert into database
+    await db.meals.insert_one(dish)
+    
+    # Remove _id for response
+    dish.pop("_id", None)
+    dish["created_at"] = dish["created_at"].isoformat()
+    
+    return {
+        "success": True,
+        "message": f"Dish '{meal_name}' created successfully",
+        "dish": dish
+    }
+
+@api_router.get("/admin/dishes")
+async def admin_list_dishes(token: str):
+    """List all dishes (Admin only)"""
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    
+    dishes = await db.meals.find({}, {"_id": 0}).to_list(200)
+    return {"success": True, "count": len(dishes), "dishes": dishes}
 
 
 # Include the router in the main app

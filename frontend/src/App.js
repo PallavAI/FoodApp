@@ -1528,6 +1528,424 @@ const Footer = () => (
   </footer>
 );
 
+// Admin Panel (Hidden route - accessible via /admin)
+const AdminPage = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminToken, setAdminToken] = useState(() => localStorage.getItem("adminToken") || "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [checkingToken, setCheckingToken] = useState(true);
+  
+  // Form state for new dish
+  const [dishForm, setDishForm] = useState({
+    meal_name: "",
+    components: "",
+    primary_meal_type: "Lunch",
+    secondary_meal_type: "",
+    cuisine: "Indian",
+    base: "Rice",
+    complexity: "Easy",
+    prep_time_min: 30,
+    jain_safe: true,
+    notes: ""
+  });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Check existing token on mount
+  useEffect(() => {
+    const verifyToken = async () => {
+      if (!adminToken) {
+        setCheckingToken(false);
+        return;
+      }
+      
+      try {
+        const response = await axios.get(`${BACKEND_URL}/api/admin/verify?token=${adminToken}`);
+        if (response.data.success) {
+          setIsAuthenticated(true);
+        }
+      } catch (error) {
+        localStorage.removeItem("adminToken");
+        setAdminToken("");
+      }
+      setCheckingToken(false);
+    };
+    
+    verifyToken();
+  }, [adminToken]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    try {
+      const response = await axios.post(`${BACKEND_URL}/api/admin/login`, {
+        email,
+        password
+      });
+      
+      if (response.data.success) {
+        setAdminToken(response.data.token);
+        localStorage.setItem("adminToken", response.data.token);
+        setIsAuthenticated(true);
+        toast.success("Welcome, Admin!");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Invalid credentials");
+    }
+    
+    setLoading(false);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+    setAdminToken("");
+    setIsAuthenticated(false);
+    toast.success("Logged out");
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSubmitDish = async (e) => {
+    e.preventDefault();
+    
+    if (!imageFile) {
+      toast.error("Please select an image");
+      return;
+    }
+    
+    setSubmitting(true);
+    
+    try {
+      const formData = new FormData();
+      formData.append("meal_name", dishForm.meal_name);
+      formData.append("components", dishForm.components);
+      formData.append("primary_meal_type", dishForm.primary_meal_type);
+      formData.append("secondary_meal_type", dishForm.secondary_meal_type || "");
+      formData.append("cuisine", dishForm.cuisine);
+      formData.append("base", dishForm.base);
+      formData.append("complexity", dishForm.complexity);
+      formData.append("prep_time_min", dishForm.prep_time_min);
+      formData.append("jain_safe", dishForm.jain_safe);
+      formData.append("notes", dishForm.notes);
+      formData.append("token", adminToken);
+      formData.append("image", imageFile);
+      
+      const response = await axios.post(`${BACKEND_URL}/api/admin/dishes`, formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      
+      if (response.data.success) {
+        toast.success(`Dish "${dishForm.meal_name}" added successfully!`);
+        // Reset form
+        setDishForm({
+          meal_name: "",
+          components: "",
+          primary_meal_type: "Lunch",
+          secondary_meal_type: "",
+          cuisine: "Indian",
+          base: "Rice",
+          complexity: "Easy",
+          prep_time_min: 30,
+          jain_safe: true,
+          notes: ""
+        });
+        setImageFile(null);
+        setImagePreview(null);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to add dish");
+    }
+    
+    setSubmitting(false);
+  };
+
+  if (checkingToken) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
+
+  // Login form
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <div className="bg-white rounded-2xl shadow-xl p-8 border border-border/40">
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Shield size={32} className="text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+              <p className="text-muted-foreground mt-2">Sign in to manage dishes</p>
+            </div>
+            
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  placeholder="admin@example.com"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Password</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  placeholder="••••••••"
+                  required
+                />
+              </div>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full btn-primary py-6 text-lg rounded-xl"
+              >
+                {loading ? "Signing in..." : "Sign In"}
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Admin dashboard - Add dish form
+  return (
+    <div className="min-h-screen bg-background py-8 px-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+            <p className="text-muted-foreground">Add new dishes to the menu</p>
+          </div>
+          <Button variant="outline" onClick={handleLogout} className="gap-2">
+            <LogOut size={18} />
+            Logout
+          </Button>
+        </div>
+
+        {/* Add Dish Form */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8 border border-border/40">
+          <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
+            <Plus size={24} className="text-primary" />
+            Add New Dish
+          </h2>
+          
+          <form onSubmit={handleSubmitDish} className="space-y-5">
+            {/* Image Upload */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Dish Image *</label>
+              <div className="border-2 border-dashed border-border rounded-xl p-4 text-center">
+                {imagePreview ? (
+                  <div className="relative">
+                    <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover rounded-lg" />
+                    <button
+                      type="button"
+                      onClick={() => { setImageFile(null); setImagePreview(null); }}
+                      className="absolute top-2 right-2 bg-white rounded-full p-1 shadow"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer block py-8">
+                    <Upload size={40} className="mx-auto text-muted-foreground mb-2" />
+                    <p className="text-muted-foreground">Click to upload image</p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {/* Meal Name */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Meal Name *</label>
+              <input
+                type="text"
+                value={dishForm.meal_name}
+                onChange={(e) => setDishForm({...dishForm, meal_name: e.target.value})}
+                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                placeholder="e.g., Paneer Biryani"
+                required
+              />
+            </div>
+
+            {/* Components */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Components *</label>
+              <input
+                type="text"
+                value={dishForm.components}
+                onChange={(e) => setDishForm({...dishForm, components: e.target.value})}
+                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                placeholder="e.g., Rice + Paneer + Raita"
+                required
+              />
+            </div>
+
+            {/* Meal Type Row */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Primary Meal Type *</label>
+                <select
+                  value={dishForm.primary_meal_type}
+                  onChange={(e) => setDishForm({...dishForm, primary_meal_type: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                >
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Lunch">Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Secondary Type</label>
+                <select
+                  value={dishForm.secondary_meal_type}
+                  onChange={(e) => setDishForm({...dishForm, secondary_meal_type: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                >
+                  <option value="">None</option>
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Lunch">Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Base & Cuisine Row */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Base</label>
+                <select
+                  value={dishForm.base}
+                  onChange={(e) => setDishForm({...dishForm, base: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                >
+                  <option value="Rice">Rice</option>
+                  <option value="Roti">Roti</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Cuisine</label>
+                <select
+                  value={dishForm.cuisine}
+                  onChange={(e) => setDishForm({...dishForm, cuisine: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                >
+                  <option value="Indian">Indian</option>
+                  <option value="North Indian">North Indian</option>
+                  <option value="South Indian">South Indian</option>
+                  <option value="Indo-Chinese">Indo-Chinese</option>
+                  <option value="Continental">Continental</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Complexity & Prep Time Row */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Complexity</label>
+                <select
+                  value={dishForm.complexity}
+                  onChange={(e) => setDishForm({...dishForm, complexity: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                >
+                  <option value="Easy">Easy</option>
+                  <option value="Medium">Medium</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Prep Time (mins)</label>
+                <input
+                  type="number"
+                  value={dishForm.prep_time_min}
+                  onChange={(e) => setDishForm({...dishForm, prep_time_min: parseInt(e.target.value) || 30})}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  min="5"
+                  max="120"
+                />
+              </div>
+            </div>
+
+            {/* Notes */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Notes / Description</label>
+              <textarea
+                value={dishForm.notes}
+                onChange={(e) => setDishForm({...dishForm, notes: e.target.value})}
+                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+                rows={3}
+                placeholder="Any special notes about this dish..."
+              />
+            </div>
+
+            {/* Jain Safe Toggle */}
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="jain_safe"
+                checked={dishForm.jain_safe}
+                onChange={(e) => setDishForm({...dishForm, jain_safe: e.target.checked})}
+                className="w-5 h-5 rounded border-border text-primary focus:ring-primary"
+              />
+              <label htmlFor="jain_safe" className="text-sm font-medium">Jain Safe (No onion/garlic)</label>
+            </div>
+
+            {/* Submit Button */}
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="w-full btn-primary py-6 text-lg rounded-xl gap-2"
+            >
+              {submitting ? (
+                <>
+                  <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full"></div>
+                  Adding Dish...
+                </>
+              ) : (
+                <>
+                  <Plus size={20} />
+                  Add Dish to Menu
+                </>
+              )}
+            </Button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Main App
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
