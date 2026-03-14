@@ -58,21 +58,17 @@ async def serve_image(image_name: str):
 # Helper function to prioritize local images over external URLs
 def get_local_image_url(meal_id: str) -> Optional[str]:
     """
-    Check if a local image exists for the meal and return its URL.
+    Check if a local image exists for the meal and return its relative URL.
     Priority: local uploaded images > external URLs in database
+    Uses relative path so it works on any domain (preview, production, etc.)
     """
     images_dir = ROOT_DIR / "static" / "images"
-    external_url = os.environ.get("EXTERNAL_URL", "")
-    
-    if not external_url:
-        # Fallback for local development
-        external_url = "http://localhost:8001"
     
     # Check for common image extensions
     for ext in ['.jpg', '.jpeg', '.png']:
         image_path = images_dir / f"{meal_id}{ext}"
         if image_path.exists():
-            return f"{external_url}/api/images/{meal_id}{ext}"
+            return f"/api/images/{meal_id}{ext}"
     
     return None
 
