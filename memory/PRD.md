@@ -26,7 +26,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 5. **Button-based Meal Selection**: Select meal type, browse 5 options per batch
 6. **Meal Library**: Browse all available meals with filters
 7. **Meal History**: View past selections by date
-8. **Admin Panel**: Hidden route at /admin for managing dishes
+8. **Admin Panel**: Hidden route at /admin for managing dishes + user analytics
 
 ### Non-Functional
 - Modern, minimal UI (Sukoon theme)
@@ -50,12 +50,26 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ### Admin Panel (Complete)
 - [x] Hidden route at /admin
 - [x] Admin login with JWT auth (pallav.modi@gmail.com only)
-- [x] Add new dish form with image upload
-- [x] All form fields: name, components, meal type, cuisine, base, complexity, prep time, jain safe, notes
-- [x] Image preview and removal
+- [x] Tab-based UI: Analytics | Add Dish
+- [x] **Analytics Dashboard:**
+  - Summary cards: Total Users, Active, Dormant, Inactive, Avg Meals/User, Top Meal
+  - User table with Name, Email, Meals, Actions, Last Active, Status badge
+  - Expandable rows showing joined date, likes, skips, selected meal names
+  - Refresh button
+  - Status: Active (<=7 days), Dormant (8-30 days), Inactive (30+ days)
+- [x] **Add Dish form** with image upload, all meal fields
 - [x] Token persistence in localStorage
 - [x] Logout functionality
 - [x] Full data-testid coverage
+
+### Image System
+- [x] Relative URL paths (/api/images/...) - works on any domain
+- [x] Local image priority over DB URLs
+- [x] Admin-uploaded images served from backend/static/images/
+
+### Performance Fixes
+- [x] Removed 500ms polling interval (was causing browser crashes)
+- [x] Seed DB once on app startup instead of every component mount
 
 ### Personalization & ML Foundation
 - [x] Action tracking (like/skip/select)
@@ -69,16 +83,15 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] 5 meals per batch
 - [x] Mobile responsive layout
 - [x] Open Graph meta tags for social sharing
-- [x] Logo navigation fix
 
 ## API Endpoints
 
 ### Authentication
-- `POST /api/auth/login` - Login/Register user
+- `POST /api/auth/login`
 
 ### Meals
 - `GET /api/meals` - Get all meals
-- `GET /api/meals/personalized` - Personalized recommendations (V2 engine)
+- `GET /api/meals/personalized` - V2 engine recommendations
 - `GET /api/meals/{meal_id}` - Get specific meal
 
 ### Admin
@@ -86,6 +99,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - `GET /api/admin/verify` - Verify admin token
 - `POST /api/admin/dishes` - Add new dish (multipart/form-data)
 - `GET /api/admin/dishes` - List all dishes
+- `GET /api/admin/analytics` - User analytics dashboard data
 
 ### History & Actions
 - `POST /api/history` - Save meal selection
@@ -94,26 +108,14 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - `GET /api/actions/{user_email}/preferences` - Get preferences
 - `POST /api/seen` - Track shown meals
 
-### ML Foundation
-- `GET /api/ml/status` - ML readiness
-- `GET /api/ml/user/{email}/profile` - Taste profile
-- `GET /api/ml/meals/popularity` - Popularity stats
-- `POST /api/ml/log` - Log recommendation
-- `GET /api/ml/ab/stats` - A/B test stats
-- `GET /api/ml/export/training-data` - Export training data
-
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, lucide-react
-- **Backend**: FastAPI, Python, Pydantic, pymongo
+- **Backend**: FastAPI, Python, Pydantic, pymongo (Motor async)
 - **Database**: MongoDB
 - **Auth**: JWT (admin panel)
+- **Domain**: khanafix.com
 
 ## Prioritized Backlog
-
-### P0 (Complete)
-- [x] Core meal recommendation engine
-- [x] Personalization tracking
-- [x] Admin panel for dish management
 
 ### P1 (Upcoming)
 - [ ] Train and A/B test ML model (collaborative filtering)
@@ -126,31 +128,12 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [ ] Grocery list generation
 
 ### Refactoring (Recommended)
-- [ ] Break App.js into separate page components
+- [ ] Break App.js (~2000 lines) into separate page components
 - [ ] Split server.py into FastAPI routers
-
-## Code Architecture
-```
-/app/
-  backend/
-    server.py          # Main FastAPI app with V2 reco engine & admin endpoints
-    static/images/     # User-uploaded meal images
-    tests/
-      test_api.py
-      test_admin_panel.py
-  frontend/
-    src/
-      App.js           # Monolithic file (all components + routing)
-      index.css
-      components/ui/   # Shadcn UI components
-    public/
-      index.html       # OG meta tags
-      social-preview.jpg
-```
 
 ## Credentials
 - **Main App**: Any name + valid email
 - **Admin Panel**: pallav.modi@gmail.com / Khuma83@
 
 ---
-*Last Updated: February 2026 - Admin Panel Complete*
+*Last Updated: March 2026 - Analytics Dashboard + Image Fix + Performance Fix*
