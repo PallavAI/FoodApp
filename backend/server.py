@@ -2429,14 +2429,47 @@ async def admin_create_dish(
     if token not in admin_tokens:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     
+    # Validate enum fields
+    valid_meal_types = {"Breakfast", "Lunch", "Dinner"}
+    valid_bases = {"Rice", "Roti", "Other"}
+    valid_complexity = {"Easy", "Medium"}
+    valid_cuisines = {"Indian", "North Indian", "South Indian", "Indo-Chinese", "Continental"}
+    
+    primary_meal_type = primary_meal_type.strip().capitalize()
+    if primary_meal_type not in valid_meal_types:
+        raise HTTPException(status_code=400, detail=f"Primary meal type must be one of: {', '.join(valid_meal_types)}")
+    
+    if secondary_meal_type:
+        secondary_meal_type = secondary_meal_type.strip().capitalize()
+        if secondary_meal_type and secondary_meal_type not in valid_meal_types:
+            raise HTTPException(status_code=400, detail=f"Secondary meal type must be one of: {', '.join(valid_meal_types)}")
+    
+    if base not in valid_bases:
+        raise HTTPException(status_code=400, detail=f"Base must be one of: {', '.join(valid_bases)}")
+    
+    if complexity not in valid_complexity:
+        raise HTTPException(status_code=400, detail=f"Complexity must be one of: {', '.join(valid_complexity)}")
+    
+    if cuisine not in valid_cuisines:
+        raise HTTPException(status_code=400, detail=f"Cuisine must be one of: {', '.join(valid_cuisines)}")
+    
+    if not meal_name.strip():
+        raise HTTPException(status_code=400, detail="Meal name is required")
+    
+    if not components.strip():
+        raise HTTPException(status_code=400, detail="Components are required")
+    
     # Generate meal_id from name
-    meal_id = meal_name.lower().replace(" ", "-").replace("+", "-").replace("&", "-")
+    meal_id = meal_name.strip().lower().replace(" ", "-").replace("+", "-").replace("&", "-")
     meal_id = "-".join(filter(None, meal_id.split("-")))  # Remove empty parts
     
-    # Check if meal already exists
-    existing = await db.meals.find_one({"meal_id": meal_id})
+    # Check if meal already exists (by ID or name)
+    existing = await db.meals.find_one({"$or": [
+        {"meal_id": meal_id},
+        {"meal_name": {"$regex": f"^{meal_name.strip()}$", "$options": "i"}}
+    ]})
     if existing:
-        raise HTTPException(status_code=400, detail=f"Dish with ID '{meal_id}' already exists")
+        raise HTTPException(status_code=400, detail=f"Dish '{meal_name}' already exists")
     
     # Save the image
     images_dir = ROOT_DIR / "static" / "images"
@@ -2476,23 +2509,27 @@ async def admin_create_dish(
         with open(image_path, "wb") as f:
             f.write(contents)
     
-    # Get external URL for image
-    external_url = os.environ.get("EXTERNAL_URL", "")
-    image_url = f"{external_url}/api/images/{image_filename}" if external_url else f"/api/images/{image_filename}"
+    # Use relative URL for image (works on any domain)
+    image_url = f"/api/images/{image_filename}"
     
-    # Create the dish document
+    # Generate canonical_ingredients from components
+    canonical = "|".join([c.strip().lower() for c in components.replace("+", ",").replace("&", ",").split(",") if c.strip()])
+    
+    # Create the dish document (matching existing schema exactly)
     dish = {
+        "id": str(uuid.uuid4()),
         "meal_id": meal_id,
-        "meal_name": meal_name,
-        "components": components,
-        "primary_meal_type": primary_meal_type.capitalize(),
-        "secondary_meal_type": secondary_meal_type.capitalize() if secondary_meal_type else None,
+        "meal_name": meal_name.strip(),
+        "components": components.strip(),
+        "canonical_ingredients": canonical,
+        "primary_meal_type": primary_meal_type,
+        "secondary_meal_type": secondary_meal_type if secondary_meal_type else None,
         "cuisine": cuisine,
         "base": base,
         "complexity": complexity,
         "prep_time_min": prep_time_min,
         "jain_safe": jain_safe,
-        "notes": notes,
+        "notes": notes.strip(),
         "image_url": image_url,
         "created_at": datetime.now(timezone.utc)
     }
