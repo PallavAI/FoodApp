@@ -1564,6 +1564,7 @@ const AdminPage = () => {
   const [analytics, setAnalytics] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [expandedUser, setExpandedUser] = useState(null);
+  const [cleaningUp, setCleaningUp] = useState(false);
 
   const fetchAnalytics = async (token) => {
     setAnalyticsLoading(true);
@@ -1576,6 +1577,21 @@ const AdminPage = () => {
       console.error("Error fetching analytics:", error);
     }
     setAnalyticsLoading(false);
+  };
+
+  const handleCleanupTestUsers = async () => {
+    if (!window.confirm("Remove all test/dummy users (example.com emails, 0 activity)? Real users are safe.")) return;
+    setCleaningUp(true);
+    try {
+      const response = await axios.delete(`${BACKEND_URL}/api/admin/test-users?token=${adminToken}`);
+      if (response.data.success) {
+        toast.success(response.data.message);
+        fetchAnalytics(adminToken);
+      }
+    } catch (error) {
+      toast.error("Failed to clean up test users");
+    }
+    setCleaningUp(false);
   };
 
   // Check existing token on mount
@@ -1872,13 +1888,23 @@ const AdminPage = () => {
                   <div className="px-5 py-4 border-b border-border/40 flex items-center gap-2">
                     <Users size={18} className="text-primary" />
                     <h2 className="font-semibold text-foreground">User Activity ({analytics.users.length})</h2>
-                    <button 
-                      onClick={() => fetchAnalytics(adminToken)} 
-                      className="ml-auto text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-                      data-testid="analytics-refresh-btn"
-                    >
-                      <RefreshCw size={12} /> Refresh
-                    </button>
+                    <div className="ml-auto flex items-center gap-3">
+                      <button 
+                        onClick={handleCleanupTestUsers}
+                        disabled={cleaningUp}
+                        className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                        data-testid="analytics-cleanup-btn"
+                      >
+                        <X size={12} /> {cleaningUp ? "Cleaning..." : "Remove test users"}
+                      </button>
+                      <button 
+                        onClick={() => fetchAnalytics(adminToken)} 
+                        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+                        data-testid="analytics-refresh-btn"
+                      >
+                        <RefreshCw size={12} /> Refresh
+                      </button>
+                    </div>
                   </div>
                   
                   {/* Table Header - Desktop */}

@@ -2557,6 +2557,51 @@ async def admin_list_dishes(token: str):
     return {"success": True, "count": len(dishes), "dishes": dishes}
 
 
+@api_router.delete("/admin/test-users")
+async def admin_delete_test_users(token: str):
+    """Delete test/dummy users and their associated data"""
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    
+    # Find test users: example.com emails OR users with 0 actions and test-like names
+    test_keywords_pattern = "test|mobile|desktop|center|small|height|image|plan|verify|final|phone|playwright"
+    
+    # Get all users
+    all_users = await db.users.find({}, {"_id": 0, "email": 1, "name": 1}).to_list(1000)
+    
+    test_emails = []
+    for u in all_users:
+        email = u.get("email", "").lower()
+        name = u.get("name", "").lower()
+        # Match example.com emails or test-keyword names with no real activity
+        if "example.com" in email:
+            test_emails.append(u["email"])
+        elif any(kw in name or kw in email for kw in test_keywords_pattern.split("|")):
+            # Only delete if they have zero meal selections
+            history_count = await db.meal_history.count_documents({"user_email": u["email"]})
+            if history_count == 0:
+                test_emails.append(u["email"])
+    
+    if not test_emails:
+        return {"success": True, "deleted": 0, "message": "No test users found"}
+    
+    # Delete from all collections
+    users_result = await db.users.delete_many({"email": {"$in": test_emails}})
+    actions_result = await db.user_actions.delete_many({"user_email": {"$in": test_emails}})
+    history_result = await db.meal_history.delete_many({"user_email": {"$in": test_emails}})
+    
+    return {
+        "success": True,
+        "deleted": users_result.deleted_count,
+        "message": f"Removed {users_result.deleted_count} test users",
+        "details": {
+            "users_deleted": users_result.deleted_count,
+            "actions_deleted": actions_result.deleted_count,
+            "history_deleted": history_result.deleted_count
+        }
+    }
+
+
 @api_router.get("/admin/analytics")
 async def admin_analytics(token: str):
     """Simple user analytics for admin dashboard"""
