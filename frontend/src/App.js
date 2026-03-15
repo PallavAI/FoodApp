@@ -30,7 +30,11 @@ import {
   Shield,
   LogOut,
   Upload,
-  Plus
+  Plus,
+  Users,
+  BarChart3,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1554,6 +1558,25 @@ const AdminPage = () => {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  
+  // Tab & Analytics state
+  const [activeTab, setActiveTab] = useState("analytics");
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [expandedUser, setExpandedUser] = useState(null);
+
+  const fetchAnalytics = async (token) => {
+    setAnalyticsLoading(true);
+    try {
+      const response = await axios.get(`${BACKEND_URL}/api/admin/analytics?token=${token}`);
+      if (response.data.success) {
+        setAnalytics(response.data);
+      }
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+    }
+    setAnalyticsLoading(false);
+  };
 
   // Check existing token on mount
   useEffect(() => {
@@ -1567,6 +1590,7 @@ const AdminPage = () => {
         const response = await axios.get(`${BACKEND_URL}/api/admin/verify?token=${adminToken}`);
         if (response.data.success) {
           setIsAuthenticated(true);
+          fetchAnalytics(adminToken);
         }
       } catch (error) {
         localStorage.removeItem("adminToken");
@@ -1592,6 +1616,7 @@ const AdminPage = () => {
         setAdminToken(response.data.token);
         localStorage.setItem("adminToken", response.data.token);
         setIsAuthenticated(true);
+        fetchAnalytics(response.data.token);
         toast.success("Welcome, Admin!");
       }
     } catch (error) {
@@ -1736,15 +1761,37 @@ const AdminPage = () => {
     );
   }
 
-  // Admin dashboard - Add dish form
+  // Helper to format "last active" as relative time
+  const formatLastActive = (isoStr) => {
+    if (!isoStr || isoStr === "Never") return "Never";
+    try {
+      const d = new Date(isoStr);
+      const now = new Date();
+      const diffMs = now - d;
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (diffDays === 0) return "Today";
+      if (diffDays === 1) return "Yesterday";
+      if (diffDays < 7) return `${diffDays} days ago`;
+      if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+      return `${Math.floor(diffDays / 30)} months ago`;
+    } catch { return isoStr; }
+  };
+
+  const statusConfig = {
+    active: { label: "Active", color: "bg-green-100 text-green-700", dot: "bg-green-500" },
+    dormant: { label: "Dormant", color: "bg-yellow-100 text-yellow-700", dot: "bg-yellow-500" },
+    inactive: { label: "Inactive", color: "bg-red-100 text-red-700", dot: "bg-red-500" }
+  };
+
+  // Admin dashboard
   return (
     <div className="min-h-screen bg-background py-8 px-4">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
-            <p className="text-muted-foreground">Add new dishes to the menu</p>
+            <p className="text-muted-foreground text-sm">Manage dishes & track users</p>
           </div>
           <Button variant="outline" onClick={handleLogout} className="gap-2" data-testid="admin-logout-btn">
             <LogOut size={18} />
@@ -1752,7 +1799,183 @@ const AdminPage = () => {
           </Button>
         </div>
 
-        {/* Add Dish Form */}
+        {/* Tabs */}
+        <div className="flex gap-2 mb-6" data-testid="admin-tabs">
+          <button
+            onClick={() => { setActiveTab("analytics"); if (!analytics) fetchAnalytics(adminToken); }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              activeTab === "analytics" 
+                ? "bg-primary text-white shadow-md" 
+                : "bg-white text-muted-foreground border border-border hover:bg-muted/50"
+            }`}
+            data-testid="admin-tab-analytics"
+          >
+            <BarChart3 size={16} />
+            Analytics
+          </button>
+          <button
+            onClick={() => setActiveTab("add-dish")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              activeTab === "add-dish" 
+                ? "bg-primary text-white shadow-md" 
+                : "bg-white text-muted-foreground border border-border hover:bg-muted/50"
+            }`}
+            data-testid="admin-tab-add-dish"
+          >
+            <Plus size={16} />
+            Add Dish
+          </button>
+        </div>
+
+        {/* Analytics Tab */}
+        {activeTab === "analytics" && (
+          <div data-testid="admin-analytics-section">
+            {analyticsLoading ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full"></div>
+              </div>
+            ) : analytics ? (
+              <>
+                {/* Summary Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6" data-testid="analytics-summary-cards">
+                  <div className="bg-white rounded-xl p-4 border border-border/40 shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Total Users</p>
+                    <p className="text-2xl font-bold text-foreground" data-testid="analytics-total-users">{analytics.summary.total_users}</p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border border-border/40 shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Active</p>
+                    <p className="text-2xl font-bold text-green-600" data-testid="analytics-active-count">{analytics.summary.active}</p>
+                    <p className="text-[10px] text-muted-foreground">last 7 days</p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border border-border/40 shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Dormant</p>
+                    <p className="text-2xl font-bold text-yellow-600" data-testid="analytics-dormant-count">{analytics.summary.dormant}</p>
+                    <p className="text-[10px] text-muted-foreground">8-30 days</p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border border-border/40 shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Inactive</p>
+                    <p className="text-2xl font-bold text-red-500" data-testid="analytics-inactive-count">{analytics.summary.inactive}</p>
+                    <p className="text-[10px] text-muted-foreground">30+ days</p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border border-border/40 shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Avg Meals/User</p>
+                    <p className="text-2xl font-bold text-foreground" data-testid="analytics-avg-meals">{analytics.summary.avg_meals_per_user}</p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border border-border/40 shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Top Meal</p>
+                    <p className="text-sm font-semibold text-foreground leading-tight" data-testid="analytics-top-meal">{analytics.summary.most_popular_meal}</p>
+                  </div>
+                </div>
+
+                {/* User Table */}
+                <div className="bg-white rounded-2xl shadow-lg border border-border/40 overflow-hidden" data-testid="analytics-user-table">
+                  <div className="px-5 py-4 border-b border-border/40 flex items-center gap-2">
+                    <Users size={18} className="text-primary" />
+                    <h2 className="font-semibold text-foreground">User Activity ({analytics.users.length})</h2>
+                    <button 
+                      onClick={() => fetchAnalytics(adminToken)} 
+                      className="ml-auto text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+                      data-testid="analytics-refresh-btn"
+                    >
+                      <RefreshCw size={12} /> Refresh
+                    </button>
+                  </div>
+                  
+                  {/* Table Header - Desktop */}
+                  <div className="hidden sm:grid grid-cols-[1fr_1.5fr_80px_80px_90px_80px] gap-2 px-5 py-2.5 bg-muted/30 text-xs font-medium text-muted-foreground border-b border-border/20">
+                    <span>Name</span>
+                    <span>Email</span>
+                    <span>Meals</span>
+                    <span>Actions</span>
+                    <span>Last Active</span>
+                    <span>Status</span>
+                  </div>
+
+                  {/* User Rows */}
+                  <div className="divide-y divide-border/20">
+                    {analytics.users.map((user, idx) => {
+                      const sc = statusConfig[user.status] || statusConfig.inactive;
+                      const isExpanded = expandedUser === idx;
+                      
+                      return (
+                        <div key={user.email} data-testid={`analytics-user-row-${idx}`}>
+                          {/* Main Row */}
+                          <div 
+                            className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_1.5fr_80px_80px_90px_80px] gap-2 px-5 py-3 items-center hover:bg-muted/20 cursor-pointer transition-colors"
+                            onClick={() => setExpandedUser(isExpanded ? null : idx)}
+                          >
+                            {/* Mobile: Name + Email stacked */}
+                            <div className="sm:contents">
+                              <div>
+                                <p className="font-medium text-sm text-foreground truncate">{user.name}</p>
+                                <p className="text-xs text-muted-foreground sm:hidden truncate">{user.email}</p>
+                              </div>
+                              <p className="hidden sm:block text-sm text-muted-foreground truncate">{user.email}</p>
+                            </div>
+                            
+                            <div className="flex items-center gap-3 sm:contents">
+                              <span className="hidden sm:block text-sm font-medium">{user.meals_selected}</span>
+                              <span className="hidden sm:block text-sm text-muted-foreground">{user.total_actions}</span>
+                              <span className="hidden sm:block text-xs text-muted-foreground">{formatLastActive(user.last_active)}</span>
+                              <div className="flex items-center gap-1.5">
+                                <span className={`w-2 h-2 rounded-full ${sc.dot}`}></span>
+                                <span className={`text-xs px-2 py-0.5 rounded-full ${sc.color}`}>{sc.label}</span>
+                                {isExpanded ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Expanded Details */}
+                          {isExpanded && (
+                            <div className="px-5 py-3 bg-muted/10 border-t border-border/10" data-testid={`analytics-user-detail-${idx}`}>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-3">
+                                <div>
+                                  <span className="text-muted-foreground">Joined:</span>
+                                  <span className="ml-1 font-medium">{user.created_at}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Likes:</span>
+                                  <span className="ml-1 font-medium text-green-600">{user.likes}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Skips:</span>
+                                  <span className="ml-1 font-medium text-red-500">{user.skips}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Selected:</span>
+                                  <span className="ml-1 font-medium text-primary">{user.meals_selected}</span>
+                                </div>
+                              </div>
+                              {user.meal_names && user.meal_names.length > 0 && (
+                                <div>
+                                  <p className="text-xs text-muted-foreground mb-1.5">Meals selected:</p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {user.meal_names.map((name, i) => (
+                                      <span key={i} className="text-xs bg-white border border-border/40 px-2 py-0.5 rounded-full">{name}</span>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  
+                  {analytics.users.length === 0 && (
+                    <div className="py-12 text-center text-muted-foreground text-sm">No users yet</div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="py-12 text-center text-muted-foreground">Failed to load analytics</div>
+            )}
+          </div>
+        )}
+
+        {/* Add Dish Tab */}
+        {activeTab === "add-dish" && (
         <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8 border border-border/40">
           <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
             <Plus size={24} className="text-primary" />
@@ -1958,6 +2181,7 @@ const AdminPage = () => {
             </Button>
           </form>
         </div>
+        )}
       </div>
     </div>
   );

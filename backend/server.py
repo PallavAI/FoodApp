@@ -2520,6 +2520,152 @@ async def admin_list_dishes(token: str):
     return {"success": True, "count": len(dishes), "dishes": dishes}
 
 
+@api_router.get("/admin/analytics")
+async def admin_analytics(token: str):
+    """Simple user analytics for admin dashboard"""
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    
+    now = datetime.now(timezone.utc)
+    
+    # Get all users
+    users = await db.users.find({}, {"_id": 0}).to_list(1000)
+    
+    # Get all actions grouped by user
+    actions_pipeline = [
+        {"$group": {
+            "_id": "$user_email",
+            "total_actions": {"$sum": 1},
+            "last_active": {"$max": "$timestamp"},
+            "likes": {"$sum": {"$cond": [{"$eq": ["$action_type", "like"]}, 1, 0]}},
+            "skips": {"$sum": {"$cond": [{"$eq": ["$action_type", "skip"]}, 1, 0]}},
+            "selects": {"$sum": {"$cond": [{"$eq": ["$action_type", "select"]}, 1, 0]}}
+        }}
+    ]
+    action_stats = {doc["_id"]: doc async for doc in db.user_actions.aggregate(actions_pipeline)}
+    
+    # Get meal selections per user from history
+    history_pipeline = [
+        {"$group": {
+            "_id": "$user_email",
+            "meals_selected": {"$sum": 1},
+            "last_selection": {"$max": "$date"},
+            "meal_names": {"$addToSet": "$meal_name"}
+        }}
+    ]
+    history_stats = {doc["_id"]: doc async for doc in db.meal_history.aggregate(history_pipeline)}
+    
+    # Get most popular meal
+    popular_pipeline = [
+        {"$group": {"_id": "$meal_name", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 1}
+    ]
+    popular_meals = await db.meal_history.aggregate(popular_pipeline).to_list(1)
+    most_popular = popular_meals[0]["_id"] if popular_meals else "N/A"
+    
+    # Build per-user analytics
+    user_analytics = []
+    active_count = 0
+    dormant_count = 0
+    inactive_count = 0
+    total_meals_selected = 0
+    
+    for user in users:
+        email = user.get("email", "")
+        name = user.get("name", "Unknown")
+        created_at = user.get("created_at", "")
+        
+        a_stats = action_stats.get(email, {})
+        h_stats = history_stats.get(email, {})
+        
+        total_actions = a_stats.get("total_actions", 0)
+        meals_selected = h_stats.get("meals_selected", 0)
+        meal_names = h_stats.get("meal_names", [])
+        total_meals_selected += meals_selected
+        
+        # Determine last active from actions or history
+        last_active_str = a_stats.get("last_active", "")
+        last_selection = h_stats.get("last_selection", "")
+        
+        # Parse last active date
+        last_active_dt = None
+        for dt_str in [last_active_str, last_selection]:
+            if dt_str:
+                try:
+                    if isinstance(dt_str, datetime):
+                        last_active_dt = dt_str if dt_str.tzinfo else dt_str.replace(tzinfo=timezone.utc)
+                    else:
+                        parsed = datetime.fromisoformat(str(dt_str).replace("Z", "+00:00"))
+                        if not parsed.tzinfo:
+                            parsed = parsed.replace(tzinfo=timezone.utc)
+                        if last_active_dt is None or parsed > last_active_dt:
+                            last_active_dt = parsed
+                except (ValueError, TypeError):
+                    pass
+        
+        # Calculate days since last active
+        if last_active_dt:
+            days_inactive = (now - last_active_dt).days
+        else:
+            # Use created_at as fallback
+            try:
+                if isinstance(created_at, datetime):
+                    ca = created_at if created_at.tzinfo else created_at.replace(tzinfo=timezone.utc)
+                else:
+                    ca = datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
+                    if not ca.tzinfo:
+                        ca = ca.replace(tzinfo=timezone.utc)
+                days_inactive = (now - ca).days
+            except (ValueError, TypeError):
+                days_inactive = 999
+        
+        # Status: Active (<=7 days), Dormant (8-30), Inactive (30+)
+        if days_inactive <= 7:
+            status = "active"
+            active_count += 1
+        elif days_inactive <= 30:
+            status = "dormant"
+            dormant_count += 1
+        else:
+            status = "inactive"
+            inactive_count += 1
+        
+        user_analytics.append({
+            "name": name,
+            "email": email,
+            "created_at": str(created_at)[:10] if created_at else "N/A",
+            "total_actions": total_actions,
+            "likes": a_stats.get("likes", 0),
+            "skips": a_stats.get("skips", 0),
+            "meals_selected": meals_selected,
+            "meal_names": meal_names[:10],  # Limit to 10 for display
+            "last_active": last_active_dt.isoformat() if last_active_dt else "Never",
+            "days_inactive": days_inactive,
+            "status": status
+        })
+    
+    # Sort: active first, then dormant, then inactive
+    status_order = {"active": 0, "dormant": 1, "inactive": 2}
+    user_analytics.sort(key=lambda u: (status_order.get(u["status"], 3), u["days_inactive"]))
+    
+    total_users = len(users)
+    avg_meals = round(total_meals_selected / total_users, 1) if total_users > 0 else 0
+    
+    return {
+        "success": True,
+        "summary": {
+            "total_users": total_users,
+            "active": active_count,
+            "dormant": dormant_count,
+            "inactive": inactive_count,
+            "avg_meals_per_user": avg_meals,
+            "most_popular_meal": most_popular
+        },
+        "users": user_analytics
+    }
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
