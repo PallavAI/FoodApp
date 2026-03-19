@@ -671,6 +671,7 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
   ];
 
   const hasAnySelection = Object.values(todaysMeals || {}).some(m => m);
+  const allSelected = todaysMeals?.breakfast && todaysMeals?.lunch && todaysMeals?.dinner;
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 sm:px-6" data-testid="meal-type-selector">
@@ -684,15 +685,55 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
           {greeting.text}{userName ? `, ${userName}` : ''}
         </h1>
         <p className="text-body text-base sm:text-lg max-w-md mx-auto">
-          {hasAnySelection 
-            ? "Here's your plan for today. Tap to change any meal."
-            : "What meal are you thinking about?"
+          {allSelected
+            ? "Your day is sorted. Enjoy your meals!"
+            : hasAnySelection 
+              ? "Here's your plan for today. Tap to change any meal."
+              : "What meal are you thinking about?"
           }
         </p>
       </div>
 
-      {/* Today's Plan Summary - At the top for visibility */}
-      {hasAnySelection && (
+      {/* Plan Complete Card - Shows when all 3 meals selected */}
+      {allSelected && (
+        <div className="mb-6 sm:mb-8 w-full max-w-md animate-fade-in-up" data-testid="plan-complete-card">
+          <div className="bg-white rounded-2xl shadow-lg border border-accent/30 overflow-hidden">
+            <div className="bg-accent/10 px-4 py-3 flex items-center justify-center gap-2">
+              <Check size={18} className="text-accent" />
+              <span className="font-semibold text-sm text-accent">Today's Plan Complete</span>
+            </div>
+            <div className="divide-y divide-border/20">
+              {[
+                { key: "breakfast", label: "Breakfast", icon: Sunrise, iconColor: "text-amber-600" },
+                { key: "lunch", label: "Lunch", icon: Sun, iconColor: "text-orange-600" },
+                { key: "dinner", label: "Dinner", icon: Moon, iconColor: "text-indigo-600" }
+              ].map(({ key, label, icon: MealIcon, iconColor }) => {
+                const meal = todaysMeals[key];
+                return (
+                  <div key={key} className="flex items-center gap-3 px-4 py-3" data-testid={`plan-complete-${key}`}>
+                    <img 
+                      src={meal.image_url || meal.meal_image} 
+                      alt={meal.meal_name}
+                      className="w-12 h-12 rounded-lg object-cover shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm text-foreground truncate">{meal.meal_name}</p>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <MealIcon size={11} className={iconColor} />
+                        <span className="text-xs text-muted-foreground">{label}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <p className="text-center text-xs text-muted-foreground mt-3">Tap any meal below to change it</p>
+        </div>
+      )}
+
+      {/* Today's Plan Summary pills - Only when partially selected */}
+      {hasAnySelection && !allSelected && (
         <div className="mb-6 sm:mb-8 text-center animate-fade-in-up w-full max-w-3xl" data-testid="todays-plan">
           <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">Today's Plan</p>
           <div className="flex items-center justify-center gap-2 flex-wrap px-2">
