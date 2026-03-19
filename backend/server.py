@@ -94,7 +94,7 @@ class Meal(BaseModel):
     meal_id: str  # Slug identifier
     meal_name: str
     components: str
-    canonical_ingredients: str
+    canonical_ingredients: str = ""
     prep_time_min: int
     complexity: str  # Easy, Medium
     jain_safe: bool = True
@@ -200,7 +200,7 @@ class MealCreate(BaseModel):
     meal_id: str
     meal_name: str
     components: str
-    canonical_ingredients: str
+    canonical_ingredients: str = ""
     prep_time_min: int
     complexity: str
     jain_safe: bool = True
