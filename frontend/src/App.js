@@ -1594,7 +1594,12 @@ const AdminPage = () => {
     complexity: "Easy",
     prep_time_min: 30,
     jain_safe: true,
-    notes: ""
+    notes: "",
+    calories: 350,
+    protein: 10,
+    diabetic_score: 3,
+    ingredients: "",
+    steps: ""
   });
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -1724,6 +1729,11 @@ const AdminPage = () => {
       formData.append("prep_time_min", dishForm.prep_time_min);
       formData.append("jain_safe", dishForm.jain_safe);
       formData.append("notes", dishForm.notes);
+      formData.append("calories", dishForm.calories);
+      formData.append("protein", dishForm.protein);
+      formData.append("diabetic_score", dishForm.diabetic_score);
+      formData.append("ingredients", dishForm.ingredients);
+      formData.append("steps", dishForm.steps);
       formData.append("token", adminToken);
       formData.append("image", imageFile);
       
@@ -1744,7 +1754,12 @@ const AdminPage = () => {
           complexity: "Easy",
           prep_time_min: 30,
           jain_safe: true,
-          notes: ""
+          notes: "",
+          calories: 350,
+          protein: 10,
+          diabetic_score: 3,
+          ingredients: "",
+          steps: ""
         });
         setImageFile(null);
         setImagePreview(null);
@@ -2225,6 +2240,79 @@ const AdminPage = () => {
                 data-testid="admin-jain-safe-checkbox"
               />
               <label htmlFor="jain_safe" className="text-sm font-medium">Jain Safe (No onion/garlic)</label>
+            </div>
+
+            {/* Nutrition Section */}
+            <div className="border-t border-border/40 pt-5 mt-2">
+              <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wide">Nutrition (per serving ~300g)</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Calories (kcal)</label>
+                  <input
+                    type="number"
+                    value={dishForm.calories}
+                    onChange={(e) => setDishForm({...dishForm, calories: parseInt(e.target.value) || 0})}
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                    min="50" max="800"
+                    data-testid="admin-calories-input"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Protein (g)</label>
+                  <input
+                    type="number"
+                    value={dishForm.protein}
+                    onChange={(e) => setDishForm({...dishForm, protein: parseInt(e.target.value) || 0})}
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                    min="0" max="50"
+                    data-testid="admin-protein-input"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Diabetic Score (1-5)</label>
+                  <select
+                    value={dishForm.diabetic_score}
+                    onChange={(e) => setDishForm({...dishForm, diabetic_score: parseInt(e.target.value)})}
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                    data-testid="admin-diabetic-score-select"
+                  >
+                    <option value={1}>1 - Avoid</option>
+                    <option value={2}>2 - Occasional</option>
+                    <option value={3}>3 - Okay</option>
+                    <option value={4}>4 - Good</option>
+                    <option value={5}>5 - Best</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Recipe Section */}
+            <div className="border-t border-border/40 pt-5 mt-2">
+              <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wide">Recipe</h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Ingredients (one per line)</label>
+                  <textarea
+                    value={dishForm.ingredients}
+                    onChange={(e) => setDishForm({...dishForm, ingredients: e.target.value})}
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+                    rows={5}
+                    placeholder={"2 cups rice\n1 onion, chopped\n1 tsp cumin seeds\nSalt to taste"}
+                    data-testid="admin-ingredients-textarea"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Steps (one per line)</label>
+                  <textarea
+                    value={dishForm.steps}
+                    onChange={(e) => setDishForm({...dishForm, steps: e.target.value})}
+                    className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+                    rows={5}
+                    placeholder={"Wash and soak rice for 20 minutes.\nHeat oil, add cumin seeds.\nAdd rice and water, cook until done."}
+                    data-testid="admin-steps-textarea"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Submit Button */}

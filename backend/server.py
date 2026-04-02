@@ -104,6 +104,13 @@ class Meal(BaseModel):
     base: str  # Rice, Roti, Other
     notes: str
     image_url: str
+    # Nutrition (per 300g standard serving)
+    calories: int = 0
+    protein: int = 0
+    diabetic_score: int = 3  # 1-5 scale (1=avoid, 5=best)
+    # Recipe
+    ingredients: list = Field(default_factory=list)
+    steps: list = Field(default_factory=list)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -114,6 +121,10 @@ class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     email: str
     name: str
+    # Profile preferences
+    dietary_type: str = "regular"  # regular, jain, vegan
+    calorie_preference: str = "any"  # low, moderate, any
+    health_conditions: list = Field(default_factory=list)  # ["diabetic"]
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -2421,6 +2432,11 @@ async def admin_create_dish(
     prep_time_min: int = Form(30),
     jain_safe: bool = Form(True),
     notes: str = Form(""),
+    calories: int = Form(350),
+    protein: int = Form(10),
+    diabetic_score: int = Form(3),
+    ingredients: str = Form(""),
+    steps: str = Form(""),
     token: str = Form(...),
     image: UploadFile = File(...)
 ):
@@ -2515,6 +2531,13 @@ async def admin_create_dish(
     # Generate canonical_ingredients from components
     canonical = "|".join([c.strip().lower() for c in components.replace("+", ",").replace("&", ",").split(",") if c.strip()])
     
+    # Parse ingredients and steps from newline-separated strings
+    ingredients_list = [line.strip() for line in ingredients.split("\n") if line.strip()] if ingredients else []
+    steps_list = [line.strip() for line in steps.split("\n") if line.strip()] if steps else []
+    
+    # Validate diabetic_score range
+    diabetic_score = max(1, min(5, diabetic_score))
+    
     # Create the dish document (matching existing schema exactly)
     dish = {
         "id": str(uuid.uuid4()),
@@ -2531,6 +2554,11 @@ async def admin_create_dish(
         "jain_safe": jain_safe,
         "notes": notes.strip(),
         "image_url": image_url,
+        "calories": calories,
+        "protein": protein,
+        "diabetic_score": diabetic_score,
+        "ingredients": ingredients_list,
+        "steps": steps_list,
         "created_at": datetime.now(timezone.utc)
     }
     
