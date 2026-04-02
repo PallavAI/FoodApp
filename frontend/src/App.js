@@ -34,7 +34,8 @@ import {
   Users,
   BarChart3,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Flame
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -340,6 +341,22 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
             <span className="text-sm">{meal.prep_time_min} min</span>
           </div>
         </div>
+        {(meal.calories > 0 || meal.protein > 0) && (
+          <div className="flex items-center gap-3 mb-2 text-xs text-muted-foreground" data-testid="meal-card-nutrition">
+            {meal.calories > 0 && (
+              <span className="flex items-center gap-1">
+                <Flame size={12} className="text-orange-400" />
+                {meal.calories} kcal
+              </span>
+            )}
+            {meal.protein > 0 && (
+              <span className="flex items-center gap-1">
+                <span className="w-3 h-3 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[8px] font-bold">P</span>
+                {meal.protein}g protein
+              </span>
+            )}
+          </div>
+        )}
         <p className="text-body text-sm md:text-base line-clamp-2">{meal.notes}</p>
         {showReason && reason && (
           <p className="mt-4 text-sm text-primary font-medium italic">"{reason}"</p>
@@ -480,7 +497,7 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
         </p>
 
         {/* Category & Cuisine */}
-        <div className="flex justify-center gap-6 text-sm text-muted-foreground mb-10">
+        <div className="flex justify-center gap-6 text-sm text-muted-foreground mb-8">
           <div className="text-center">
             <p className="font-medium text-foreground">{meal.cuisine}</p>
             <p>Cuisine</p>
@@ -496,6 +513,72 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
             <p>Meal</p>
           </div>
         </div>
+
+        {/* Nutrition Info */}
+        {(meal.calories > 0 || meal.protein > 0) && (
+          <div className="bg-muted/30 rounded-2xl p-5 mb-8" data-testid="detail-nutrition">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Nutrition (per serving)</h3>
+            <div className="flex justify-center gap-8">
+              {meal.calories > 0 && (
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <Flame size={16} className="text-orange-500" />
+                    <span className="text-2xl font-bold text-foreground">{meal.calories}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">kcal</p>
+                </div>
+              )}
+              {meal.protein > 0 && (
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">P</span>
+                    <span className="text-2xl font-bold text-foreground">{meal.protein}g</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">protein</p>
+                </div>
+              )}
+              {meal.diabetic_score > 0 && (
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <span className="text-2xl font-bold text-foreground">{meal.diabetic_score}</span>
+                    <span className="text-sm text-muted-foreground">/5</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">diabetic score</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Ingredients */}
+        {meal.ingredients && meal.ingredients.length > 0 && (
+          <div className="mb-8" data-testid="detail-ingredients">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Ingredients</h3>
+            <div className="bg-white rounded-xl border border-border/40 divide-y divide-border/20">
+              {meal.ingredients.map((item, i) => (
+                <div key={i} className="px-4 py-2.5 flex items-start gap-3">
+                  <span className="w-5 h-5 rounded-full bg-accent/10 text-accent flex items-center justify-center text-xs font-medium shrink-0 mt-0.5">{i + 1}</span>
+                  <span className="text-sm text-foreground">{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Steps */}
+        {meal.steps && meal.steps.length > 0 && (
+          <div className="mb-10" data-testid="detail-steps">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">How to Make</h3>
+            <div className="space-y-3">
+              {meal.steps.map((step, i) => (
+                <div key={i} className="flex gap-3">
+                  <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{i + 1}</span>
+                  <p className="text-sm text-foreground leading-relaxed">{step}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -600,6 +683,14 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-muted-foreground">
             <span className="bg-muted px-2 py-0.5 rounded-full">{meal.cuisine}</span>
             <span className="bg-muted px-2 py-0.5 rounded-full">{meal.base}</span>
+            {meal.calories > 0 && (
+              <span className="bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Flame size={10} /> {meal.calories} kcal
+              </span>
+            )}
+            {meal.protein > 0 && (
+              <span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{meal.protein}g protein</span>
+            )}
           </div>
         </div>
       </div>
@@ -718,15 +809,36 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
                     />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm text-foreground truncate">{meal.meal_name}</p>
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <MealIcon size={11} className={iconColor} />
-                        <span className="text-xs text-muted-foreground">{label}</span>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <div className="flex items-center gap-1">
+                          <MealIcon size={11} className={iconColor} />
+                          <span className="text-xs text-muted-foreground">{label}</span>
+                        </div>
+                        {meal.calories > 0 && (
+                          <span className="text-[10px] text-orange-500 flex items-center gap-0.5">
+                            <Flame size={9} /> {meal.calories} kcal
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
+            {/* Daily Total */}
+            {(() => {
+              const totalCal = (todaysMeals.breakfast?.calories || 0) + (todaysMeals.lunch?.calories || 0) + (todaysMeals.dinner?.calories || 0);
+              const totalPro = (todaysMeals.breakfast?.protein || 0) + (todaysMeals.lunch?.protein || 0) + (todaysMeals.dinner?.protein || 0);
+              return totalCal > 0 ? (
+                <div className="px-4 py-2.5 bg-muted/30 flex items-center justify-center gap-4 text-xs" data-testid="plan-complete-totals">
+                  <span className="flex items-center gap-1 text-orange-600 font-medium">
+                    <Flame size={12} /> ~{totalCal} kcal
+                  </span>
+                  <span className="text-border">|</span>
+                  <span className="text-blue-600 font-medium">~{totalPro}g protein</span>
+                </div>
+              ) : null;
+            })()}
           </div>
           <p className="text-center text-xs text-muted-foreground mt-3">Tap any meal below to change it</p>
         </div>
