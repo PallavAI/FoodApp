@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import random
 import hashlib
 import secrets
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -61,6 +62,25 @@ async def get_member_by_user_id(user_id: str) -> Optional[dict]:
     """Fetch the member document linked to a user_id. Returns None if not found."""
     member = await db.members.find_one({"user_id": user_id}, {"_id": 0})
     return member
+
+
+# Helper: Normalize ingredient string
+def normalize_ingredient(raw: str) -> str:
+    """Trim, lowercase, collapse spaces, replace spaces with underscore."""
+    s = raw.strip().lower()
+    s = re.sub(r'\s+', ' ', s)  # collapse multiple spaces
+    s = s.replace(' ', '_')
+    return s
+
+
+# Helper: Get the full ingredient universe from meals
+async def get_ingredient_universe() -> set:
+    """Return set of all valid ingredients across all meals."""
+    ingredients = set()
+    async for meal in db.meals.find({"canonical_ingredients_array": {"$exists": True}}, {"_id": 0, "canonical_ingredients_array": 1}):
+        for ing in meal.get("canonical_ingredients_array", []):
+            ingredients.add(ing)
+    return ingredients
 
 
 
@@ -162,6 +182,16 @@ class Member(BaseModel):
     preferences_completed: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# MemberDislike Model — ingredient dislike constraint for a member
+class MemberDislike(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    member_id: str  # Reference to members.id
+    ingredient: str  # Normalized ingredient name
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Meal History Model
@@ -2800,8 +2830,125 @@ async def admin_analytics(token: str):
     }
 
 
+# =====================
+# MEMBER DISLIKES APIs
+# =====================
+
+MAX_DISLIKES_PER_MEMBER = 5
+
+
+@api_router.post("/member/{member_id}/dislikes")
+async def add_member_dislike(member_id: str, request: Request):
+    """Add an ingredient dislike for a member."""
+    body = await request.json()
+    raw_ingredient = body.get("ingredient", "")
+    
+    if not raw_ingredient or not raw_ingredient.strip():
+        return {"success": False, "error": "MISSING_INGREDIENT", "message": "Ingredient is required"}
+    
+    # Verify member exists
+    member = await db.members.find_one({"id": member_id}, {"_id": 0, "id": 1})
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    # Normalize
+    ingredient = normalize_ingredient(raw_ingredient)
+    
+    # Validate against ingredient universe
+    universe = await get_ingredient_universe()
+    if ingredient not in universe:
+        return {
+            "success": False,
+            "error": "INVALID_INGREDIENT",
+            "message": f"'{ingredient}' is not a recognized ingredient",
+            "valid_ingredients": sorted(universe)
+        }
+    
+    # Check duplicate (before max count — duplicate is more specific)
+    existing = await db.member_dislikes.find_one({"member_id": member_id, "ingredient": ingredient})
+    if existing:
+        return {
+            "success": False,
+            "error": "DUPLICATE_DISLIKE",
+            "message": f"'{ingredient}' is already disliked"
+        }
+    
+    # Check max dislikes
+    current_count = await db.member_dislikes.count_documents({"member_id": member_id})
+    if current_count >= MAX_DISLIKES_PER_MEMBER:
+        return {
+            "success": False,
+            "error": "MAX_DISLIKES_EXCEEDED",
+            "message": f"Maximum {MAX_DISLIKES_PER_MEMBER} dislikes allowed per member"
+        }
+    
+    # Insert
+    dislike = {
+        "id": str(uuid.uuid4()),
+        "member_id": member_id,
+        "ingredient": ingredient,
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.member_dislikes.insert_one(dislike)
+    del dislike["_id"]
+    
+    return {"success": True, "data": {
+        "id": dislike["id"],
+        "member_id": dislike["member_id"],
+        "ingredient": dislike["ingredient"],
+        "created_at": str(dislike["created_at"])
+    }}
+
+
+@api_router.delete("/member/{member_id}/dislikes/{ingredient}")
+async def remove_member_dislike(member_id: str, ingredient: str):
+    """Remove an ingredient dislike for a member."""
+    # Verify member exists
+    member = await db.members.find_one({"id": member_id}, {"_id": 0, "id": 1})
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    normalized = normalize_ingredient(ingredient)
+    
+    result = await db.member_dislikes.delete_one({"member_id": member_id, "ingredient": normalized})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail=f"Dislike '{normalized}' not found for this member")
+    
+    return {"success": True, "message": f"Removed dislike for '{normalized}'"}
+
+
+@api_router.get("/member/{member_id}/dislikes")
+async def get_member_dislikes(member_id: str):
+    """Get all ingredient dislikes for a member."""
+    # Verify member exists
+    member = await db.members.find_one({"id": member_id}, {"_id": 0, "id": 1})
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    dislikes = await db.member_dislikes.find(
+        {"member_id": member_id}, {"_id": 0}
+    ).sort("created_at", 1).to_list(MAX_DISLIKES_PER_MEMBER)
+    
+    return {
+        "success": True,
+        "member_id": member_id,
+        "count": len(dislikes),
+        "max_allowed": MAX_DISLIKES_PER_MEMBER,
+        "dislikes": [{"id": d["id"], "ingredient": d["ingredient"], "created_at": str(d["created_at"])} for d in dislikes]
+    }
+
+
 # Include the router in the main app
 app.include_router(api_router)
+
+# Ensure indexes on startup
+@app.on_event("startup")
+async def ensure_indexes():
+    await db.member_dislikes.create_index("member_id")
+    await db.member_dislikes.create_index(
+        [("member_id", 1), ("ingredient", 1)],
+        unique=True
+    )
 
 app.add_middleware(
     CORSMiddleware,
