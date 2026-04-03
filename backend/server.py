@@ -55,6 +55,15 @@ async def serve_image(image_name: str):
     raise HTTPException(status_code=404, detail="Image not found")
 
 
+
+# Helper: Get member by user_id
+async def get_member_by_user_id(user_id: str) -> Optional[dict]:
+    """Fetch the member document linked to a user_id. Returns None if not found."""
+    member = await db.members.find_one({"user_id": user_id}, {"_id": 0})
+    return member
+
+
+
 # Helper function to prioritize local images over external URLs
 def get_local_image_url(meal_id: str) -> Optional[str]:
     """
@@ -138,6 +147,19 @@ class UserResponse(BaseModel):
     email: str
     name: str
     is_new: bool = False
+
+
+# Member Model — represents a person whose food preferences drive recommendations
+class Member(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str  # Reference to users.id
+    name: str
+    age_group: str = "ADULT"  # CHILD, ADULT, SENIOR
+    dietary_type: str = "VEGETARIAN"  # VEGETARIAN, EGGETARIAN, NON_VEG
+    health_tags: list = Field(default_factory=list)  # ["diabetic", "low_sugar", ...]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Meal History Model
