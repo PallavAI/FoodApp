@@ -158,8 +158,10 @@ class Member(BaseModel):
     name: str
     age_group: str = "ADULT"  # CHILD, ADULT, SENIOR
     dietary_type: str = "VEGETARIAN"  # VEGETARIAN, EGGETARIAN, NON_VEG
-    health_tags: list = Field(default_factory=list)  # ["diabetic", "low_sugar", ...]
+    health_tags: list = Field(default_factory=list)  # ["diabetic", "high_protein", ...]
+    preferences_completed: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Meal History Model
