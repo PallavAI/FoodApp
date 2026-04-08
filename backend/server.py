@@ -180,6 +180,8 @@ class Member(BaseModel):
     dietary_type: str = "VEGETARIAN"  # VEGETARIAN, EGGETARIAN, NON_VEG
     health_tags: list = Field(default_factory=list)  # ["diabetic", "high_protein", ...]
     preferences_completed: bool = False
+    food_relationship: str = ""  # keeping_it_light, balanced, watching_sugar, food_is_joy
+    preferred_cuisines: list = Field(default_factory=list)  # ["north_indian", "south_indian", ...]
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -891,10 +893,19 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     is_returning_user = False
     recent_meals = {}  # meal_id -> days_ago
     user_seen_meals = {}  # meal_id -> last_seen_days_ago
+    member_profile = None  # Profile preferences (food_relationship, preferred_cuisines)
     
     if user_email:
         user_prefs = await get_user_preferences(user_email)
         is_returning_user = user_prefs.total_actions >= MIN_INTERACTIONS_FOR_PERSONALIZATION
+        
+        # Fetch member profile for preference boost
+        user_doc = await db.users.find_one({"email": user_email.lower()}, {"_id": 0, "id": 1})
+        if user_doc:
+            member_profile = await db.members.find_one(
+                {"user_id": user_doc["id"], "preferences_completed": True},
+                {"_id": 0, "food_relationship": 1, "preferred_cuisines": 1, "dietary_type": 1}
+            )
         
         # Get meals user has seen before (with timing)
         seen_records = await db.user_seen_meals.find(
@@ -1013,6 +1024,24 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         # Generate reason
         reason = get_recommendation_reason_v2(meal, not is_returning_user, day_hint, behavior_info)
         
+        # ============================================
+        # PROFILE PREFERENCE BOOST (Gentle nudge, +1/+2)
+        # ============================================
+        if member_profile:
+            # Food relationship boost
+            fr = member_profile.get("food_relationship", "")
+            if fr == "keeping_it_light" and meal.get("calories", 0) > 0 and meal.get("calories", 999) <= 320:
+                total_score += 1  # Gentle boost for lighter meals
+            elif fr == "watching_sugar" and meal.get("diabetic_score", 3) >= 4:
+                total_score += 2  # Slightly stronger for health-conscious
+            elif fr == "food_is_joy" and meal.get("complexity", "") == "Medium":
+                total_score += 1  # Richer dishes tend to be medium complexity
+            
+            # Preferred cuisines boost
+            pref_cuisines = member_profile.get("preferred_cuisines", [])
+            if pref_cuisines and cuisine.lower().replace(" ", "_") in pref_cuisines:
+                total_score += 1
+
         # Handle datetime
         if isinstance(meal.get('created_at'), str):
             meal['created_at'] = datetime.fromisoformat(meal['created_at'])
@@ -2828,6 +2857,58 @@ async def admin_analytics(token: str):
         },
         "users": user_analytics
     }
+
+
+# =====================
+# MEMBER PROFILE APIs
+# =====================
+
+@api_router.get("/member/by-email/{email}")
+async def get_member_by_email(email: str):
+    """Get member data by user email."""
+    user = await db.users.find_one({"email": email.lower()}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    member = await db.members.find_one({"user_id": user["id"]}, {"_id": 0})
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    member["created_at"] = str(member.get("created_at", ""))
+    member["updated_at"] = str(member.get("updated_at", ""))
+    return {"success": True, "member": member}
+
+
+@api_router.post("/member/{member_id}/profile")
+async def save_member_profile(member_id: str, request: Request):
+    """Save onboarding profile preferences for a member."""
+    body = await request.json()
+    
+    member = await db.members.find_one({"id": member_id}, {"_id": 0})
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    update = {"updated_at": datetime.now(timezone.utc)}
+    
+    if "dietary_type" in body:
+        valid = {"VEGETARIAN", "EGGETARIAN", "NON_VEG"}
+        if body["dietary_type"] in valid:
+            update["dietary_type"] = body["dietary_type"]
+    
+    if "food_relationship" in body:
+        valid = {"keeping_it_light", "balanced", "watching_sugar", "food_is_joy"}
+        if body["food_relationship"] in valid:
+            update["food_relationship"] = body["food_relationship"]
+    
+    if "preferred_cuisines" in body:
+        if isinstance(body["preferred_cuisines"], list):
+            update["preferred_cuisines"] = body["preferred_cuisines"][:10]
+    
+    update["preferences_completed"] = True
+    
+    await db.members.update_one({"id": member_id}, {"$set": update})
+    
+    return {"success": True, "message": "Profile saved"}
 
 
 # =====================
