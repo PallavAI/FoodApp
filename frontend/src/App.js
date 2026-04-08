@@ -285,8 +285,10 @@ const ProfileSetup = ({ memberId, onComplete }) => {
     { value: "south_indian", label: "South Indian" },
     { value: "continental", label: "Continental" },
     { value: "chinese_indo", label: "Indo-Chinese" },
-    { value: "street_food", label: "Street Food" },
+    { value: "chaat", label: "Chaat" },
     { value: "gujarati", label: "Gujarati" },
+    { value: "italian", label: "Italian" },
+    { value: "mexican", label: "Mexican" },
   ];
 
   const toggleCuisine = (val) => {
