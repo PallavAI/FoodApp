@@ -86,3 +86,7 @@ android-sdk/ -e
 *.env
 *.env.*
 mealwise-mvp.zip
+-e 
+# Environment files
+*.env
+*.env.*
