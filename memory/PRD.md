@@ -84,6 +84,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] Profile data feeds into V2 recommendation engine (soft nudge scoring)
 - [x] Login auto-creates member records, returns `member_id` + `preferences_completed`
 - [x] Returning users with completed profile skip profile setup correctly
+- [x] **Profile Page** at `/profile`: Displays saved answers, edit triggers same 3-step wizard (pre-filled), personalizing transition after save
 
 ### UI/UX
 - [x] Welcome/onboarding screen for new users
