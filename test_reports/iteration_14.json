@@ -1,0 +1,133 @@
+{
+  "summary": "Profile Setup Feature Testing Complete - Backend 100% pass (14/14), Frontend 95% pass (26/27 tests). One issue found: returning user with completed profile still sees profile setup when localStorage is cleared.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Returning user with completed profile",
+        "issue": "When localStorage is cleared (simulating new device/browser), returning user who already completed profile still sees profile setup instead of skipping to Home. The handleWelcomeComplete() function always shows profile setup without checking preferences_completed.",
+        "affected_selectors": ["[data-testid='profile-setup']"],
+        "priority": "MEDIUM",
+        "root_cause": "In App.js handleWelcomeComplete() (line 1550-1555), after welcome onboarding, it always sets showProfileSetup=true without checking userData.preferences_completed. The check only happens in handleEnter() when hasSeenWelcome exists in localStorage.",
+        "suggested_fix": "Store preferences_completed in state during handleEnter, then check it in handleWelcomeComplete before showing profile setup"
+      }
+    ],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "Backend 1: POST /api/auth/login returns member_id field",
+    "Backend 2: POST /api/auth/login returns preferences_completed field",
+    "Backend 3: New user has preferences_completed=false",
+    "Backend 4: Login auto-creates member record for new users",
+    "Backend 5: POST /api/member/{member_id}/profile saves dietary_type=VEGETARIAN",
+    "Backend 6: POST /api/member/{member_id}/profile saves dietary_type=EGGETARIAN",
+    "Backend 7: POST /api/member/{member_id}/profile saves dietary_type=NON_VEG",
+    "Backend 8: All 4 food_relationship options save correctly",
+    "Backend 9: preferred_cuisines array saves correctly",
+    "Backend 10: Profile save sets preferences_completed=true",
+    "Backend 11: Returning user with completed profile gets preferences_completed=true on login",
+    "Backend 12: Invalid member_id returns 404",
+    "Backend 13: Empty cuisines array is allowed (Step 3 skip)",
+    "Backend 14: Login response has all required fields with correct types",
+    "Frontend 1: Welcome page loads correctly",
+    "Frontend 2: Name and email inputs work",
+    "Frontend 3: Get Started button triggers login",
+    "Frontend 4: Welcome Onboarding screen appears for new users",
+    "Frontend 5: Let's Start button works",
+    "Frontend 6: Profile Setup Step 1 appears with 3 diet options",
+    "Frontend 7: Progress bar shows 1/3 on Step 1",
+    "Frontend 8: Step 1 validation - cannot proceed without selection",
+    "Frontend 9: Diet option selection works",
+    "Frontend 10: Step 2 appears with 4 food relationship options in 2x2 grid",
+    "Frontend 11: Progress bar shows 2/3 on Step 2",
+    "Frontend 12: Back button present and works on Step 2",
+    "Frontend 13: Step 2 validation - cannot proceed without selection",
+    "Frontend 14: Food relationship selection works",
+    "Frontend 15: Step 3 appears with 6 cuisine chips",
+    "Frontend 16: Progress bar shows 3/3 on Step 3",
+    "Frontend 17: Step 3 allows skipping (no selection required)",
+    "Frontend 18: Cuisine multi-select works (chips highlight when selected)",
+    "Frontend 19: Personalizing screen appears after profile save",
+    "Frontend 20: Personalizing screen shows for ~2.5 seconds (measured 2.87s)",
+    "Frontend 21: Home page appears after personalizing transition",
+    "Frontend 22: Welcome page is mobile responsive",
+    "Frontend 23: Profile Step 1 is mobile responsive",
+    "Frontend 24: Profile Step 2 (2x2 grid) is mobile responsive",
+    "Frontend 25: Profile Step 3 (cuisine chips) is mobile responsive"
+  ],
+
+  "failed_tests": [
+    "Frontend 26: Returning user with completed profile should skip profile setup - FAILED (still shows profile setup when localStorage cleared)"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_profile_setup.py",
+    "/app/test_reports/pytest/profile_setup_results.xml"
+  ],
+
+  "action_items": [
+    "FIX: In App.js, modify handleWelcomeComplete() to check preferences_completed before showing profile setup. Store userData.preferences_completed in state during handleEnter(), then use it in handleWelcomeComplete() to skip profile setup if already completed."
+  ],
+
+  "critical_code_review_comments": [
+    "App.js line 1550-1555: handleWelcomeComplete() always shows profile setup without checking if user already completed preferences. This causes returning users on new devices to repeat the profile setup flow."
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_profile_setup.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (14/14 tests passed)",
+    "frontend": "96% (26/27 tests passed)"
+  },
+
+  "test_credentials": {
+    "app_url": "https://content-kitchen-1.preview.emergentagent.com",
+    "test_users_created": "Multiple test users with unique emails (test_*@example.com)",
+    "admin_credentials": "pallav.modi@gmail.com / Khuma83@"
+  },
+
+  "seed_data_creation": "No seed data created - used dynamically generated test users",
+
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+
+  "context_for_next_testing_agent": "Profile Setup feature is mostly working. Backend APIs (login with member_id/preferences_completed, profile save) all pass. Frontend 3-step wizard works correctly with validation, back button, progress bar, and personalizing transition. One bug: returning user with completed profile still sees profile setup when localStorage is cleared (new device scenario). The fix is in App.js handleWelcomeComplete() - need to check preferences_completed before showing profile setup. Key data-testid values: welcome-page, welcome-onboarding, lets-start-btn, profile-setup, profile-step-1/2/3, diet-option-VEGETARIAN/EGGETARIAN/NON_VEG, food-rel-option-keeping_it_light/balanced/watching_sugar/food_is_joy, cuisine-option-north_indian/south_indian/continental/chinese_indo/street_food/gujarati, profile-next-btn, profile-back-btn, profile-progress-bar, personalizing-screen, meal-type-selector.",
+
+  "verified_features": {
+    "backend_login_endpoint": {
+      "returns_member_id": true,
+      "returns_preferences_completed": true,
+      "auto_creates_member": true
+    },
+    "backend_profile_save_endpoint": {
+      "saves_dietary_type": true,
+      "saves_food_relationship": true,
+      "saves_preferred_cuisines": true,
+      "sets_preferences_completed": true
+    },
+    "frontend_profile_setup": {
+      "step1_diet_options": ["Vegetarian", "Egg lover", "Non-Veg"],
+      "step2_food_relationship": ["Keeping it light", "Balanced", "Watching sugar", "Food makes me happy"],
+      "step3_cuisines": ["North Indian", "South Indian", "Continental", "Indo-Chinese", "Street Food", "Gujarati"],
+      "progress_bar": "Updates correctly (1/3, 2/3, 3/3)",
+      "back_button": "Works on steps 2 and 3",
+      "validation": "Step 1 and 2 require selection, Step 3 allows skip",
+      "personalizing_screen": "Shows for ~2.5 seconds"
+    },
+    "mobile_responsiveness": "All screens responsive at 390x844 viewport"
+  },
+
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  }
+}

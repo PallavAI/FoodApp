@@ -98,7 +98,7 @@ const WelcomePage = ({ onEnter }) => {
 
       setIsAnimating(true);
       setTimeout(() => {
-        onEnter(userData.name, userData.email);
+        onEnter(userData.name, userData.email, userData);
         if (userData.is_new) {
           toast.success(`Welcome, ${userData.name}!`);
         } else {
@@ -259,6 +259,221 @@ const WelcomeOnboarding = ({ onStart }) => {
   );
 };
 
+// Profile Setup Screen - Friendly 3-question onboarding
+const ProfileSetup = ({ memberId, onComplete }) => {
+  const [step, setStep] = useState(1);
+  const [dietary, setDietary] = useState(null);
+  const [foodRelationship, setFoodRelationship] = useState(null);
+  const [cuisines, setCuisines] = useState([]);
+  const [saving, setSaving] = useState(false);
+
+  const dietOptions = [
+    { value: "VEGETARIAN", label: "Vegetarian", desc: "Pure veg, the way I like it" },
+    { value: "EGGETARIAN", label: "Egg lover", desc: "Veg + eggs work for me" },
+    { value: "NON_VEG", label: "Non-Veg", desc: "I enjoy everything" },
+  ];
+
+  const foodRelOptions = [
+    { value: "keeping_it_light", label: "Keeping it light", icon: Leaf },
+    { value: "balanced", label: "Balanced", icon: HeartHandshake },
+    { value: "watching_sugar", label: "Watching sugar", icon: Shield },
+    { value: "food_is_joy", label: "Food makes me happy", icon: Smile },
+  ];
+
+  const cuisineOptions = [
+    { value: "north_indian", label: "North Indian" },
+    { value: "south_indian", label: "South Indian" },
+    { value: "continental", label: "Continental" },
+    { value: "chinese_indo", label: "Indo-Chinese" },
+    { value: "street_food", label: "Street Food" },
+    { value: "gujarati", label: "Gujarati" },
+  ];
+
+  const toggleCuisine = (val) => {
+    setCuisines((prev) =>
+      prev.includes(val) ? prev.filter((c) => c !== val) : [...prev, val]
+    );
+  };
+
+  const handleNext = () => {
+    if (step === 1 && !dietary) { toast.error("Pick one to continue"); return; }
+    if (step === 2 && !foodRelationship) { toast.error("Pick one to continue"); return; }
+    if (step < 3) { setStep(step + 1); return; }
+    handleSave();
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await axios.post(`${API}/member/${memberId}/profile`, {
+        dietary_type: dietary,
+        food_relationship: foodRelationship,
+        preferred_cuisines: cuisines,
+      });
+      onComplete();
+    } catch (err) {
+      console.error("Profile save error:", err);
+      toast.error("Could not save. Please try again.");
+      setSaving(false);
+    }
+  };
+
+  const progressWidth = `${(step / 3) * 100}%`;
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6" data-testid="profile-setup">
+      {/* Progress bar */}
+      <div className="w-full max-w-md mb-10">
+        <div className="h-1 bg-border/40 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+            style={{ width: progressWidth }}
+            data-testid="profile-progress-bar"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground mt-2 text-right">{step} of 3</p>
+      </div>
+
+      {/* Step 1: Dietary */}
+      {step === 1 && (
+        <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-1">
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
+            I prefer...
+          </h2>
+          <p className="text-muted-foreground text-center mb-8 text-sm">Pick what describes you best</p>
+          <div className="space-y-3">
+            {dietOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setDietary(opt.value)}
+                className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-200 ${
+                  dietary === opt.value
+                    ? "border-primary bg-primary/5 shadow-sm"
+                    : "border-border/60 bg-white hover:border-primary/30"
+                }`}
+                data-testid={`diet-option-${opt.value}`}
+              >
+                <span className="font-semibold text-foreground">{opt.label}</span>
+                <span className="block text-xs text-muted-foreground mt-0.5">{opt.desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Food relationship */}
+      {step === 2 && (
+        <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-2">
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
+            My relationship with food
+          </h2>
+          <p className="text-muted-foreground text-center mb-8 text-sm">This helps us tune your suggestions</p>
+          <div className="grid grid-cols-2 gap-3">
+            {foodRelOptions.map((opt) => {
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.value}
+                  onClick={() => setFoodRelationship(opt.value)}
+                  className={`flex flex-col items-center gap-2 px-4 py-5 rounded-2xl border-2 transition-all duration-200 ${
+                    foodRelationship === opt.value
+                      ? "border-primary bg-primary/5 shadow-sm"
+                      : "border-border/60 bg-white hover:border-primary/30"
+                  }`}
+                  data-testid={`food-rel-option-${opt.value}`}
+                >
+                  <Icon size={24} className="text-primary/70" strokeWidth={1.5} />
+                  <span className="font-medium text-sm text-center text-foreground">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Step 3: Cuisines */}
+      {step === 3 && (
+        <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-3">
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
+            Cuisines I love
+          </h2>
+          <p className="text-muted-foreground text-center mb-8 text-sm">Pick as many as you like (or skip)</p>
+          <div className="flex flex-wrap gap-3 justify-center">
+            {cuisineOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => toggleCuisine(opt.value)}
+                className={`px-5 py-2.5 rounded-full border-2 text-sm font-medium transition-all duration-200 ${
+                  cuisines.includes(opt.value)
+                    ? "border-primary bg-primary text-white shadow-sm"
+                    : "border-border/60 bg-white text-foreground hover:border-primary/30"
+                }`}
+                data-testid={`cuisine-option-${opt.value}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Navigation buttons */}
+      <div className="w-full max-w-md mt-10 flex gap-3">
+        {step > 1 && (
+          <Button
+            variant="outline"
+            onClick={() => setStep(step - 1)}
+            className="rounded-full px-6 py-5"
+            data-testid="profile-back-btn"
+          >
+            <ArrowLeft size={18} />
+          </Button>
+        )}
+        <Button
+          onClick={handleNext}
+          disabled={saving}
+          className="flex-1 rounded-full py-5 text-base bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
+          data-testid="profile-next-btn"
+        >
+          {saving ? (
+            <RefreshCw size={18} className="animate-spin" />
+          ) : step < 3 ? (
+            <>
+              Next
+              <ArrowRight size={18} className="ml-2" />
+            </>
+          ) : (
+            <>
+              <Sparkles size={18} className="mr-2" />
+              Done
+            </>
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Personalizing transition screen
+const PersonalizingScreen = ({ onDone }) => {
+  useEffect(() => {
+    const timer = setTimeout(onDone, 2500);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 animate-fade-in" data-testid="personalizing-screen">
+      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 animate-pulse">
+        <Sparkles size={28} className="text-primary" />
+      </div>
+      <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
+        Personalizing KhanaFix for you...
+      </h2>
+      <p className="text-sm text-muted-foreground text-center">Hang tight, this takes just a moment</p>
+    </div>
+  );
+};
+
 // Helper to get time-based greeting
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -375,6 +590,7 @@ const Navigation = () => {
     localStorage.removeItem("userName");
     localStorage.removeItem("userEmail");
     localStorage.removeItem("userId");
+    localStorage.removeItem("memberId");
     localStorage.removeItem("todaysMeals");
     localStorage.removeItem("todaysMealsDate");
     window.location.href = "/";
@@ -1284,7 +1500,10 @@ const HomePage = () => {
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem("userEmail") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName") && !!localStorage.getItem("userEmail"));
-  const [showWelcomeOnboarding, setShowWelcomeOnboarding] = useState(false); // For first-time users
+  const [showWelcomeOnboarding, setShowWelcomeOnboarding] = useState(false);
+  const [showProfileSetup, setShowProfileSetup] = useState(false);
+  const [showPersonalizing, setShowPersonalizing] = useState(false);
+  const [memberId, setMemberId] = useState(() => localStorage.getItem("memberId") || "");
   const [todaysMeals, setTodaysMeals] = useState(() => {
     const saved = localStorage.getItem("todaysMeals");
     const savedDate = localStorage.getItem("todaysMealsDate");
@@ -1307,36 +1526,58 @@ const HomePage = () => {
     }
   }, [location]);
 
-  const handleEnter = (name, email) => {
+  const handleEnter = (name, email, userData) => {
     setUserName(name);
     setUserEmail(email);
     setIsLoggedIn(true);
-    
-    // Check if this is a first-time user (hasn't seen welcome screen before)
+
+    // Store member_id from login response
+    if (userData?.member_id) {
+      setMemberId(userData.member_id);
+      localStorage.setItem("memberId", userData.member_id);
+    }
+
     const hasSeenWelcome = localStorage.getItem("hasSeenWelcome");
     if (!hasSeenWelcome) {
+      // New user: show welcome first, then profile setup
       setShowWelcomeOnboarding(true);
+    } else if (!userData?.preferences_completed) {
+      // Returning user who hasn't completed profile
+      setShowProfileSetup(true);
     }
   };
 
   const handleWelcomeComplete = () => {
-    // Mark that user has seen the welcome screen
     localStorage.setItem("hasSeenWelcome", "true");
     setShowWelcomeOnboarding(false);
+    // After welcome, show profile setup
+    setShowProfileSetup(true);
   };
+
+  const handleProfileComplete = () => {
+    setShowProfileSetup(false);
+    setShowPersonalizing(true);
+  };
+
+  const handlePersonalizingDone = useCallback(() => {
+    setShowPersonalizing(false);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("userName");
     localStorage.removeItem("userEmail");
     localStorage.removeItem("userId");
+    localStorage.removeItem("memberId");
     localStorage.removeItem("todaysMeals");
     localStorage.removeItem("todaysMealsDate");
-    // Note: We don't remove "hasSeenWelcome" - they've already seen it
     setUserName("");
     setUserEmail("");
     setIsLoggedIn(false);
+    setMemberId("");
     setSelectedMealType(null);
     setShowWelcomeOnboarding(false);
+    setShowProfileSetup(false);
+    setShowPersonalizing(false);
     setTodaysMeals({ breakfast: null, lunch: null, dinner: null });
   };
 
@@ -1378,6 +1619,16 @@ const HomePage = () => {
   // Show welcome onboarding for first-time users
   if (showWelcomeOnboarding) {
     return <WelcomeOnboarding onStart={handleWelcomeComplete} />;
+  }
+
+  // Show profile setup
+  if (showProfileSetup) {
+    return <ProfileSetup memberId={memberId} onComplete={handleProfileComplete} />;
+  }
+
+  // Show personalizing transition
+  if (showPersonalizing) {
+    return <PersonalizingScreen onDone={handlePersonalizingDone} />;
   }
 
   if (selectedMealType) {
