@@ -35,7 +35,9 @@ import {
   BarChart3,
   ChevronDown,
   ChevronUp,
-  Flame
+  Flame,
+  UserCircle,
+  Pencil
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -260,11 +262,11 @@ const WelcomeOnboarding = ({ onStart }) => {
 };
 
 // Profile Setup Screen - Friendly 3-question onboarding
-const ProfileSetup = ({ memberId, onComplete }) => {
+const ProfileSetup = ({ memberId, onComplete, initialData }) => {
   const [step, setStep] = useState(1);
-  const [dietary, setDietary] = useState(null);
-  const [foodRelationship, setFoodRelationship] = useState(null);
-  const [cuisines, setCuisines] = useState([]);
+  const [dietary, setDietary] = useState(initialData?.dietary_type || null);
+  const [foodRelationship, setFoodRelationship] = useState(initialData?.food_relationship || null);
+  const [cuisines, setCuisines] = useState(initialData?.preferred_cuisines || []);
   const [saving, setSaving] = useState(false);
 
   const dietOptions = [
@@ -642,6 +644,16 @@ const Navigation = () => {
             >
               <BookOpen size={18} strokeWidth={1.5} />
               <span className="ml-2 hidden sm:inline">All Meals</span>
+            </Button>
+          </Link>
+          <Link to="/profile" data-testid="nav-profile">
+            <Button 
+              variant={location.pathname === "/profile" ? "secondary" : "ghost"}
+              className="rounded-full px-3 sm:px-4"
+              size="sm"
+            >
+              <UserCircle size={18} strokeWidth={1.5} />
+              <span className="ml-2 hidden sm:inline">Profile</span>
             </Button>
           </Link>
           {userName && (
@@ -1936,6 +1948,147 @@ const LibraryPage = () => {
   );
 };
 
+// Profile Page - View and edit preferences
+const ProfilePage = () => {
+  const [member, setMember] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [showPersonalizing, setShowPersonalizing] = useState(false);
+  const userEmail = localStorage.getItem("userEmail");
+  const userName = localStorage.getItem("userName");
+  const memberId = localStorage.getItem("memberId");
+
+  const dietLabels = { VEGETARIAN: "Vegetarian", EGGETARIAN: "Egg lover", NON_VEG: "Non-Veg" };
+  const foodRelLabels = { keeping_it_light: "Keeping it light", balanced: "Balanced", watching_sugar: "Watching sugar", food_is_joy: "Food makes me happy" };
+  const cuisineLabels = { north_indian: "North Indian", south_indian: "South Indian", continental: "Continental", chinese_indo: "Indo-Chinese", chaat: "Chaat", gujarati: "Gujarati", italian: "Italian", mexican: "Mexican" };
+
+  const fetchMember = useCallback(async () => {
+    if (!userEmail) { setLoading(false); return; }
+    try {
+      const res = await axios.get(`${API}/member/by-email/${encodeURIComponent(userEmail)}`);
+      setMember(res.data.member);
+    } catch (err) {
+      console.error("Error fetching member:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [userEmail]);
+
+  useEffect(() => { fetchMember(); }, [fetchMember]);
+
+  const handleEditComplete = () => {
+    setEditing(false);
+    setShowPersonalizing(true);
+  };
+
+  const handlePersonalizingDone = useCallback(() => {
+    setShowPersonalizing(false);
+    setLoading(true);
+    fetchMember();
+  }, [fetchMember]);
+
+  if (!userEmail) {
+    return (
+      <div className="app-container py-16 text-center">
+        <p className="text-muted-foreground">Please log in to view your profile.</p>
+      </div>
+    );
+  }
+
+  if (editing) {
+    return (
+      <ProfileSetup
+        memberId={memberId}
+        onComplete={handleEditComplete}
+        initialData={member ? { dietary_type: member.dietary_type, food_relationship: member.food_relationship, preferred_cuisines: member.preferred_cuisines } : null}
+      />
+    );
+  }
+
+  if (showPersonalizing) {
+    return <PersonalizingScreen onDone={handlePersonalizingDone} />;
+  }
+
+  if (loading) {
+    return (
+      <div className="app-container py-16 flex justify-center">
+        <RefreshCw size={24} className="animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-container py-8 sm:py-12 max-w-lg mx-auto px-6" data-testid="profile-page">
+      {/* Header */}
+      <div className="text-center mb-10">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+          <UserCircle size={32} className="text-primary" strokeWidth={1.5} />
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground" style={{ fontFamily: 'serif' }}>
+          {userName || "Your Profile"}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">{userEmail}</p>
+      </div>
+
+      {/* Preferences Card */}
+      {member?.preferences_completed ? (
+        <div className="space-y-4">
+          {/* Diet */}
+          <div className="bg-white rounded-2xl border border-border/40 p-5" data-testid="profile-diet-card">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">I prefer</p>
+            <p className="text-lg font-semibold text-foreground">{dietLabels[member.dietary_type] || member.dietary_type}</p>
+          </div>
+
+          {/* Food Relationship */}
+          <div className="bg-white rounded-2xl border border-border/40 p-5" data-testid="profile-food-rel-card">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">My relationship with food</p>
+            <p className="text-lg font-semibold text-foreground">{foodRelLabels[member.food_relationship] || member.food_relationship}</p>
+          </div>
+
+          {/* Cuisines */}
+          <div className="bg-white rounded-2xl border border-border/40 p-5" data-testid="profile-cuisines-card">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Cuisines I love</p>
+            {member.preferred_cuisines?.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {member.preferred_cuisines.map((c) => (
+                  <span key={c} className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
+                    {cuisineLabels[c] || c}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">No cuisines selected</p>
+            )}
+          </div>
+
+          {/* Edit Button */}
+          <Button
+            onClick={() => setEditing(true)}
+            className="w-full rounded-2xl py-5 text-base gap-2 mt-6"
+            variant="outline"
+            data-testid="profile-edit-btn"
+          >
+            <Pencil size={16} />
+            Edit Preferences
+          </Button>
+        </div>
+      ) : (
+        <div className="text-center py-8">
+          <p className="text-muted-foreground mb-4">You haven't set up your preferences yet.</p>
+          <Button
+            onClick={() => setEditing(true)}
+            className="rounded-2xl px-8 py-5 text-base gap-2"
+            data-testid="profile-setup-btn"
+          >
+            <Sparkles size={16} />
+            Set Up Preferences
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Footer
 const Footer = () => (
   <footer className="border-t border-border/40 mt-16">
@@ -2748,6 +2901,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Routes>
         </main>
