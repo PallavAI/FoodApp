@@ -1,0 +1,110 @@
+{
+  "summary": "Admin Analytics Dashboard feature testing complete - 100% pass rate. Backend API (11/11 tests) and Frontend UI (17/17 tests) all passed. The analytics endpoint correctly returns user summary data (total users, active/dormant/inactive counts, avg meals per user, most popular meal) and per-user analytics including activity stats.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "Backend: GET /api/admin/analytics without token returns 422 (validation error)",
+    "Backend: GET /api/admin/analytics with invalid token returns 401",
+    "Backend: GET /api/admin/analytics with valid token returns 200",
+    "Backend: Response contains success=true",
+    "Backend: Response contains summary with all fields (total_users, active, dormant, inactive, avg_meals_per_user, most_popular_meal)",
+    "Backend: Response contains users array with required fields",
+    "Backend: User objects have detail fields (created_at, likes, skips)",
+    "Backend: Users are sorted by status (active first, dormant, inactive)",
+    "Backend: Specific user pallav.modi@gmail.com exists with expected data",
+    "Backend: Total users count is positive (57 users)",
+    "Backend: Most popular meal is 'Poha'",
+    "Frontend: After admin login, Analytics tab is selected by default",
+    "Frontend: Analytics section is visible with summary cards",
+    "Frontend: All 6 summary cards present (Total Users: 57, Active: 30, Dormant: 27, Inactive: 0, Avg: 0.5, Top: Poha)",
+    "Frontend: User table shows 57 rows with Name, Email, Meals, Actions, Last Active, Status columns",
+    "Frontend: Clicking user row expands to show details (Joined, Likes, Skips, Selected)",
+    "Frontend: Clicking 'Add Dish' tab switches to add dish form",
+    "Frontend: Clicking 'Analytics' tab switches back to analytics view",
+    "Frontend: Refresh button reloads analytics data"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_analytics.py",
+    "/app/test_reports/pytest/analytics_results.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [],
+
+  "updated_files": [
+    "/app/backend/tests/test_analytics.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (11/11 tests passed)",
+    "frontend": "100% (17/17 tests passed)"
+  },
+
+  "seed_data_creation": "",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Admin analytics feature at /admin is fully functional. After admin login (email=pallav.modi@gmail.com, password=Khuma83@), the Analytics tab is selected by default. Key data-testid attributes: admin-tab-analytics, admin-tab-add-dish, admin-analytics-section, analytics-summary-cards, analytics-total-users, analytics-active-count, analytics-dormant-count, analytics-inactive-count, analytics-avg-meals, analytics-top-meal, analytics-user-table, analytics-refresh-btn, analytics-user-row-{idx}, analytics-user-detail-{idx}. API endpoint: GET /api/admin/analytics?token={valid_token}. Current stats: 57 users (30 active, 27 dormant, 0 inactive), avg 0.5 meals/user, top meal is Poha.",
+
+  "verified_features": {
+    "analytics_endpoint": {
+      "endpoint": "GET /api/admin/analytics?token={token}",
+      "success_response": {
+        "success": true,
+        "summary": {
+          "total_users": "int",
+          "active": "int",
+          "dormant": "int",
+          "inactive": "int",
+          "avg_meals_per_user": "float",
+          "most_popular_meal": "string"
+        },
+        "users": [
+          {
+            "name": "string",
+            "email": "string",
+            "created_at": "string (YYYY-MM-DD)",
+            "total_actions": "int",
+            "likes": "int",
+            "skips": "int",
+            "meals_selected": "int",
+            "meal_names": ["string"],
+            "last_active": "ISO datetime or 'Never'",
+            "days_inactive": "int",
+            "status": "active|dormant|inactive"
+          }
+        ]
+      },
+      "error_responses": {
+        "401": "Invalid or expired token",
+        "422": "Missing required token parameter"
+      }
+    },
+    "frontend_ui": {
+      "analytics_tab_default": true,
+      "summary_cards": ["Total Users", "Active", "Dormant", "Inactive", "Avg Meals/User", "Top Meal"],
+      "user_table_columns": ["Name", "Email", "Meals", "Actions", "Last Active", "Status"],
+      "expanded_detail_fields": ["Joined", "Likes", "Skips", "Selected", "Meals selected (list)"],
+      "tab_switching": "Works between Analytics and Add Dish",
+      "refresh_button": "Reloads analytics data"
+    }
+  },
+
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  }
+}
