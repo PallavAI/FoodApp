@@ -89,10 +89,11 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ### UI/UX
 - [x] Welcome/onboarding screen for new users
 - [x] Profile Setup wizard (shown once, after welcome)
-- [x] Today's Plan at top of home screen
+- [x] **Home Page Redesign (Immersive Platter)**: Full-bleed food image cards with "Picked for you" badge, "Add" and "More" buttons inline
 - [x] Plan Complete summary card with nutrition totals
-- [x] 5 meals per batch
-- [x] Nutrition tags on swipe cards and meal detail
+- [x] 5 recommendations per batch, "Fresh picks" after exhausting
+- [x] Tap card for meal detail (no separate swipe screen needed)
+- [x] Nutrition tags on cards and meal detail
 - [x] Full recipe display (ingredients + steps)
 - [x] Mobile responsive layout
 - [x] Open Graph meta tags for social sharing
