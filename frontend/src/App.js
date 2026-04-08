@@ -1504,6 +1504,7 @@ const HomePage = () => {
   const [showProfileSetup, setShowProfileSetup] = useState(false);
   const [showPersonalizing, setShowPersonalizing] = useState(false);
   const [memberId, setMemberId] = useState(() => localStorage.getItem("memberId") || "");
+  const [preferencesAlreadyDone, setPreferencesAlreadyDone] = useState(false);
   const [todaysMeals, setTodaysMeals] = useState(() => {
     const saved = localStorage.getItem("todaysMeals");
     const savedDate = localStorage.getItem("todaysMealsDate");
@@ -1537,6 +1538,11 @@ const HomePage = () => {
       localStorage.setItem("memberId", userData.member_id);
     }
 
+    // Track if profile was already completed
+    if (userData?.preferences_completed) {
+      setPreferencesAlreadyDone(true);
+    }
+
     const hasSeenWelcome = localStorage.getItem("hasSeenWelcome");
     if (!hasSeenWelcome) {
       // New user: show welcome first, then profile setup
@@ -1550,8 +1556,10 @@ const HomePage = () => {
   const handleWelcomeComplete = () => {
     localStorage.setItem("hasSeenWelcome", "true");
     setShowWelcomeOnboarding(false);
-    // After welcome, show profile setup
-    setShowProfileSetup(true);
+    // After welcome, show profile setup only if not already completed
+    if (!preferencesAlreadyDone) {
+      setShowProfileSetup(true);
+    }
   };
 
   const handleProfileComplete = () => {

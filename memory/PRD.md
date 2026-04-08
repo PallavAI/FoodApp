@@ -76,11 +76,23 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - [x] User preferences computation
 - [x] ML infrastructure endpoints (status, profile, popularity, A/B stats)
 - [x] Training data export
+- [x] Members collection (1:1 with users) for preference storage
+- [x] Member dislikes collection with validation
+- [x] **Profile Setup Screen**: 3-step onboarding ("I prefer", "My relationship with food", "Cuisines I love")
+- [x] Profile preferences saved via `PUT /api/member/{member_id}/profile`
+- [x] "Personalizing KhanaFix for you..." transition screen (2.5s)
+- [x] Profile data feeds into V2 recommendation engine (soft nudge scoring)
+- [x] Login auto-creates member records, returns `member_id` + `preferences_completed`
+- [x] Returning users with completed profile skip profile setup correctly
 
 ### UI/UX
 - [x] Welcome/onboarding screen for new users
+- [x] Profile Setup wizard (shown once, after welcome)
 - [x] Today's Plan at top of home screen
+- [x] Plan Complete summary card with nutrition totals
 - [x] 5 meals per batch
+- [x] Nutrition tags on swipe cards and meal detail
+- [x] Full recipe display (ingredients + steps)
 - [x] Mobile responsive layout
 - [x] Open Graph meta tags for social sharing
 
@@ -108,6 +120,13 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - `GET /api/actions/{user_email}/preferences` - Get preferences
 - `POST /api/seen` - Track shown meals
 
+### Members & Profile
+- `GET /api/member/by-email/{email}` - Get member by user email
+- `POST /api/member/{member_id}/profile` - Save onboarding preferences
+- `POST /api/member/{member_id}/dislikes` - Add ingredient dislike
+- `DELETE /api/member/{member_id}/dislikes/{ingredient}` - Remove dislike
+- `GET /api/member/{member_id}/dislikes` - Get all dislikes
+
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, lucide-react
 - **Backend**: FastAPI, Python, Pydantic, pymongo (Motor async)
@@ -117,23 +136,25 @@ Build a food decision app that removes daily meal decision stress. The app focus
 
 ## Prioritized Backlog
 
+### P0 (Next)
+- [ ] Connect `member_dislikes` to recommendation engine (filter out meals with disliked ingredients)
+
 ### P1 (Upcoming)
 - [ ] Train and A/B test ML model (collaborative filtering)
 
 ### P2 (Future)
 - [ ] "Couple Mode" for meal planning for two
-- [ ] Saved dietary preferences in user profile
 - [ ] Share "Today's Plan" via WhatsApp
 - [ ] Weekly meal planning view
 - [ ] Grocery list generation
 
 ### Refactoring (Recommended)
-- [ ] Break App.js (~2000 lines) into separate page components
-- [ ] Split server.py into FastAPI routers
+- [ ] Break App.js (~2700 lines) into separate page components
+- [ ] Split server.py (~3000 lines) into FastAPI routers
 
 ## Credentials
 - **Main App**: Any name + valid email
 - **Admin Panel**: pallav.modi@gmail.com / Khuma83@
 
 ---
-*Last Updated: March 2026 - Analytics Dashboard + Image Fix + Performance Fix*
+*Last Updated: April 2026 - Profile Setup Screen Complete*
