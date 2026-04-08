@@ -1,126 +1,114 @@
 {
-  "design_system": {
-    "name": "Sukoon (Peace)",
-    "philosophy": "Relief, not technology. The app should feel like a warm, helpful friend. Visuals should be organic, grounded, and spacious.",
-    "theme": "light",
-    "archetype": "Organic & Earthy"
+  "theme": "light",
+  "project_name": "KhanaFix_Redesign",
+  "app_type": "mobile_web_app",
+  "design_strategy": {
+    "core_philosophy": "Frictionless decision making through appetite-inducing, compact design. Eliminates the empty state 'swipe screens' by bringing the core value (the food recommendation) directly to the home page.",
+    "emotional_tone": "Warm, comforting, highly tactical (efficient), and visually appetizing.",
+    "solution_for_two_variations": "Since the user wants to see two variations before finalizing, the app MUST implement a sticky UI toggle (Tabs component) at the top of the Home page to instantly switch between 'Variation A: Editorial Ticket' and 'Variation B: Immersive Platter'."
   },
   "typography": {
-    "font_family": {
-      "heading": "Playfair Display, serif",
-      "body": "Manrope, sans-serif",
-      "mono": "JetBrains Mono, monospace"
-    },
-    "scale": {
-      "h1": "text-4xl md:text-5xl font-medium tracking-tight leading-tight",
-      "h2": "text-3xl md:text-4xl font-medium tracking-tight",
-      "h3": "text-2xl md:text-3xl font-medium",
-      "body_lg": "text-lg leading-relaxed",
-      "body_base": "text-base leading-relaxed text-muted-foreground",
-      "caption": "text-sm tracking-wide uppercase text-muted-foreground/80"
-    },
-    "imports": [
-      "@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');"
-    ]
-  },
-  "colors": {
-    "palette": {
-      "background": "#FFFCF5",
-      "foreground": "#2D3748",
-      "primary": "#C05621",
-      "primary_foreground": "#FFFFFF",
-      "secondary": "#E6FFFA",
-      "secondary_foreground": "#234E52",
-      "muted": "#F7FAFC",
-      "muted_foreground": "#718096",
-      "accent": "#38A169",
-      "accent_foreground": "#FFFFFF",
-      "border": "#E2E8F0",
-      "input": "#EDF2F7",
-      "ring": "#C05621"
-    },
-    "usage": {
-      "primary": "Main actions (Decide for Me), Active states",
-      "secondary": "Decorative backgrounds, weak tags",
-      "background": "Global page background (Warm Paper)",
-      "accent": "Success states, Vegetarian indicators"
+    "fonts": [
+      {
+        "family": "Playfair Display",
+        "category": "serif",
+        "usage": "Meal names, Main Page Greetings, high-impact emotional text.",
+        "link": "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+      },
+      {
+        "family": "Manrope",
+        "category": "sans-serif",
+        "usage": "Body, meta info (calories, time), buttons, labels.",
+        "link": "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+      }
+    ],
+    "rules": {
+      "headings": "font-serif tracking-tight text-slate-900",
+      "overlines": "font-sans uppercase tracking-[0.2em] text-[10px] font-bold text-orange-700/80",
+      "body": "font-sans leading-relaxed text-slate-600",
+      "buttons": "font-sans font-semibold tracking-wide text-sm"
     }
   },
-  "layout": {
-    "container": "max-w-5xl mx-auto px-6 md:px-12",
-    "spacing": {
-      "section_gap": "py-16 md:py-24",
-      "element_gap": "gap-6 md:gap-8",
-      "internal_padding": "p-6 md:p-8"
+  "colors": {
+    "primary": {
+      "DEFAULT": "hsl(24, 75%, 44%)",
+      "foreground": "hsl(0, 0%, 100%)",
+      "soft": "hsl(24, 75%, 95%)"
     },
-    "grid_system": {
-      "dashboard": "grid grid-cols-1 md:grid-cols-12 gap-8",
-      "meal_cards": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    "background": "hsl(45, 100%, 98%)",
+    "surface": "hsl(0, 0%, 100%)",
+    "accent_success": {
+      "DEFAULT": "hsl(142, 70%, 29%)",
+      "soft": "hsl(142, 70%, 95%)",
+      "foreground": "hsl(0, 0%, 100%)"
     },
-    "border_radius": {
-      "card": "rounded-3xl",
-      "button": "rounded-full",
-      "input": "rounded-2xl"
+    "text": {
+      "main": "hsl(24, 20%, 15%)",
+      "muted": "hsl(24, 10%, 45%)"
+    },
+    "border": "hsl(24, 20%, 90%)"
+  },
+  "layouts": {
+    "mobile_container": "w-full max-w-[390px] mx-auto min-h-screen bg-[#FFF9EB] relative overflow-x-hidden flex flex-col shadow-2xl shadow-black/10 sm:border-x sm:border-orange-900/5",
+    "header": "h-[64px] flex items-center justify-between px-5 pt-4 pb-2 bg-[#FFF9EB]/90 backdrop-blur-xl sticky top-0 z-50",
+    "content_spacing": "flex flex-col gap-6 px-5 py-6 pb-24",
+    "card_anatomy": "Cards must be compact to ensure all 3 (Breakfast, Lunch, Dinner) are visible or almost visible without excessive scrolling. Maximum height per card ~140px-150px."
+  },
+  "variations": {
+    "Variation_A_EditorialTicket": {
+      "description": "A horizontal layout that looks like a high-end magazine cutout or a premium train ticket.",
+      "layout": "Flex row. Left side: Square image (w-28 h-28) with rounded-2xl corners, object-cover. Right side: Flex col content.",
+      "styling": "Surface white bg, subtle border (border-orange-900/10), NO heavy drop shadows (use shadow-sm max). Rounded-3xl container.",
+      "actions": "Positioned at bottom right of the text area. 'Add' is a primary pill button. 'Next' is a subtle ghost circular icon button next to it."
+    },
+    "Variation_B_ImmersivePlatter": {
+      "description": "Full-bleed background image with sleek text overlaid at the bottom. Highly immersive and space-efficient.",
+      "layout": "Relative container (h-[150px]). Image fills 100% width/height. Gradient overlay (black/0 top to black/80 bottom) for text contrast.",
+      "styling": "Rounded-3xl overflow-hidden. Text is stark white, positioned bottom-left. Minimalist.",
+      "actions": "Floating bottom-right. 'Add' is a white pill (text-primary). 'Next' is a glassmorphism circle icon."
     }
   },
   "components": {
-    "buttons": {
-      "base": "rounded-full font-medium transition-all duration-300 ease-out active:scale-95",
-      "primary": "bg-primary text-white hover:bg-primary/90 shadow-lg shadow-primary/20",
-      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-      "ghost": "hover:bg-muted text-foreground"
+    "Action_AddToPlan": {
+      "default_state": "Pill shape (rounded-full). Icon: Plus (lucide). Text: 'Add'. Background: Primary Orange.",
+      "added_state": "Transforms gracefully. Background: Success Green. Icon: Check. Text: 'Added'. It signals the meal is locked."
     },
-    "cards": {
-      "style": "bg-white border border-border/40 shadow-sm hover:shadow-md transition-all duration-500 rounded-3xl overflow-hidden",
-      "content_padding": "p-6 md:p-8"
+    "Action_Next": {
+      "default_state": "Circular button. Icon: RotateCw or ArrowRight. Purpose: Cycle to the next recommendation in the array (0 to 4).",
+      "exhausted_state": "After 5 taps (index 4), the circular button disappears and is replaced by a text button 'Load fresh picks' (Icon: RefreshCcw) which resets the index or simulates API fetch."
     },
-    "inputs": {
-      "style": "bg-white border-border focus:ring-2 focus:ring-primary/20 rounded-2xl h-12 px-4"
+    "Interaction_Details": {
+      "trigger": "Tapping anywhere on the card EXCEPT the action buttons.",
+      "action": "Opens a bottom sheet (Shadcn Drawer or Dialog) showing full meal details (macros, ingredients, prep time). (Main agent should mock a simple drawer for this)."
     }
   },
-  "visual_enhancers": {
-    "shadows": "shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
-    "textures": "Use subtle grain overlay on the background if possible for a paper feel.",
-    "motion": {
-      "hover": "transition-transform duration-300 ease-out hover:-translate-y-1",
-      "page_load": "animate-in fade-in slide-in-from-bottom-4 duration-700"
-    }
+  "motion": {
+    "card_press": "Use framer-motion `whileTap={{ scale: 0.98 }}` on the main card container to give a tactile feel.",
+    "content_swap": "Wrap the meal content in `<AnimatePresence mode='wait'>` and `<motion.div>` to create a slide/fade transition when 'Next' is clicked.",
+    "state_change": "Use spring physics (`type: 'spring', stiffness: 400, damping: 10`) when the 'Added' checkmark pops in."
   },
-  "assets": {
-    "images": {
-      "breakfast": [
-        "https://images.unsplash.com/photo-1683533678036-46ec6a0163d9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBicmVha2Zhc3QlMjBmb29kfGVufDB8fHx8MTc3MDg5NzQzOXww&ixlib=rb-4.1.0&q=85",
-        "https://images.unsplash.com/photo-1683533678033-f5d60f0a3437?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjBicmVha2Zhc3QlMjBmb29kfGVufDB8fHx8MTc3MDg5NzQzOXww&ixlib=rb-4.1.0&q=85"
-      ],
-      "lunch": [
-        "https://images.unsplash.com/photo-1742281258189-3b933879867a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjB0aGFsaSUyMGx1bmNofGVufDB8fHx8MTc3MDg5NzQxNHww&ixlib=rb-4.1.0&q=85",
-        "https://images.unsplash.com/photo-1742281257687-092746ad6021?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjB0aGFsaSUyMGx1bmNofGVufDB8fHx8MTc3MDg5NzQxNHww&ixlib=rb-4.1.0&q=85"
-      ],
-      "dinner": [
-        "https://images.unsplash.com/photo-1666251214795-a1296307d29c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBkaW5uZXIlMjByb3RpJTIwY3Vycnl8ZW58MHx8fHwxNzcwODk3NDE5fDA&ixlib=rb-4.1.0&q=85",
-        "https://images.unsplash.com/photo-1586981114766-708f09a71e20?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjBkaW5uZXIlMjByb3RpJTIwY3Vycnl8ZW58MHx8fHwxNzcwODk3NDE5fDA&ixlib=rb-4.1.0&q=85"
-      ],
-      "decorative": [
-        "https://images.unsplash.com/photo-1730984654496-a3d3cb84179c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwxfHxmcmVzaCUyMHZlZ2V0YWJsZXMlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzcwODk3NDI0fDA&ixlib=rb-4.1.0&q=85",
-        "https://images.unsplash.com/photo-1615301742388-f351709b7f6e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwyfHxmcmVzaCUyMHZlZ2V0YWJsZXMlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzcwODk3NDI0fDA&ixlib=rb-4.1.0&q=85"
-      ]
-    },
-    "icons": "Use 'lucide-react' with stroke-width={1.5} for a delicate, elegant look."
+  "mock_data_structure": {
+    "instructions": "Main agent MUST create 3 arrays of 5 meals (Breakfast, Lunch, Dinner) using these images and appropriate Indian meal names (e.g., 'Masala Oats & Fruits', 'Homestyle Thali', 'Paneer Tikka Salad').",
+    "images": [
+      "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&w=400&h=400",
+      "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=400&h=400",
+      "https://images.unsplash.com/photo-1599487405270-45695c9162ce?auto=format&fit=crop&w=400&h=400",
+      "https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=400&h=400",
+      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&h=400",
+      "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&h=400"
+    ]
+  },
+  "accessibility": {
+    "contrast": "Ensure white text over images in Variation B has a sufficient gradient backdrop (at least 60% opacity at text level).",
+    "touch_targets": "All buttons ('Add', 'Next') MUST be at least 44x44px in tap area."
   },
   "instructions_to_main_agent": [
-    "1. SETUP: Update tailwind.config.js with the 'colors' and 'borderRadius' defined above. Add the Google Fonts import to index.css.",
-    "2. LAYOUT: Use the 'container' class for all main page wrappers. Do not use full-width layouts except for background colors.",
-    "3. COMPONENTS: Customize Shadcn components. Remove sharp corners. Increase padding inside Cards and Dialogs.",
-    "4. VIBE CHECK: If it feels 'techy' or 'SaaS-like', it is wrong. It should feel like a digital magazine or a wellness journal.",
-    "5. IMAGES: Use the provided image URLs for the respective meal types. Do not use placeholders.",
-    "6. DATA-TESTID: Add data-testid to all interactive elements (buttons, inputs, cards) for testing."
+    "IMPORT GOOGLE FONTS: Add Playfair Display and Manrope to index.css or index.html.",
+    "IMPLEMENT TOGGLE: At the very top of the app, just below the greeting header, implement a segmented control (Tabs) labeled 'Variation A' and 'Variation B' so the user can toggle the entire card design instantly.",
+    "BUILD STATE: Use React state to track the `currentIndex` (0-4) for each of the 3 meal types independently, and a boolean `isAdded` for each.",
+    "MAX WIDTH: Enforce `max-w-[390px] mx-auto` on the main wrapper to simulate a mobile app frame exactly. Add a subtle shadow so it looks like a phone on desktop screens.",
+    "COMPACT UI: Ensure the spacing allows all 3 slots to be visible without endless scrolling. Use Tailwind gaps intelligently.",
+    "ANIMATIONS: Crucial! Implement the framer-motion slide transition when users hit 'Next'. It shouldn't just instantly snap. It needs to feel like dealing cards."
   ],
-  "universal_guidelines": [
-    "Avoid generic centered layouts. Use asymmetry where possible.",
-    "Use 2-3x more spacing than typical designs.",
-    "Never use pure black (#000000). Use the provided foreground color.",
-    "Interactive elements must have hover states.",
-    "Do not use 'Inter' for headings. Use 'Playfair Display'.",
-    "Use 'sonner' for toasts."
-  ]
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": "Do not center align app container text. Use layered UI. Use custom scrollbar if any. Prioritize UI/UX distinctiveness over plain generic templates. Ensure all interactive components have `data-testid` like `data-testid='add-breakfast-btn'`. NEVER USE EMOJIS as icons. Use lucide-react."
 }
