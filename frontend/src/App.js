@@ -35,6 +35,7 @@ import {
   BarChart3,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Flame,
   UserCircle,
   Pencil
@@ -929,6 +930,328 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
 };
 
 // Meal Type Selector Component
+// Home Recommendation Card - Immersive Platter style
+const HomeRecoCard = ({ mealType, meal, isAdded, onAdd, onMore, onTapCard, moreCount, onLoadFresh, loading }) => {
+  const mealTypeInfo = {
+    breakfast: { label: 'Breakfast', icon: Sunrise },
+    lunch: { label: 'Lunch', icon: Sun },
+    dinner: { label: 'Dinner', icon: Moon }
+  };
+  const info = mealTypeInfo[mealType];
+  const Icon = info.icon;
+  const exhausted = moreCount >= 5;
+
+  if (loading) {
+    return (
+      <div className="relative h-[148px] rounded-3xl overflow-hidden bg-muted/40 animate-pulse flex items-center justify-center" data-testid={`reco-card-${mealType}-loading`}>
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Icon size={20} strokeWidth={1.5} />
+          <span className="text-sm font-medium">Loading {info.label}...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!meal) {
+    return (
+      <div className="relative h-[148px] rounded-3xl overflow-hidden bg-muted/30 border border-border/40 flex flex-col items-center justify-center gap-2" data-testid={`reco-card-${mealType}-empty`}>
+        <Icon size={24} className="text-muted-foreground" strokeWidth={1.5} />
+        <p className="text-sm text-muted-foreground">No {info.label.toLowerCase()} options yet</p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative h-[148px] rounded-3xl overflow-hidden cursor-pointer group transition-all duration-300 ${isAdded ? 'ring-2 ring-green-500/40' : ''}`}
+      onClick={(e) => {
+        // Don't trigger detail if clicking buttons
+        if (e.target.closest('[data-action-btn]')) return;
+        onTapCard();
+      }}
+      data-testid={`reco-card-${mealType}`}
+    >
+      <img
+        src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+        alt={meal.meal_name}
+        className="w-full h-full object-cover"
+        loading="lazy"
+      />
+      <div className={`absolute inset-0 ${isAdded ? 'bg-gradient-to-b from-black/0 via-black/10 to-[rgba(34,120,60,0.82)]' : 'bg-gradient-to-b from-black/0 via-black/10 to-black/75'}`} />
+
+      {/* Picked for you badge */}
+      <div className="absolute top-3 left-3 z-10 bg-black/40 backdrop-blur-md rounded-full px-2.5 py-1 flex items-center gap-1" data-testid={`reco-badge-${mealType}`}>
+        <Sparkles size={10} className="text-amber-300" />
+        <span className="text-[10px] font-semibold text-white/90 tracking-wide">Picked for you</span>
+      </div>
+
+      {/* Content overlay */}
+      <div className="absolute bottom-0 left-0 right-0 px-4 pb-3.5 pt-8 flex justify-between items-end">
+        <div className="flex-1 min-w-0 pr-3">
+          <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-white/70">{info.label}</p>
+          <h3 className="text-[17px] font-semibold text-white leading-tight truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
+            {meal.meal_name}
+          </h3>
+          <div className="flex items-center gap-2.5 mt-1 text-[11px] text-white/70">
+            {meal.calories > 0 && <span>{meal.calories} kcal</span>}
+            {meal.protein > 0 && <span>{meal.protein}g protein</span>}
+            {meal.prep_time_min > 0 && <span>{meal.prep_time_min} min</span>}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-end gap-2" data-action-btn="true">
+          <button
+            onClick={(e) => { e.stopPropagation(); if (!isAdded) onAdd(); }}
+            className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 ${
+              isAdded
+                ? 'bg-green-600 text-white'
+                : 'bg-white text-primary hover:bg-white/90'
+            }`}
+            data-testid={`add-${mealType}-btn`}
+            data-action-btn="true"
+          >
+            {isAdded ? <Check size={14} strokeWidth={2.5} /> : <Plus size={14} strokeWidth={2.5} />}
+            {isAdded ? 'Added' : 'Add'}
+          </button>
+
+          {!exhausted ? (
+            <button
+              onClick={(e) => { e.stopPropagation(); onMore(); }}
+              className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 hover:bg-white/30 transition-all"
+              data-testid={`more-${mealType}-btn`}
+              data-action-btn="true"
+            >
+              <ChevronRight size={12} />
+              More
+            </button>
+          ) : (
+            <button
+              onClick={(e) => { e.stopPropagation(); onLoadFresh(); }}
+              className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 hover:bg-white/30 transition-all"
+              data-testid={`fresh-${mealType}-btn`}
+              data-action-btn="true"
+            >
+              <RefreshCw size={11} />
+              Fresh picks
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Home Recommendations - Main home page with inline recommendation cards
+const HomeRecommendations = ({ userName, todaysMeals, onMealSelected }) => {
+  const greeting = getGreeting();
+  const GreetingIcon = greeting.icon;
+
+  const [recos, setRecos] = useState({ breakfast: [], lunch: [], dinner: [] });
+  const [indexes, setIndexes] = useState({ breakfast: 0, lunch: 0, dinner: 0 });
+  const [moreCounts, setMoreCounts] = useState({ breakfast: 0, lunch: 0, dinner: 0 });
+  const [loadingStates, setLoadingStates] = useState({ breakfast: true, lunch: true, dinner: true });
+  const [detailMeal, setDetailMeal] = useState(null);
+  const [detailMealType, setDetailMealType] = useState(null);
+
+  const allSelected = todaysMeals?.breakfast && todaysMeals?.lunch && todaysMeals?.dinner;
+
+  // Fetch recommendations for a meal type
+  const fetchRecos = useCallback(async (mealType) => {
+    setLoadingStates(prev => ({ ...prev, [mealType]: true }));
+    try {
+      const userEmail = localStorage.getItem("userEmail");
+      const response = await axios.get(`${API}/meals/personalized`, {
+        params: { meal_type: mealType, user_email: userEmail || undefined }
+      });
+      const meals = response.data.meals.map(pm => pm.meal);
+      setRecos(prev => ({ ...prev, [mealType]: meals }));
+      setIndexes(prev => ({ ...prev, [mealType]: 0 }));
+      setMoreCounts(prev => ({ ...prev, [mealType]: 0 }));
+
+      // Track as seen
+      const seenIds = meals.slice(0, 5).map(m => m.meal_id || m.id);
+      if (userEmail && seenIds.length) {
+        axios.post(`${API}/seen`, { user_email: userEmail, meal_ids: seenIds }).catch(() => {});
+      }
+    } catch (err) {
+      console.error(`Error fetching ${mealType} recos:`, err);
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [mealType]: false }));
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRecos('breakfast');
+    fetchRecos('lunch');
+    fetchRecos('dinner');
+  }, [fetchRecos]);
+
+  const saveAction = async (actionType, meal, mealType) => {
+    const userEmail = localStorage.getItem("userEmail");
+    if (!userEmail || !meal) return;
+    try {
+      await axios.post(`${API}/actions`, {
+        user_email: userEmail,
+        action_type: actionType,
+        meal_id: meal.meal_id || meal.id,
+        meal_name: meal.meal_name,
+        meal_type: mealType,
+        cuisine: meal.cuisine || "",
+        base: meal.base || "",
+        complexity: meal.complexity || ""
+      });
+    } catch (err) { /* silent */ }
+  };
+
+  const handleAdd = async (mealType) => {
+    const meal = recos[mealType]?.[indexes[mealType]];
+    if (!meal) return;
+    await saveAction("select", meal, mealType);
+    onMealSelected(mealType, meal);
+  };
+
+  const handleMore = async (mealType) => {
+    const meal = recos[mealType]?.[indexes[mealType]];
+    if (meal) await saveAction("skip", meal, mealType);
+
+    const nextIdx = indexes[mealType] + 1;
+    if (nextIdx < recos[mealType].length) {
+      setIndexes(prev => ({ ...prev, [mealType]: nextIdx }));
+      setMoreCounts(prev => ({ ...prev, [mealType]: prev[mealType] + 1 }));
+    }
+  };
+
+  const handleLoadFresh = (mealType) => {
+    fetchRecos(mealType);
+    toast.success(`Fresh ${mealType} picks loading!`, { icon: <Sparkles size={16} className="text-primary" /> });
+  };
+
+  const handleTapCard = (mealType) => {
+    const meal = recos[mealType]?.[indexes[mealType]];
+    if (meal) {
+      setDetailMeal(meal);
+      setDetailMealType(mealType);
+    }
+  };
+
+  const handleMakeToday = async () => {
+    if (detailMeal && detailMealType) {
+      await saveAction("select", detailMeal, detailMealType);
+      onMealSelected(detailMealType, detailMeal);
+      setDetailMeal(null);
+      setDetailMealType(null);
+    }
+  };
+
+  // Show meal detail
+  if (detailMeal) {
+    return (
+      <MealDetailPage
+        meal={detailMeal}
+        onBack={() => { setDetailMeal(null); setDetailMealType(null); }}
+        onMakeToday={handleMakeToday}
+      />
+    );
+  }
+
+  const mealSlots = ['breakfast', 'lunch', 'dinner'];
+
+  return (
+    <div className="px-5 py-6 pb-24 max-w-md mx-auto" data-testid="home-recommendations">
+      {/* Header */}
+      <div className="mb-6 animate-fade-in-up">
+        <div className="flex items-center gap-3 mb-1">
+          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <GreetingIcon size={20} className="text-primary" strokeWidth={1.5} />
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[2px] text-primary/70">{getDayOfWeek()}</p>
+            <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'Playfair Display, serif' }}>
+              {greeting.text}{userName ? `, ${userName}` : ''}
+            </h1>
+          </div>
+        </div>
+      </div>
+
+      {/* Plan Complete Card */}
+      {allSelected && (
+        <div className="mb-5 animate-fade-in-up" data-testid="plan-complete-card">
+          <div className="bg-white rounded-2xl shadow-sm border border-green-200/60 overflow-hidden">
+            <div className="bg-green-50 px-4 py-2.5 flex items-center justify-center gap-2">
+              <Check size={16} className="text-green-600" />
+              <span className="font-semibold text-xs text-green-700">Today's Plan Complete</span>
+            </div>
+            <div className="divide-y divide-border/20">
+              {[
+                { key: "breakfast", label: "Breakfast", icon: Sunrise, iconColor: "text-amber-600" },
+                { key: "lunch", label: "Lunch", icon: Sun, iconColor: "text-orange-600" },
+                { key: "dinner", label: "Dinner", icon: Moon, iconColor: "text-indigo-600" }
+              ].map(({ key, label, icon: MealIcon, iconColor }) => {
+                const meal = todaysMeals[key];
+                if (!meal) return null;
+                return (
+                  <div key={key} className="flex items-center gap-3 px-4 py-2.5" data-testid={`plan-complete-${key}`}>
+                    <img src={meal.image_url || meal.meal_image} alt={meal.meal_name} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm text-foreground truncate">{meal.meal_name}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <MealIcon size={10} className={iconColor} />
+                        <span className="text-[10px] text-muted-foreground">{label}</span>
+                        {meal.calories > 0 && (
+                          <span className="text-[10px] text-orange-500 flex items-center gap-0.5"><Flame size={8} />{meal.calories} kcal</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {(() => {
+              const totalCal = (todaysMeals.breakfast?.calories || 0) + (todaysMeals.lunch?.calories || 0) + (todaysMeals.dinner?.calories || 0);
+              const totalPro = (todaysMeals.breakfast?.protein || 0) + (todaysMeals.lunch?.protein || 0) + (todaysMeals.dinner?.protein || 0);
+              return totalCal > 0 ? (
+                <div className="px-4 py-2 bg-muted/30 flex items-center justify-center gap-4 text-xs" data-testid="plan-complete-totals">
+                  <span className="flex items-center gap-1 text-orange-600 font-medium"><Flame size={11} />~{totalCal} kcal</span>
+                  <span className="text-border">|</span>
+                  <span className="text-blue-600 font-medium">~{totalPro}g protein</span>
+                </div>
+              ) : null;
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* Top message banner */}
+      <div className="flex items-center gap-3 bg-white border border-border/40 rounded-2xl px-4 py-3 mb-5 animate-fade-in-up" data-testid="reco-banner">
+        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <Sparkles size={14} className="text-primary" />
+        </div>
+        <p className="text-xs text-foreground/70 leading-relaxed">
+          <span className="font-semibold text-foreground">Today's picks, just for you.</span> Tap a card for details.
+        </p>
+      </div>
+
+      {/* Recommendation Cards */}
+      <div className="flex flex-col gap-4 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+        {mealSlots.map((type) => (
+          <HomeRecoCard
+            key={type}
+            mealType={type}
+            meal={todaysMeals[type] || recos[type]?.[indexes[type]]}
+            isAdded={!!todaysMeals[type]}
+            onAdd={() => handleAdd(type)}
+            onMore={() => handleMore(type)}
+            onTapCard={() => handleTapCard(type)}
+            moreCount={moreCounts[type]}
+            onLoadFresh={() => handleLoadFresh(type)}
+            loading={loadingStates[type]}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
@@ -1667,10 +1990,10 @@ const HomePage = () => {
 
   return (
     <div className="app-container">
-      <MealTypeSelector 
-        onSelect={setSelectedMealType} 
+      <HomeRecommendations
         userName={userName}
         todaysMeals={todaysMeals}
+        onMealSelected={handleMealSelected}
       />
     </div>
   );
