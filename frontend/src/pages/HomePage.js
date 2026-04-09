@@ -890,7 +890,13 @@ const getDayTabLabels = () => {
   const dayAfter = new Date(today);
   dayAfter.setDate(dayAfter.getDate() + 2);
 
-  const formatShort = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
+  const formatShort = (d) => {
+    const day = d.getDate();
+    const suffix = [11,12,13].includes(day) ? 'th' : {1:'st',2:'nd',3:'rd'}[day%10] || 'th';
+    const weekday = d.toLocaleDateString('en-IN', { weekday: 'short' });
+    const month = d.toLocaleDateString('en-IN', { month: 'short' });
+    return `${weekday} ${day}${suffix} ${month}`;
+  };
 
   return [
     { key: 'today', label: 'Today', dateStr: today.toISOString().split('T')[0] },
