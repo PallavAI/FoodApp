@@ -8,7 +8,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 ### Functional
 1. **Welcome/Onboarding**: Name + Email entry to personalize experience
 2. **Meal Database**: 50+ Indian meals (Breakfast, Lunch, Dinner)
-3. **Recommendation Engine V2**: Hybrid model (Behavior + Freshness + Diversity + Profile + Cross-day exclusion)
+3. **Recommendation Engine V2**: Hybrid model (Behavior + Freshness + Diversity + Profile + Cross-day exclusion + Primary/Secondary type scoring)
 4. **3-Day Meal Planning**: Plan meals for Today, Tomorrow, and Day+2 with lazy-loaded, unique recommendations
 5. **Cross-Day Smart Engine**: No meal repeats across days (unless user is fixated on it 3+ times)
 6. **Meal Library**: Browse all available meals with filters
@@ -18,25 +18,36 @@ Build a food decision app that removes daily meal decision stress. The app focus
 
 ## What's Been Implemented
 
+### Recommendation Engine V2 (Apr 2026) - PRIMARY/SECONDARY FIX
+- [x] Primary meal type gets +5 score boost, secondary-only gets -3 penalty
+- [x] Ensures breakfast shows breakfast meals, lunch shows lunch meals, etc.
+
 ### Backend Refactoring (Feb 2026) - COMPLETE
 - [x] Extracted 7 FastAPI routers from server.py into /routers/
 - [x] server.py: 3094 -> 83 lines (97% reduction)
 - [x] Shared code in database.py, models/schemas.py, utils/helpers.py
-- [x] All 35 API endpoint tests passed (iteration_24)
 
 ### Frontend Refactoring (Feb 2026) - COMPLETE
 - [x] Extracted 6 page components from App.js into /pages/
-- [x] App.js: 3593 -> 156 lines (96% reduction)
-- [x] 33 total frontend tests passed (iterations 22-23)
+- [x] App.js: 3593 -> ~190 lines (95% reduction)
+
+### UI/UX Improvements (Apr 2026)
+- [x] Selected meal card shows full stats (calories, protein, prep time)
+- [x] Auto-enrichment of cached/history-restored meals with full backend data
+- [x] "Plan your next day" CTA button after dinner card
+- [x] Back arrow navigation on sub-pages (History, Profile, Library)
+- [x] Day tabs show full dates ("Fri 10th Apr" instead of "Fri 10")
+- [x] Reduced footer gap on home dashboard
+- [x] Profile edit saves correctly (PUT→POST fix)
 
 ### 3-Day Planning (All 3 Phases Complete)
-- [x] Phase 1: 4 horizontal tabs (Today, Tomorrow, Day+2, History)
+- [x] Phase 1: 3 tabs (Today, Tomorrow, Day+2)
 - [x] Phase 2: Lazy-loaded recommendations per day, date-keyed localStorage
 - [x] Phase 3: Cross-day exclusion, fixation override
 
 ### Core Features
 - [x] Auth (login/register)
-- [x] V2 Recommendation Engine (Behavior + Freshness + Diversity + Profile)
+- [x] V2 Recommendation Engine (Behavior + Freshness + Diversity + Profile + Primary type priority)
 - [x] Admin Panel (JWT auth, analytics, add dish)
 - [x] Profile/Onboarding, Meal Library, Meal History
 - [x] Mobile-responsive UI, OG meta tags, WhatsApp share
@@ -60,10 +71,10 @@ Build a food decision app that removes daily meal decision stress. The app focus
 │   └── .env
 ├── frontend/
 │   ├── src/
-│   │   ├── App.js             # 156 lines: Navigation, Footer, routing
+│   │   ├── App.js             # ~190 lines: Navigation (with back arrow), Footer, routing
 │   │   ├── pages/
 │   │   │   ├── WelcomePage.js
-│   │   │   ├── HomePage.js
+│   │   │   ├── HomePage.js    # ~2200 lines (needs component extraction)
 │   │   │   ├── HistoryPage.js
 │   │   │   ├── LibraryPage.js
 │   │   │   ├── ProfilePage.js
@@ -71,25 +82,21 @@ Build a food decision app that removes daily meal decision stress. The app focus
 │   │   └── components/ui/
 │   └── package.json
 └── test_reports/
-    └── iteration_{18-24}.json
 ```
 
 ## Prioritized Backlog
 
 ### P1 (Next)
 - [ ] Connect `member_dislikes` to recommendation engine
-- [ ] Train and A/B test ML model (collaborative filtering)
+- [ ] Extract subcomponents from HomePage.js (HomeMealCard, DayTabs, ProfileSetup → /components/)
 
 ### P2 (Future)
+- [ ] Train and A/B test ML model (collaborative filtering)
 - [ ] Couple Mode, Weekly planning, Grocery list
-- [ ] Further decompose HomePage.js (2058 lines) into smaller components
 
 ## Credentials
 - **Main App**: Any name + valid email
 - **Admin Panel**: pallav.modi@gmail.com / Khuma83@
 
 ---
-## Recent Changes (Apr 2026)
-- Reverted "Selected Meal" card to original full-image box design (was compact thumbnail+tags, user preferred original)
-
-*Last Updated: Apr 2026*
+*Last Updated: Apr 2026 - Reco engine primary/secondary fix, profile save fix, UI improvements*

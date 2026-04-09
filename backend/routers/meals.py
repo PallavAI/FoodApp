@@ -332,6 +332,16 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         behavior_info = {}
         
         # ============================================
+        # PRIMARY vs SECONDARY MEAL TYPE SCORE
+        # ============================================
+        # Strongly prefer meals where this IS the primary type
+        is_primary = meal.get("primary_meal_type", "").lower() == meal_type.lower()
+        if is_primary:
+            total_score += 5  # Strong boost for primary match
+        else:
+            total_score -= 3  # Penalty for secondary-only match
+        
+        # ============================================
         # BEHAVIOR SCORE (Returning users only)
         # ============================================
         if is_returning_user and user_prefs:
