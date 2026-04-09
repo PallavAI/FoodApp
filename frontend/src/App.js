@@ -1047,7 +1047,7 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
 };
 
 // Meal Display Section - read-only, shows selected meals at top
-const MealDisplaySection = ({ todaysMeals }) => {
+const MealDisplaySection = ({ todaysMeals, activeTab, dayLabel }) => {
   const hasAny = todaysMeals?.breakfast || todaysMeals?.lunch || todaysMeals?.dinner;
   if (!hasAny) return null;
 
@@ -1067,12 +1067,12 @@ const MealDisplaySection = ({ todaysMeals }) => {
   const totalPro = (todaysMeals.breakfast?.protein || 0) + (todaysMeals.lunch?.protein || 0) + (todaysMeals.dinner?.protein || 0);
 
   const handleShare = () => {
-    const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'short', day: 'numeric' });
-    let text = `\u{1F37D} My Meal Plan for ${today}\n\n`;
-    slots.forEach(({ key, label, emoji }) => {
+    const label = dayLabel || "Today's";
+    let text = `\u{1F37D} ${label} Meal Plan\n\n`;
+    slots.forEach(({ key, label: slotLabel, emoji }) => {
       const meal = todaysMeals[key];
       if (meal) {
-        text += `${emoji} ${label}: ${meal.meal_name}`;
+        text += `${emoji} ${slotLabel}: ${meal.meal_name}`;
         if (meal.calories > 0) text += ` (${meal.calories} kcal)`;
         text += `\n`;
       }
@@ -1088,7 +1088,7 @@ const MealDisplaySection = ({ todaysMeals }) => {
       <div className="bg-green-50 px-4 py-2.5 flex items-center justify-between border-b border-green-100">
         <div className="flex items-center gap-2">
           <Sparkles size={14} className="text-green-600" />
-          <span className="text-xs font-semibold text-green-700">Today's Meal Plan</span>
+          <span className="text-xs font-semibold text-green-700">{dayLabel || "Today's"} Meal Plan</span>
         </div>
         <button
           onClick={handleShare}
@@ -1328,7 +1328,7 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
           </div>
 
           {/* Meal Display Section */}
-          <MealDisplaySection todaysMeals={todaysMeals} />
+          <MealDisplaySection todaysMeals={todaysMeals} activeTab={activeTab} dayLabel="Today's" />
 
           {/* 3 Meal Cards */}
           <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
@@ -1350,9 +1350,38 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
         </>
       )}
 
-      {/* Tomorrow / Day After Placeholder */}
+      {/* Tomorrow / Day After Tab Content */}
       {(activeTab === 'tomorrow' || activeTab === 'dayAfter') && (
-        <FutureDayPlaceholder dayLabel={tabs.find(t => t.key === activeTab)?.label || ''} />
+        <>
+          {/* Banner */}
+          <div className="flex items-center gap-3 bg-white border border-border/40 rounded-2xl px-4 py-3 mb-5 animate-fade-in-up" data-testid="reco-banner">
+            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Sparkles size={14} className="text-primary" />
+            </div>
+            <p className="text-xs text-foreground/70"><span className="font-semibold text-foreground">Picks for {tabs.find(t => t.key === activeTab)?.label}.</span></p>
+          </div>
+
+          {/* Meal Display Section */}
+          <MealDisplaySection todaysMeals={todaysMeals} activeTab={activeTab} dayLabel={tabs.find(t => t.key === activeTab)?.label + "'s"} />
+
+          {/* 3 Meal Cards */}
+          <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+            {['breakfast', 'lunch', 'dinner'].map((type) => (
+              <HomeMealCard
+                key={type}
+                mealType={type}
+                meal={topPicks[type]}
+                isSelected={!!todaysMeals[type]}
+                selectedMeal={todaysMeals[type]}
+                onTick={() => onTick(type)}
+                onSkip={() => onSkip(type)}
+                onInfo={(m) => onInfo(m, type)}
+                onChange={() => onChange(type)}
+                loading={loadingStates[type]}
+              />
+            ))}
+          </div>
+        </>
       )}
 
       {/* History Tab */}
@@ -1954,20 +1983,45 @@ const HomePage = () => {
   const [showPersonalizing, setShowPersonalizing] = useState(false);
   const [memberId, setMemberId] = useState(() => localStorage.getItem("memberId") || "");
   const [preferencesAlreadyDone, setPreferencesAlreadyDone] = useState(false);
-  const [todaysMeals, setTodaysMeals] = useState(() => {
-    const saved = localStorage.getItem("todaysMeals");
-    const savedDate = localStorage.getItem("todaysMealsDate");
-    const today = new Date().toDateString();
-    
-    // Reset if it's a new day
-    if (savedDate !== today) {
+
+  // Multi-day planned meals keyed by date string (e.g. "2026-04-09")
+  const emptyDay = { breakfast: null, lunch: null, dinner: null };
+  const tabs = getDayTabLabels();
+  const getDateForTab = useCallback((tab) => {
+    const t = tabs.find(t => t.key === tab);
+    return t?.dateStr;
+  }, []);
+
+  const [plannedMeals, setPlannedMeals] = useState(() => {
+    const saved = localStorage.getItem("mealPlans");
+    const plans = saved ? JSON.parse(saved) : {};
+    // Migrate old todaysMeals if present
+    const oldMeals = localStorage.getItem("todaysMeals");
+    const oldDate = localStorage.getItem("todaysMealsDate");
+    if (oldMeals && oldDate) {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const oldDateObj = new Date(oldDate);
+      const oldDateStr = oldDateObj.toISOString().split('T')[0];
+      if (oldDateStr === todayStr && !plans[todayStr]) {
+        plans[todayStr] = JSON.parse(oldMeals);
+      }
       localStorage.removeItem("todaysMeals");
-      localStorage.setItem("todaysMealsDate", today);
-      return { breakfast: null, lunch: null, dinner: null };
+      localStorage.removeItem("todaysMealsDate");
     }
-    
-    return saved ? JSON.parse(saved) : { breakfast: null, lunch: null, dinner: null };
+    // Clean up past dates (before today)
+    const todayStr = new Date().toISOString().split('T')[0];
+    Object.keys(plans).forEach(d => { if (d < todayStr) delete plans[d]; });
+    return plans;
   });
+
+  // Helper to get meals for current active tab
+  const activeDate = getDateForTab(activeTab);
+  const activeMeals = plannedMeals[activeDate] || emptyDay;
+
+  // Persist to localStorage whenever plannedMeals changes
+  useEffect(() => {
+    localStorage.setItem("mealPlans", JSON.stringify(plannedMeals));
+  }, [plannedMeals]);
 
   // Reset selectedMealType when navigating to home via logo/nav
   useEffect(() => {
@@ -2025,8 +2079,7 @@ const HomePage = () => {
     localStorage.removeItem("userEmail");
     localStorage.removeItem("userId");
     localStorage.removeItem("memberId");
-    localStorage.removeItem("todaysMeals");
-    localStorage.removeItem("todaysMealsDate");
+    localStorage.removeItem("mealPlans");
     setUserName("");
     setUserEmail("");
     setIsLoggedIn(false);
@@ -2035,15 +2088,17 @@ const HomePage = () => {
     setShowWelcomeOnboarding(false);
     setShowProfileSetup(false);
     setShowPersonalizing(false);
-    setTodaysMeals({ breakfast: null, lunch: null, dinner: null });
+    setPlannedMeals({});
   };
 
   const handleMealSelected = async (mealType, meal) => {
-    // Update local state
-    const updated = { ...todaysMeals, [mealType]: meal };
-    setTodaysMeals(updated);
-    localStorage.setItem("todaysMeals", JSON.stringify(updated));
-    localStorage.setItem("todaysMealsDate", new Date().toDateString());
+    // Update planned meals for the active date
+    const dateStr = activeDate;
+    if (!dateStr) return;
+    setPlannedMeals(prev => ({
+      ...prev,
+      [dateStr]: { ...(prev[dateStr] || emptyDay), [mealType]: meal }
+    }));
     setSelectedMealType(null);
     setDetailMeal(null);
     setDetailMealType(null);
@@ -2058,55 +2113,60 @@ const HomePage = () => {
           meal_id: meal.meal_id || meal.id,
           meal_name: meal.meal_name,
           meal_image: meal.image_url,
-          date: new Date().toISOString().split('T')[0]
+          date: dateStr
         });
       } catch (error) {
         console.error("Error saving to history:", error);
       }
     }
 
-    toast.success(`${meal.meal_name} added to today's plan!`, {
+    // Dynamic toast based on which day
+    const dayLabel = activeTab === 'today' ? "today's" : tabs.find(t => t.key === activeTab)?.label + "'s";
+    toast.success(`${meal.meal_name} added to ${dayLabel} plan!`, {
       icon: <Check className="text-accent" size={18} />
     });
   };
 
-  // Fetch top picks for home page (1 per meal type, deduplicated)
-  const [topPicks, setTopPicks] = useState({ breakfast: null, lunch: null, dinner: null });
-  const [loadingStates, setLoadingStates] = useState({ breakfast: true, lunch: true, dinner: true });
-  const topPicksFetched = useRef(false);
+  // Date-keyed top picks and loading states
+  const [topPicksByDate, setTopPicksByDate] = useState({});
+  const [loadingByDate, setLoadingByDate] = useState({});
+  const fetchedDates = useRef(new Set());
 
-  const fetchAllTopPicks = useCallback(async () => {
-    if (topPicksFetched.current) return;
-    topPicksFetched.current = true;
+  const fetchPicksForDate = useCallback(async (dateStr) => {
+    if (!dateStr || fetchedDates.current.has(dateStr)) return;
+    fetchedDates.current.add(dateStr);
 
-    const userEmail = localStorage.getItem("userEmail");
-    const savedMeals = JSON.parse(localStorage.getItem("todaysMeals") || "{}");
+    const email = localStorage.getItem("userEmail");
+    const savedPlans = JSON.parse(localStorage.getItem("mealPlans") || "{}");
+    const dayMeals = savedPlans[dateStr] || {};
     const types = ['breakfast', 'lunch', 'dinner'];
 
     // Skip already-selected meal types
-    const toFetch = types.filter(t => !savedMeals[t]);
+    const toFetch = types.filter(t => !dayMeals[t]);
     types.forEach(t => {
-      if (savedMeals[t]) setLoadingStates(prev => ({ ...prev, [t]: false }));
+      if (dayMeals[t]) setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: false } }));
     });
 
     if (toFetch.length === 0) return;
 
-    // Set loading only for types we're fetching
-    toFetch.forEach(t => setLoadingStates(prev => ({ ...prev, [t]: true })));
+    // Set loading
+    toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: true } })));
 
     // Fetch all in parallel
     const results = await Promise.allSettled(
       toFetch.map(type =>
         axios.get(`${API}/meals/personalized`, {
-          params: { meal_type: type, user_email: userEmail || undefined }
+          params: { meal_type: type, user_email: email || undefined }
         }).then(res => ({ type, meals: res.data.meals.map(pm => pm.meal) }))
       )
     );
 
-    // Deduplicate across types
+    // Deduplicate: avoid meals already selected on any day in the 3-day window
     const usedIds = new Set();
-    types.forEach(t => {
-      if (savedMeals[t]) usedIds.add(savedMeals[t].meal_id || savedMeals[t].id);
+    Object.values(savedPlans).forEach(dayPlan => {
+      Object.values(dayPlan || {}).forEach(m => {
+        if (m) usedIds.add(m.meal_id || m.id);
+      });
     });
 
     results.forEach(r => {
@@ -2115,34 +2175,49 @@ const HomePage = () => {
         const pick = meals.find(m => !usedIds.has(m.meal_id || m.id)) || meals[0];
         if (pick) {
           usedIds.add(pick.meal_id || pick.id);
-          setTopPicks(prev => ({ ...prev, [type]: pick }));
+          setTopPicksByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: pick } }));
         }
       }
       const type = r.status === 'fulfilled' ? r.value.type : null;
-      if (type) setLoadingStates(prev => ({ ...prev, [type]: false }));
+      if (type) setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: false } }));
     });
 
-    // Clear loading for any that failed
-    toFetch.forEach(t => setLoadingStates(prev => ({ ...prev, [t]: false })));
+    toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: false } })));
   }, []);
 
+  // Auto-fetch today on login
   useEffect(() => {
-    if (isLoggedIn) fetchAllTopPicks();
-  }, [isLoggedIn, fetchAllTopPicks]);
+    if (isLoggedIn) {
+      const todayStr = new Date().toISOString().split('T')[0];
+      fetchPicksForDate(todayStr);
+    }
+  }, [isLoggedIn, fetchPicksForDate]);
 
-  // Refresh unselected picks when coming back from profile edit
+  // Lazy-fetch when user switches to a future day tab
+  useEffect(() => {
+    if (activeTab !== 'today' && activeTab !== 'history' && activeDate) {
+      fetchPicksForDate(activeDate);
+    }
+  }, [activeTab, activeDate, fetchPicksForDate]);
+
+  // Refresh picks when coming back from profile edit
   useEffect(() => {
     if (location.state?.refreshPicks) {
-      topPicksFetched.current = false;
-      fetchAllTopPicks();
-      // Clear the state so it doesn't re-trigger
+      // Clear all fetched dates so they re-fetch with new preferences
+      fetchedDates.current.clear();
+      setTopPicksByDate({});
+      fetchPicksForDate(new Date().toISOString().split('T')[0]);
       window.history.replaceState({}, '');
     }
-  }, [location.state, fetchAllTopPicks]);
+  }, [location.state, fetchPicksForDate]);
+
+  // Derived state for the active tab
+  const activeTopPicks = topPicksByDate[activeDate] || {};
+  const activeLoading = loadingByDate[activeDate] || { breakfast: true, lunch: true, dinner: true };
 
   // Tick = add top pick to plan
   const handleTick = async (mealType) => {
-    const meal = topPicks[mealType];
+    const meal = activeTopPicks[mealType];
     if (!meal) return;
     const userEmail = localStorage.getItem("userEmail");
     if (userEmail) {
@@ -2212,8 +2287,8 @@ const HomePage = () => {
     return <PersonalizingScreen onDone={handlePersonalizingDone} />;
   }
 
-  // Show meal detail from home (i) icon — only on today tab
-  if (activeTab === 'today' && detailMeal) {
+  // Show meal detail from home (i) icon — works for any planning tab
+  if (activeTab !== 'history' && detailMeal) {
     return (
       <div className="app-container">
         <MealDetailPage
@@ -2225,8 +2300,8 @@ const HomePage = () => {
     );
   }
 
-  // Meal Selection Page (opened via X or Change) — only on today tab
-  if (activeTab === 'today' && selectedMealType) {
+  // Meal Selection Page (opened via X or Change) — works for any planning tab
+  if (activeTab !== 'history' && selectedMealType) {
     return (
       <div className="app-container">
         <SwipeInterface 
@@ -2242,9 +2317,9 @@ const HomePage = () => {
     <div className="app-container">
       <HomeContent
         userName={userName}
-        todaysMeals={todaysMeals}
-        topPicks={topPicks}
-        loadingStates={loadingStates}
+        todaysMeals={activeMeals}
+        topPicks={activeTopPicks}
+        loadingStates={activeLoading}
         onTick={handleTick}
         onSkip={handleSkip}
         onInfo={handleInfo}
