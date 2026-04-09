@@ -115,8 +115,8 @@ const BottomBar = () => {
 
 // Footer
 const Footer = () => (
-  <footer className="border-t border-border/40 mt-4 mb-20">
-    <div className="app-container py-4 text-center">
+  <footer className="border-t border-border/40 mt-2">
+    <div className="app-container py-3 text-center">
       <p className="text-sm text-muted-foreground">
         Food should nourish, not stress. Made with <span className="text-primary">care</span>.
       </p>
@@ -133,7 +133,7 @@ function AppContent({ isLoggedIn }) {
   return (
     <>
       {isLoggedIn && <TopBar />}
-      <main className={`flex-1 ${showBottomBar ? "pb-16" : ""}`}>
+      <main className={`${showBottomBar ? "pb-20" : ""}`}>
         <Routes>
           <Route path="/" element={<HomePage onBottomBarChange={setShowBottomBar} />} />
           <Route path="/history" element={<HistoryPage />} />
@@ -142,7 +142,7 @@ function AppContent({ isLoggedIn }) {
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </main>
-      {isLoggedIn && <Footer />}
+      {isLoggedIn && !showBottomBar && <Footer />}
       {showBottomBar && <BottomBar />}
     </>
   );
@@ -175,7 +175,7 @@ function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex flex-col">
       <BrowserRouter>
         <AppContent isLoggedIn={isLoggedIn} />
       </BrowserRouter>
