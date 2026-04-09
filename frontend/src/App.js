@@ -320,8 +320,10 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
       onComplete();
     } catch (err) {
       console.error("Profile save error:", err);
-      toast.error("Could not save. Please try again.");
-      setSaving(false);
+      if (err.name !== 'CanceledError') {
+        toast.error("Could not save. Please try again.");
+        setSaving(false);
+      }
     }
   };
 
@@ -2357,27 +2359,31 @@ const ProfilePage = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [showPersonalizing, setShowPersonalizing] = useState(false);
-  const userEmail = localStorage.getItem("userEmail");
-  const userName = localStorage.getItem("userName");
-  const memberId = localStorage.getItem("memberId");
+  const [userEmail] = useState(() => localStorage.getItem("userEmail"));
+  const [userName] = useState(() => localStorage.getItem("userName"));
+  const [memberId] = useState(() => localStorage.getItem("memberId"));
 
   const dietLabels = { VEGETARIAN: "Vegetarian", EGGETARIAN: "Egg lover", NON_VEG: "Non-Veg" };
   const foodRelLabels = { keeping_it_light: "Keeping it light", balanced: "Balanced", watching_sugar: "Watching sugar", food_is_joy: "Food makes me happy" };
   const cuisineLabels = { north_indian: "North Indian", south_indian: "South Indian", continental: "Continental", chinese_indo: "Indo-Chinese", chaat: "Chaat", gujarati: "Gujarati", italian: "Italian", mexican: "Mexican" };
 
-  const fetchMember = useCallback(async () => {
+  const fetchMember = useCallback(async (signal) => {
     if (!userEmail) { setLoading(false); return; }
     try {
-      const res = await axios.get(`${API}/member/by-email/${encodeURIComponent(userEmail)}`);
+      const res = await axios.get(`${API}/member/by-email/${encodeURIComponent(userEmail)}`, { signal });
       setMember(res.data.member);
     } catch (err) {
-      console.error("Error fetching member:", err);
+      if (err.name !== 'CanceledError') console.error("Error fetching member:", err);
     } finally {
       setLoading(false);
     }
   }, [userEmail]);
 
-  useEffect(() => { fetchMember(); }, [fetchMember]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMember(controller.signal);
+    return () => controller.abort();
+  }, [fetchMember]);
 
   const handleEditComplete = () => {
     setEditing(false);
