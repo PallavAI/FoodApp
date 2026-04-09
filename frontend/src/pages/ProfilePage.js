@@ -47,7 +47,7 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
     if (!memberId) { console.error("No memberId"); onComplete(); return; }
     setSaving(true);
     try {
-      await axios.put(`${API}/member/${memberId}/profile`, {
+      await axios.post(`${API}/member/${memberId}/profile`, {
         dietary_type: dietType,
         food_relationship: foodRelationship,
         preferred_cuisines: selectedCuisines,
