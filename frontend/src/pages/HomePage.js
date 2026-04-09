@@ -739,7 +739,7 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
             <X size={24} className="text-red-400" />
           </button>
           <button
-            onClick={onTick}
+            onClick={() => onTick(displayMeal)}
             className="w-14 h-14 rounded-full border-2 border-green-300 bg-green-50 flex items-center justify-center hover:border-green-500 hover:bg-green-100 transition-all"
             data-testid={`tick-${mealType}-btn`}
           >
@@ -1041,7 +1041,7 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
                 meal={topPicks[type]}
                 isSelected={!!todaysMeals[type]}
                 selectedMeal={todaysMeals[type]}
-                onTick={() => onTick(type)}
+                onTick={(meal) => onTick(type, meal)}
                 onSkip={() => onSkip(type)}
                 onInfo={(m) => onInfo(m, type)}
                 onChange={() => onChange(type)}
@@ -1075,7 +1075,7 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
                 meal={topPicks[type]}
                 isSelected={!!todaysMeals[type]}
                 selectedMeal={todaysMeals[type]}
-                onTick={() => onTick(type)}
+                onTick={(meal) => onTick(type, meal)}
                 onSkip={() => onSkip(type)}
                 onInfo={(m) => onInfo(m, type)}
                 onChange={() => onChange(type)}
@@ -1720,6 +1720,9 @@ const HomePage = ({ onBottomBarChange }) => {
     localStorage.setItem("mealPlans", JSON.stringify(plannedMeals));
   }, [plannedMeals]);
 
+  // Flag: restore from history must complete before fetching recommendations
+  const historyRestored = useRef(false);
+
   // Restore planned meals from history on login
   useEffect(() => {
     if (!userEmail || !isLoggedIn) return;
@@ -1727,11 +1730,14 @@ const HomePage = ({ onBottomBarChange }) => {
       try {
         const res = await axios.get(`${API}/history/${userEmail}`);
         const historyDays = res.data;
-        if (!historyDays || historyDays.length === 0) return;
+        if (!historyDays || historyDays.length === 0) {
+          historyRestored.current = true;
+          return;
+        }
 
         const tabs = getDayTabLabels();
         const planningDates = tabs.map(t => t.dateStr).filter(Boolean);
-        const restored = { ...plannedMeals };
+        const currentPlans = JSON.parse(localStorage.getItem("mealPlans") || "{}");
         let changed = false;
 
         for (const dayEntry of historyDays) {
@@ -1740,9 +1746,9 @@ const HomePage = ({ onBottomBarChange }) => {
 
           for (const meal of dayEntry.meals) {
             const type = meal.meal_type;
-            if (!restored[date]) restored[date] = { ...emptyDay };
-            if (!restored[date][type]) {
-              restored[date][type] = {
+            if (!currentPlans[date]) currentPlans[date] = { breakfast: null, lunch: null, dinner: null };
+            if (!currentPlans[date][type]) {
+              currentPlans[date][type] = {
                 meal_id: meal.meal_id,
                 meal_name: meal.meal_name,
                 image_url: meal.meal_image,
@@ -1752,9 +1758,15 @@ const HomePage = ({ onBottomBarChange }) => {
           }
         }
 
-        if (changed) setPlannedMeals(restored);
+        if (changed) {
+          // Save to localStorage FIRST so fetchPicksForDate reads the correct data
+          localStorage.setItem("mealPlans", JSON.stringify(currentPlans));
+          setPlannedMeals(currentPlans);
+        }
       } catch (e) {
-        // Silently fail - not critical
+        // Silently fail
+      } finally {
+        historyRestored.current = true;
       }
     };
     restoreFromHistory();
@@ -1872,6 +1884,16 @@ const HomePage = ({ onBottomBarChange }) => {
 
   const fetchPicksForDate = useCallback(async (dateStr) => {
     if (!dateStr || fetchedDates.current.has(dateStr)) return;
+
+    // Wait for history restore to complete before fetching
+    let attempts = 0;
+    while (!historyRestored.current && attempts < 20) {
+      await new Promise(r => setTimeout(r, 100));
+      attempts++;
+    }
+
+    // Re-check after restore (another effect might have fetched this date)
+    if (fetchedDates.current.has(dateStr)) return;
     fetchedDates.current.add(dateStr);
 
     const email = localStorage.getItem("userEmail");
@@ -1971,9 +1993,8 @@ const HomePage = ({ onBottomBarChange }) => {
   const activeTopPicks = topPicksByDate[activeDate] || {};
   const activeLoading = loadingByDate[activeDate] || { breakfast: true, lunch: true, dinner: true };
 
-  // Tick = add top pick to plan
-  const handleTick = async (mealType) => {
-    const meal = activeTopPicks[mealType];
+  // Tick = add displayed meal to plan
+  const handleTick = async (mealType, meal) => {
     if (!meal) return;
     const userEmail = localStorage.getItem("userEmail");
     if (userEmail) {
