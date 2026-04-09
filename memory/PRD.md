@@ -23,68 +23,54 @@ Build a food decision app that removes daily meal decision stress. The app focus
 2. **Meal Database**: 51+ Indian vegetarian meals (Breakfast, Lunch, Dinner)
 3. **Recommendation Engine V2**: Hybrid model (Behavior + Freshness + Diversity + Profile preferences)
 4. **Personalization Engine**: Track user actions (likes, skips, selections)
-5. **Button-based Meal Selection**: Select meal type, browse 5 options per batch
+5. **3-Day Meal Planning**: Plan meals for Today, Tomorrow, and Day+2
 6. **Meal Library**: Browse all available meals with filters
-7. **Meal History**: View past selections by date
+7. **Meal History**: View past selections (integrated into home tabs)
 8. **Admin Panel**: Hidden route at /admin for managing dishes + user analytics
 9. **Profile Setup**: 3-step onboarding wizard (Diet, Food Relationship, Cuisines)
-10. **Profile Edit → Home Redirect**: After editing profile, redirect to home with only unselected meals refreshed
 
 ### Non-Functional
 - Modern, minimal UI (Sukoon theme)
-- Calm, supportive design
-- Mobile responsive
-- Fast load times
+- Mobile-first responsive design (390px primary viewport)
+- Fast load times, lazy-loaded tab content
 
 ## What's Been Implemented
+
+### 3-Day Planning (In Progress)
+- [x] **Phase 1: Tab UI Foundation** — 4 horizontal tabs (Today, Tomorrow, Day+2, History) on home page
+- [x] Today tab works as existing meal planning (Top Pick cards for B/L/D)
+- [x] Tomorrow/Day+2 tabs show placeholder (ready for Phase 2)
+- [x] History tab shows past meals or empty state with "See all" link
+- [x] Header text changes per tab (greeting/planning/history)
+- [x] Navigation bar simplified to 3 items: Plan, All Meals, Profile
+- [ ] **Phase 2: Multi-day Planning** — Lazy-load recommendations for future days, per-day meal storage
+- [ ] **Phase 3: Cross-day Smart Engine** — Deduplication across days, fixation override
 
 ### Authentication
 - [x] Name and Email login/registration
 - [x] localStorage session persistence
-- [x] Case-insensitive email handling
 
 ### Recommendation Engine V2
 - [x] Behavior Score (likes, progressive skips)
 - [x] Freshness Score (recency)
 - [x] Diversity Filter for variety in top 5
-- [x] Soft Day Hint for new users
-- [x] Profile preference boost (dietary, cuisines)
+- [x] Profile preference boost
 
 ### Admin Panel (Complete)
-- [x] Hidden route at /admin
-- [x] Admin login with JWT auth (pallav.modi@gmail.com only)
-- [x] Tab-based UI: Analytics | Add Dish
-- [x] Analytics Dashboard with user metrics
-- [x] Add Dish form with image upload
-- [x] Token persistence and logout
-
-### Image System
-- [x] Relative URL paths (/api/images/...)
-- [x] Local image priority over DB URLs
-- [x] Admin-uploaded images served from backend/static/images/
+- [x] Hidden route at /admin with JWT auth
+- [x] Analytics Dashboard + Add Dish form
 
 ### Personalization & Profile
-- [x] Action tracking (like/skip/select)
-- [x] User preferences computation
-- [x] Members collection for preference storage
-- [x] Member dislikes collection with validation
 - [x] Profile Setup Screen: 3-step onboarding
-- [x] Profile Page at /profile: View and edit saved preferences
-- [x] Profile Edit → Home Redirect: After editing, navigate to / with refreshPicks flag
-- [x] Selective recommendation refresh: Only unselected meals get new picks after profile edit
-- [x] Selected meals preserved through profile edit flow
+- [x] Profile Page at /profile with edit capability
+- [x] Profile Edit → Home Redirect with selective recommendation refresh
 
 ### UI/UX
-- [x] Welcome/onboarding screen for new users
-- [x] Profile Setup wizard (shown once, after welcome)
+- [x] Welcome/onboarding screen
 - [x] Home Page with Top Pick cards per meal type
-- [x] Plan Complete summary card with nutrition totals
-- [x] 5 recommendations per batch
-- [x] Nutrition tags on cards and meal detail
-- [x] Full recipe display (ingredients + steps)
+- [x] Swipe-based meal selection page
 - [x] Mobile responsive layout
 - [x] Open Graph meta tags for social sharing
-- [x] WhatsApp share button
 
 ## API Endpoints
 
@@ -100,44 +86,40 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - `POST /api/admin/login` - Admin authentication
 - `GET /api/admin/verify` - Verify admin token
 - `POST /api/admin/dishes` - Add new dish
-- `GET /api/admin/dishes` - List all dishes
 - `GET /api/admin/analytics` - User analytics
 
 ### History & Actions
 - `POST /api/history` - Save meal selection
 - `GET /api/history/{user_email}` - Get user history
 - `POST /api/actions` - Save user action
-- `GET /api/actions/{user_email}/preferences` - Get preferences
 
 ### Members & Profile
-- `GET /api/member/by-email/{email}` - Get member by user email
+- `GET /api/member/by-email/{email}` - Get member
 - `POST /api/member/{member_id}/profile` - Save preferences
-- `POST /api/member/{member_id}/dislikes` - Add ingredient dislike
-- `DELETE /api/member/{member_id}/dislikes/{ingredient}` - Remove dislike
 
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, lucide-react
 - **Backend**: FastAPI, Python, Pydantic, pymongo
 - **Database**: MongoDB
 - **Auth**: JWT (admin panel)
-- **Domain**: khanafix.com
 
 ## Prioritized Backlog
 
-### P0 (Next)
-- [ ] Connect `member_dislikes` to recommendation engine (filter out meals with disliked ingredients)
+### P0 (In Progress)
+- [ ] Phase 2: Multi-day planning (lazy-load recommendations for tomorrow/day+2, per-day meal storage)
+- [ ] Phase 3: Cross-day smart engine (dedup across days, fixation override for 3-4x repeat picks)
 
-### P1 (Upcoming)
+### P1 (Next)
+- [ ] Connect `member_dislikes` to recommendation engine
 - [ ] Train and A/B test ML model (collaborative filtering)
 
 ### P2 (Future)
 - [ ] "Couple Mode" for meal planning for two
 - [ ] Weekly meal planning view
 - [ ] Grocery list generation
-- [ ] Share "Today's Plan" via WhatsApp (formatted card)
 
 ### Refactoring (Recommended)
-- [ ] Break App.js (~3325 lines) into separate page components
+- [ ] Break App.js (~3500 lines) into separate page components
 - [ ] Split server.py (~3064 lines) into FastAPI routers
 
 ## Credentials
@@ -145,4 +127,4 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - **Admin Panel**: pallav.modi@gmail.com / Khuma83@
 
 ---
-*Last Updated: April 2026 - Profile Edit → Home Redirect feature complete*
+*Last Updated: April 2026 - Phase 1 (3-Day Tab UI) Complete*
