@@ -991,7 +991,7 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
         <img
           src={displayMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
           alt={displayMeal.meal_name}
-          className="w-full aspect-square object-cover"
+          className="w-full aspect-[4/3] object-cover"
           loading="lazy"
         />
 
@@ -1526,10 +1526,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
     if (currentIndex < displayedMeals.length - 1) {
       // Not at last card, just move to next
       setCurrentIndex(prev => prev + 1);
-      toast("Skipped!", { icon: <X size={18} /> });
     } else {
       // At last card and skipping - show "Get More" or "No More" screen
-      toast("Skipped!", { icon: <X size={18} /> });
       if (refreshCount < maxRefreshes) {
         setShowGetMore(true);
       } else {
@@ -1869,36 +1867,46 @@ const HomePage = () => {
     });
   };
 
-  // Fetch top picks for home page (1 per meal type)
+  // Fetch top picks for home page (1 per meal type, deduplicated)
   const [topPicks, setTopPicks] = useState({ breakfast: null, lunch: null, dinner: null });
   const [loadingStates, setLoadingStates] = useState({ breakfast: true, lunch: true, dinner: true });
 
-  const fetchTopPick = useCallback(async (mealType) => {
-    setLoadingStates(prev => ({ ...prev, [mealType]: true }));
-    try {
-      const userEmail = localStorage.getItem("userEmail");
-      const response = await axios.get(`${API}/meals/personalized`, {
-        params: { meal_type: mealType, user_email: userEmail || undefined }
-      });
-      const meals = response.data.meals.map(pm => pm.meal);
-      if (meals.length > 0) {
-        setTopPicks(prev => ({ ...prev, [mealType]: meals[0] }));
+  const fetchAllTopPicks = useCallback(async () => {
+    const userEmail = localStorage.getItem("userEmail");
+    const usedIds = new Set();
+    const types = ['breakfast', 'lunch', 'dinner'];
+
+    for (const type of types) {
+      if (todaysMeals[type]) {
+        usedIds.add(todaysMeals[type].meal_id || todaysMeals[type].id);
+        setLoadingStates(prev => ({ ...prev, [type]: false }));
+        continue;
       }
-    } catch (err) {
-      console.error(`Error fetching ${mealType} top pick:`, err);
-    } finally {
-      setLoadingStates(prev => ({ ...prev, [mealType]: false }));
+      setLoadingStates(prev => ({ ...prev, [type]: true }));
+      try {
+        const response = await axios.get(`${API}/meals/personalized`, {
+          params: { meal_type: type, user_email: userEmail || undefined }
+        });
+        const meals = response.data.meals.map(pm => pm.meal);
+        // Pick the first meal not already used by another type
+        const pick = meals.find(m => !usedIds.has(m.meal_id || m.id)) || meals[0];
+        if (pick) {
+          usedIds.add(pick.meal_id || pick.id);
+          setTopPicks(prev => ({ ...prev, [type]: pick }));
+        }
+      } catch (err) {
+        console.error(`Error fetching ${type} top pick:`, err);
+      } finally {
+        setLoadingStates(prev => ({ ...prev, [type]: false }));
+      }
     }
-  }, []);
+  }, [todaysMeals]);
 
   useEffect(() => {
     if (isLoggedIn) {
-      ['breakfast', 'lunch', 'dinner'].forEach(type => {
-        if (!todaysMeals[type]) fetchTopPick(type);
-        else setLoadingStates(prev => ({ ...prev, [type]: false }));
-      });
+      fetchAllTopPicks();
     }
-  }, [isLoggedIn, fetchTopPick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isLoggedIn, fetchAllTopPicks]);
 
   // Tick = add top pick to plan
   const handleTick = async (mealType) => {
