@@ -1503,11 +1503,11 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   };
 
   useEffect(() => {
+    let cancelled = false;
     const fetchMeals = async () => {
       try {
         setLoading(true);
         
-        // Use personalized endpoint
         const userEmail = localStorage.getItem("userEmail");
         const response = await axios.get(`${API}/meals/personalized`, {
           params: {
@@ -1516,10 +1516,11 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
           }
         });
         
+        if (cancelled) return;
+
         const { meals: personalizedMeals, user_has_history, has_new_dishes } = response.data;
         setIsPersonalized(user_has_history || has_new_dishes);
         
-        // Extract meals and store reasons
         const mealsOnly = personalizedMeals.map(pm => pm.meal);
         const reasons = {};
         personalizedMeals.forEach(pm => {
@@ -1534,20 +1535,19 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         
         setAllMeals(mealsOnly);
         setMealReasons(reasons);
-        // Take first 5 for display (already sorted by score with diversity)
         const displayMeals = mealsOnly.slice(0, mealsPerBatch);
         setDisplayedMeals(displayMeals);
         
-        // Track these meals as seen
         trackSeenMeals(displayMeals);
       } catch (e) {
         console.error("Error fetching meals:", e);
-        toast.error("Couldn't load meals");
+        if (!cancelled) toast.error("Couldn't load meals");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchMeals();
+    return () => { cancelled = true; };
   }, [mealType]);
 
   const handleLike = async () => {
@@ -1921,32 +1921,44 @@ const HomePage = () => {
 
     const userEmail = localStorage.getItem("userEmail");
     const savedMeals = JSON.parse(localStorage.getItem("todaysMeals") || "{}");
-    const usedIds = new Set();
     const types = ['breakfast', 'lunch', 'dinner'];
 
-    for (const type of types) {
-      if (savedMeals[type]) {
-        usedIds.add(savedMeals[type].meal_id || savedMeals[type].id);
-        setLoadingStates(prev => ({ ...prev, [type]: false }));
-        continue;
-      }
-      setLoadingStates(prev => ({ ...prev, [type]: true }));
-      try {
-        const response = await axios.get(`${API}/meals/personalized`, {
+    // Skip already-selected meal types
+    const toFetch = types.filter(t => !savedMeals[t]);
+    types.forEach(t => {
+      if (savedMeals[t]) setLoadingStates(prev => ({ ...prev, [t]: false }));
+    });
+
+    // Fetch all in parallel
+    const results = await Promise.allSettled(
+      toFetch.map(type =>
+        axios.get(`${API}/meals/personalized`, {
           params: { meal_type: type, user_email: userEmail || undefined }
-        });
-        const meals = response.data.meals.map(pm => pm.meal);
+        }).then(res => ({ type, meals: res.data.meals.map(pm => pm.meal) }))
+      )
+    );
+
+    // Deduplicate across types
+    const usedIds = new Set();
+    types.forEach(t => {
+      if (savedMeals[t]) usedIds.add(savedMeals[t].meal_id || savedMeals[t].id);
+    });
+
+    results.forEach(r => {
+      if (r.status === 'fulfilled') {
+        const { type, meals } = r.value;
         const pick = meals.find(m => !usedIds.has(m.meal_id || m.id)) || meals[0];
         if (pick) {
           usedIds.add(pick.meal_id || pick.id);
           setTopPicks(prev => ({ ...prev, [type]: pick }));
         }
-      } catch (err) {
-        console.error(`Error fetching ${type} top pick:`, err);
-      } finally {
-        setLoadingStates(prev => ({ ...prev, [type]: false }));
       }
-    }
+      const type = r.status === 'fulfilled' ? r.value.type : null;
+      if (type) setLoadingStates(prev => ({ ...prev, [type]: false }));
+    });
+
+    // Clear loading for any that failed
+    toFetch.forEach(t => setLoadingStates(prev => ({ ...prev, [t]: false })));
   }, []);
 
   useEffect(() => {
