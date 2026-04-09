@@ -127,3 +127,13 @@ html {
     background-color: hsl(var(--primary) / 0.2);
     color: hsl(var(--foreground));
 }
+
+
+/* Hide scrollbar for tabs */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

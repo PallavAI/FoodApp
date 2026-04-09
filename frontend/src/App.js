@@ -628,17 +628,7 @@ const Navigation = () => {
               size="sm"
             >
               <HomeIcon size={18} strokeWidth={1.5} />
-              <span className="ml-2 hidden sm:inline">Today</span>
-            </Button>
-          </Link>
-          <Link to="/history" data-testid="nav-history">
-            <Button 
-              variant={location.pathname === "/history" ? "secondary" : "ghost"}
-              className="rounded-full px-3 sm:px-4"
-              size="sm"
-            >
-              <History size={18} strokeWidth={1.5} />
-              <span className="ml-2 hidden sm:inline">History</span>
+              <span className="ml-2 hidden sm:inline">Plan</span>
             </Button>
           </Link>
           <Link to="/library" data-testid="nav-library">
@@ -1152,12 +1142,161 @@ const MealDisplaySection = ({ todaysMeals }) => {
   );
 };
 
+// Helper to get tab labels for 3-day planning
+const getDayTabLabels = () => {
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const dayAfter = new Date(today);
+  dayAfter.setDate(dayAfter.getDate() + 2);
+
+  const formatShort = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  return [
+    { key: 'today', label: 'Today', dateStr: today.toISOString().split('T')[0] },
+    { key: 'tomorrow', label: formatShort(tomorrow), dateStr: tomorrow.toISOString().split('T')[0] },
+    { key: 'dayAfter', label: formatShort(dayAfter), dateStr: dayAfter.toISOString().split('T')[0] },
+    { key: 'history', label: 'History', dateStr: null },
+  ];
+};
+
+// Day Tabs Component
+const DayTabs = ({ activeTab, onTabChange }) => {
+  const tabs = getDayTabLabels();
+  return (
+    <div className="flex gap-2.5 overflow-x-auto pb-2 mb-4 no-scrollbar" data-testid="day-tabs">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          onClick={() => onTabChange(tab.key)}
+          className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-colors flex-shrink-0 ${
+            activeTab === tab.key
+              ? 'bg-primary text-white shadow-md shadow-primary/30'
+              : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
+          }`}
+          data-testid={`tab-${tab.key}`}
+        >
+          {tab.key === 'history' && <History size={14} className="inline mr-1.5 -mt-0.5" />}
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+// Future Day Placeholder (Tomorrow / Day After)
+const FutureDayPlaceholder = ({ dayLabel }) => {
+  return (
+    <div className="text-center py-16 px-6" data-testid="future-day-placeholder">
+      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+        <Calendar size={28} className="text-primary" strokeWidth={1.5} />
+      </div>
+      <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'Playfair Display, serif' }}>
+        Plan for {dayLabel}
+      </h3>
+      <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+        Recommendations will appear here in Phase 2. For now, focus on today's meals!
+      </p>
+    </div>
+  );
+};
+
+// History Tab Placeholder
+const HistoryTabContent = () => {
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const userEmail = localStorage.getItem("userEmail");
+
+  useEffect(() => {
+    const fetchHistory = async () => {
+      if (!userEmail) { setLoading(false); return; }
+      try {
+        const response = await axios.get(`${API}/history/${userEmail}`);
+        // Show only last 7 days
+        setHistory((response.data || []).slice(0, 7));
+      } catch (e) {
+        console.error("Error fetching history:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchHistory();
+  }, [userEmail]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-16" data-testid="history-tab-loading">
+        <RefreshCw size={24} className="animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (history.length === 0) {
+    return (
+      <div className="text-center py-16 px-6" data-testid="history-tab-empty">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+          <History size={28} className="text-primary" strokeWidth={1.5} />
+        </div>
+        <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'Playfair Display, serif' }}>
+          No history yet
+        </h3>
+        <p className="text-sm text-muted-foreground">Your past meal selections will appear here.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid="history-tab-content">
+      <h3 className="text-lg font-bold text-foreground mb-4" style={{ fontFamily: 'Playfair Display, serif' }}>
+        Recent Meals
+      </h3>
+      {history.map((dayGroup, idx) => (
+        <div key={dayGroup.date || idx} className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary/70 mb-2">
+            {dayGroup.date === new Date().toISOString().split('T')[0] ? 'Today' :
+             dayGroup.date === (() => { const d = new Date(); d.setDate(d.getDate()-1); return d.toISOString().split('T')[0]; })() ? 'Yesterday' :
+             new Date(dayGroup.date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}
+          </p>
+          {(dayGroup.meals || []).map((meal, mIdx) => (
+            <div key={mIdx} className="flex items-center gap-3 py-3 border-b border-border/30 last:border-0">
+              <img
+                src={meal.meal_image || `${API}/images/${(meal.meal_name || '').toLowerCase().replace(/\s+/g, '_')}.jpg`}
+                alt={meal.meal_name}
+                className="w-11 h-11 rounded-xl object-cover bg-muted"
+                onError={(e) => { e.target.style.display = 'none'; }}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-primary/70">{meal.meal_type}</p>
+                <p className="text-sm font-semibold text-foreground truncate">{meal.meal_name}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <Link to="/history" className="block text-center text-sm font-semibold text-primary py-3 mt-2" data-testid="see-all-history">
+        See all history &rarr;
+      </Link>
+    </div>
+  );
+};
+
 // Home Page Content - shows greeting, banner, meal display, and 3 meal cards
-const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, onSkip, onInfo, onChange }) => {
+const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, onSkip, onInfo, onChange, activeTab, onTabChange }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
+  const tabs = getDayTabLabels();
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+
+  // Get heading text based on active tab
+  const getTabHeading = () => {
+    if (activeTab === 'today') return { sub: getDayOfWeek(), main: `${greeting.text}${userName ? `, ${userName}` : ''}` };
+    if (activeTab === 'history') return { sub: 'Your Journey', main: 'Meal History' };
+    const tabInfo = tabs.find(t => t.key === activeTab);
+    return { sub: `Planning for ${tabInfo?.label || ''}`, main: 'What about next?' };
+  };
+
+  const heading = getTabHeading();
 
   return (
     <div className="px-5 py-6 pb-24 max-w-md mx-auto" data-testid="home-content">
@@ -1167,41 +1306,59 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
           <GreetingIcon size={20} className="text-primary" strokeWidth={1.5} />
         </div>
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[2px] text-primary/70">{getDayOfWeek()}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[2px] text-primary/70">{heading.sub}</p>
           <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'Playfair Display, serif' }}>
-            {greeting.text}{userName ? `, ${userName}` : ''}
+            {heading.main}
           </h1>
         </div>
       </div>
 
-      {/* Banner */}
-      <div className="flex items-center gap-3 bg-white border border-border/40 rounded-2xl px-4 py-3 mb-5 animate-fade-in-up" data-testid="reco-banner">
-        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-          <Sparkles size={14} className="text-primary" />
-        </div>
-        <p className="text-xs text-foreground/70"><span className="font-semibold text-foreground">Today's picks, just for you.</span></p>
-      </div>
+      {/* Day Tabs */}
+      <DayTabs activeTab={activeTab} onTabChange={onTabChange} />
 
-      {/* Meal Display Section */}
-      <MealDisplaySection todaysMeals={todaysMeals} />
+      {/* Today Tab Content */}
+      {activeTab === 'today' && (
+        <>
+          {/* Banner */}
+          <div className="flex items-center gap-3 bg-white border border-border/40 rounded-2xl px-4 py-3 mb-5 animate-fade-in-up" data-testid="reco-banner">
+            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Sparkles size={14} className="text-primary" />
+            </div>
+            <p className="text-xs text-foreground/70"><span className="font-semibold text-foreground">Today's picks, just for you.</span></p>
+          </div>
 
-      {/* 3 Meal Cards */}
-      <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-        {['breakfast', 'lunch', 'dinner'].map((type) => (
-          <HomeMealCard
-            key={type}
-            mealType={type}
-            meal={topPicks[type]}
-            isSelected={!!todaysMeals[type]}
-            selectedMeal={todaysMeals[type]}
-            onTick={() => onTick(type)}
-            onSkip={() => onSkip(type)}
-            onInfo={(m) => onInfo(m, type)}
-            onChange={() => onChange(type)}
-            loading={loadingStates[type]}
-          />
-        ))}
-      </div>
+          {/* Meal Display Section */}
+          <MealDisplaySection todaysMeals={todaysMeals} />
+
+          {/* 3 Meal Cards */}
+          <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+            {['breakfast', 'lunch', 'dinner'].map((type) => (
+              <HomeMealCard
+                key={type}
+                mealType={type}
+                meal={topPicks[type]}
+                isSelected={!!todaysMeals[type]}
+                selectedMeal={todaysMeals[type]}
+                onTick={() => onTick(type)}
+                onSkip={() => onSkip(type)}
+                onInfo={(m) => onInfo(m, type)}
+                onChange={() => onChange(type)}
+                loading={loadingStates[type]}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Tomorrow / Day After Placeholder */}
+      {(activeTab === 'tomorrow' || activeTab === 'dayAfter') && (
+        <FutureDayPlaceholder dayLabel={tabs.find(t => t.key === activeTab)?.label || ''} />
+      )}
+
+      {/* History Tab */}
+      {activeTab === 'history' && (
+        <HistoryTabContent />
+      )}
     </div>
   );
 };
@@ -1791,6 +1948,7 @@ const HomePage = () => {
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem("userEmail") || "");
   const [selectedMealType, setSelectedMealType] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName") && !!localStorage.getItem("userEmail"));
+  const [activeTab, setActiveTab] = useState('today');
   const [showWelcomeOnboarding, setShowWelcomeOnboarding] = useState(false);
   const [showProfileSetup, setShowProfileSetup] = useState(false);
   const [showPersonalizing, setShowPersonalizing] = useState(false);
@@ -2054,8 +2212,8 @@ const HomePage = () => {
     return <PersonalizingScreen onDone={handlePersonalizingDone} />;
   }
 
-  // Show meal detail from home (i) icon
-  if (detailMeal) {
+  // Show meal detail from home (i) icon — only on today tab
+  if (activeTab === 'today' && detailMeal) {
     return (
       <div className="app-container">
         <MealDetailPage
@@ -2067,8 +2225,8 @@ const HomePage = () => {
     );
   }
 
-  // Meal Selection Page (opened via X or Change)
-  if (selectedMealType) {
+  // Meal Selection Page (opened via X or Change) — only on today tab
+  if (activeTab === 'today' && selectedMealType) {
     return (
       <div className="app-container">
         <SwipeInterface 
@@ -2091,6 +2249,8 @@ const HomePage = () => {
         onSkip={handleSkip}
         onInfo={handleInfo}
         onChange={handleChange}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
       />
     </div>
   );
