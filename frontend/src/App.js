@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
@@ -1931,6 +1931,11 @@ const HomePage = () => {
       if (savedMeals[t]) setLoadingStates(prev => ({ ...prev, [t]: false }));
     });
 
+    if (toFetch.length === 0) return;
+
+    // Set loading only for types we're fetching
+    toFetch.forEach(t => setLoadingStates(prev => ({ ...prev, [t]: true })));
+
     // Fetch all in parallel
     const results = await Promise.allSettled(
       toFetch.map(type =>
@@ -1966,6 +1971,16 @@ const HomePage = () => {
   useEffect(() => {
     if (isLoggedIn) fetchAllTopPicks();
   }, [isLoggedIn, fetchAllTopPicks]);
+
+  // Refresh unselected picks when coming back from profile edit
+  useEffect(() => {
+    if (location.state?.refreshPicks) {
+      topPicksFetched.current = false;
+      fetchAllTopPicks();
+      // Clear the state so it doesn't re-trigger
+      window.history.replaceState({}, '');
+    }
+  }, [location.state, fetchAllTopPicks]);
 
   // Tick = add top pick to plan
   const handleTick = async (mealType) => {
@@ -2355,6 +2370,7 @@ const LibraryPage = () => {
 
 // Profile Page - View and edit preferences
 const ProfilePage = () => {
+  const navigate = useNavigate();
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -2392,9 +2408,8 @@ const ProfilePage = () => {
 
   const handlePersonalizingDone = useCallback(() => {
     setShowPersonalizing(false);
-    setLoading(true);
-    fetchMember();
-  }, [fetchMember]);
+    navigate("/", { state: { refreshPicks: true } });
+  }, [navigate]);
 
   if (!userEmail) {
     return (
