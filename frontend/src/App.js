@@ -124,6 +124,29 @@ const Footer = () => (
   </footer>
 );
 
+// Main App Content (needs to be inside BrowserRouter for useLocation)
+function AppContent({ isLoggedIn }) {
+  const location = useLocation();
+  const isHomePage = location.pathname === "/";
+
+  return (
+    <>
+      {isLoggedIn && <TopBar />}
+      <main className={`flex-1 ${isLoggedIn && isHomePage ? "pb-16" : ""}`}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/library" element={<LibraryPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </main>
+      {isLoggedIn && <Footer />}
+      {isLoggedIn && isHomePage && <BottomBar />}
+    </>
+  );
+}
+
 // Main App
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
@@ -153,18 +176,7 @@ function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <BrowserRouter>
-        {isLoggedIn && <TopBar />}
-        <main className={`flex-1 ${isLoggedIn ? "pb-16" : ""}`}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/library" element={<LibraryPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/admin" element={<AdminPage />} />
-          </Routes>
-        </main>
-        {isLoggedIn && <Footer />}
-        {isLoggedIn && <BottomBar />}
+        <AppContent isLoggedIn={isLoggedIn} />
       </BrowserRouter>
       <Toaster position="bottom-center" richColors />
     </div>
