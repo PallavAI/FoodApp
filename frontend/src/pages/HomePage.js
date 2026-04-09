@@ -1755,6 +1755,39 @@ const HomePage = ({ onBottomBarChange }) => {
     localStorage.setItem("mealPlans", JSON.stringify(plannedMeals));
   }, [plannedMeals]);
 
+  // Enrich any cached meals that are missing full details (calories, protein, etc.)
+  const enrichedRef = useRef(false);
+  useEffect(() => {
+    if (enrichedRef.current) return;
+    const enrichMeals = async () => {
+      const incomplete = [];
+      for (const [date, dayMeals] of Object.entries(plannedMeals)) {
+        for (const [type, meal] of Object.entries(dayMeals)) {
+          if (meal && meal.meal_id && meal.calories === undefined) {
+            incomplete.push({ date, type, meal_id: meal.meal_id });
+          }
+        }
+      }
+      if (incomplete.length === 0) return;
+      enrichedRef.current = true;
+      const results = await Promise.all(
+        incomplete.map(({ meal_id }) => axios.get(`${API}/meals/${meal_id}`).catch(() => null))
+      );
+      setPlannedMeals(prev => {
+        const updated = { ...prev };
+        for (let i = 0; i < incomplete.length; i++) {
+          const { date, type } = incomplete[i];
+          const fullMeal = results[i]?.data;
+          if (fullMeal && updated[date]?.[type]) {
+            updated[date] = { ...updated[date], [type]: { ...updated[date][type], ...fullMeal } };
+          }
+        }
+        return updated;
+      });
+    };
+    enrichMeals();
+  }, [plannedMeals]);
+
   // Flag: restore from history must complete before fetching recommendations
   const historyRestored = useRef(false);
 
