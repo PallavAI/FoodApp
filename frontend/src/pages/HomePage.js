@@ -1392,7 +1392,7 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
 };
 
 // Swipe Interface Component
-const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
+const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] }) => {
   const [allMeals, setAllMeals] = useState([]);
   const [displayedMeals, setDisplayedMeals] = useState([]);
   const [mealReasons, setMealReasons] = useState({});
@@ -1461,10 +1461,12 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
         setLoading(true);
         
         const userEmail = localStorage.getItem("userEmail");
+        const excludeParam = excludeMealIds.length > 0 ? excludeMealIds.join(',') : undefined;
         const response = await axios.get(`${API}/meals/personalized`, {
           params: {
             meal_type: mealType,
-            user_email: userEmail || undefined
+            user_email: userEmail || undefined,
+            exclude_meal_ids: excludeParam
           }
         });
         
@@ -2042,36 +2044,29 @@ const HomePage = ({ onBottomBarChange }) => {
     // Set loading
     toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: true } })));
 
-    // Fetch all in parallel
-    const results = await Promise.allSettled(
-      toFetch.map(type =>
-        axios.get(`${API}/meals/personalized`, {
-          params: { meal_type: type, user_email: email || undefined, exclude_meal_ids: excludeParam }
-        }).then(res => ({ type, meals: res.data.meals.map(pm => pm.meal) }))
-      )
-    );
-
-    // Deduplicate within this date's picks
-    const usedIds = new Set([...excludeIds]);
-    // Also add this date's already-selected meals
+    // Fetch sequentially so each type excludes what was picked for previous types on this day
+    const sameDayExcludeIds = new Set([...excludeIds]);
+    // Add this date's already-selected meals
     Object.values(dayMeals || {}).forEach(m => {
-      if (m) usedIds.add(m.meal_id || m.id);
+      if (m) sameDayExcludeIds.add(m.meal_id || m.id);
     });
 
-    results.forEach(r => {
-      if (r.status === 'fulfilled') {
-        const { type, meals } = r.value;
-        const pick = meals.find(m => !usedIds.has(m.meal_id || m.id)) || meals[0];
+    for (const type of toFetch) {
+      setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: true } }));
+      try {
+        const sameDayExcludeParam = sameDayExcludeIds.size > 0 ? [...sameDayExcludeIds].join(',') : undefined;
+        const res = await axios.get(`${API}/meals/personalized`, {
+          params: { meal_type: type, user_email: email || undefined, exclude_meal_ids: sameDayExcludeParam }
+        });
+        const meals = res.data.meals.map(pm => pm.meal);
+        const pick = meals.find(m => !sameDayExcludeIds.has(m.meal_id || m.id)) || meals[0];
         if (pick) {
-          usedIds.add(pick.meal_id || pick.id);
+          sameDayExcludeIds.add(pick.meal_id || pick.id);
           setTopPicksByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: pick } }));
         }
-      }
-      const type = r.status === 'fulfilled' ? r.value.type : null;
-      if (type) setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: false } }));
-    });
-
-    toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: false } })));
+      } catch (e) { /* silent */ }
+      setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: false } }));
+    }
   }, [topPicksByDate]);
 
   // Auto-fetch today on login
@@ -2199,12 +2194,24 @@ const HomePage = ({ onBottomBarChange }) => {
 
   // Meal Selection Page (opened via X or Change) — works for any planning tab
   if (activeTab !== 'history' && selectedMealType) {
+    // Collect meal IDs from other types on the same day to exclude from swipe
+    const sameDayExcludeIds = [];
+    const dayMeals = plannedMeals[activeDate] || {};
+    const dayPicks = topPicksByDate[activeDate] || {};
+    ['breakfast', 'lunch', 'dinner'].forEach(t => {
+      if (t !== selectedMealType) {
+        const m = dayMeals[t] || dayPicks[t];
+        if (m) sameDayExcludeIds.push(m.meal_id || m.id);
+      }
+    });
+
     return (
       <div className="app-container">
         <SwipeInterface 
           mealType={selectedMealType}
           onBack={() => setSelectedMealType(null)}
           onMealSelected={handleMealSelected}
+          excludeMealIds={sameDayExcludeIds}
         />
       </div>
     );
