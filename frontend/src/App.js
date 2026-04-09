@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -1870,15 +1870,20 @@ const HomePage = () => {
   // Fetch top picks for home page (1 per meal type, deduplicated)
   const [topPicks, setTopPicks] = useState({ breakfast: null, lunch: null, dinner: null });
   const [loadingStates, setLoadingStates] = useState({ breakfast: true, lunch: true, dinner: true });
+  const topPicksFetched = useRef(false);
 
   const fetchAllTopPicks = useCallback(async () => {
+    if (topPicksFetched.current) return;
+    topPicksFetched.current = true;
+
     const userEmail = localStorage.getItem("userEmail");
+    const savedMeals = JSON.parse(localStorage.getItem("todaysMeals") || "{}");
     const usedIds = new Set();
     const types = ['breakfast', 'lunch', 'dinner'];
 
     for (const type of types) {
-      if (todaysMeals[type]) {
-        usedIds.add(todaysMeals[type].meal_id || todaysMeals[type].id);
+      if (savedMeals[type]) {
+        usedIds.add(savedMeals[type].meal_id || savedMeals[type].id);
         setLoadingStates(prev => ({ ...prev, [type]: false }));
         continue;
       }
@@ -1888,7 +1893,6 @@ const HomePage = () => {
           params: { meal_type: type, user_email: userEmail || undefined }
         });
         const meals = response.data.meals.map(pm => pm.meal);
-        // Pick the first meal not already used by another type
         const pick = meals.find(m => !usedIds.has(m.meal_id || m.id)) || meals[0];
         if (pick) {
           usedIds.add(pick.meal_id || pick.id);
@@ -1900,12 +1904,10 @@ const HomePage = () => {
         setLoadingStates(prev => ({ ...prev, [type]: false }));
       }
     }
-  }, [todaysMeals]);
+  }, []);
 
   useEffect(() => {
-    if (isLoggedIn) {
-      fetchAllTopPicks();
-    }
+    if (isLoggedIn) fetchAllTopPicks();
   }, [isLoggedIn, fetchAllTopPicks]);
 
   // Tick = add top pick to plan
