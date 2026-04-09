@@ -869,12 +869,12 @@ const getDayTabLabels = () => {
 const DayTabs = ({ activeTab, onTabChange }) => {
   const tabs = getDayTabLabels();
   return (
-    <div className="flex gap-2.5 overflow-x-auto pb-2 mb-4 no-scrollbar" data-testid="day-tabs">
+    <div className="flex gap-1.5 overflow-x-auto pb-2 mb-4 no-scrollbar" data-testid="day-tabs">
       {tabs.map((tab) => (
         <button
           key={tab.key}
           onClick={() => onTabChange(tab.key)}
-          className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-colors flex-shrink-0 ${
+          className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors flex-shrink-0 ${
             activeTab === tab.key
               ? 'bg-primary text-white shadow-md shadow-primary/30'
               : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
