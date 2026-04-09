@@ -164,9 +164,21 @@ function AppContent({ isLoggedIn }) {
   );
 }
 
+// App version — bump this to force all existing users to re-login on next visit
+const APP_VERSION = "2.0";
+
 // Main App
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("userName"));
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    // Version check: if version changed, clear all cached data and force fresh start
+    const storedVersion = localStorage.getItem("appVersion");
+    if (storedVersion !== APP_VERSION) {
+      localStorage.clear();
+      localStorage.setItem("appVersion", APP_VERSION);
+      return false;
+    }
+    return !!localStorage.getItem("userName");
+  });
 
   // Seed database once on app startup
   useEffect(() => {

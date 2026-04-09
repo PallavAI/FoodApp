@@ -352,3 +352,39 @@ async def admin_analytics(token: str):
         },
         "users": user_analytics,
     }
+
+
+
+@router.post("/admin/reset-users")
+async def admin_reset_all_user_activity(token: str = ""):
+    """Reset all user activity data for V2 launch. Keeps user accounts and member profiles intact."""
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    history_result = await db.meal_history.delete_many({})
+    actions_result = await db.user_actions.delete_many({})
+
+    # Clear user_seen_meals if it exists
+    seen_result_count = 0
+    try:
+        seen_result = await db.user_seen_meals.delete_many({})
+        seen_result_count = seen_result.deleted_count
+    except Exception:
+        pass
+
+    # Reset preferences_completed on members so they redo onboarding
+    members_result = await db.members.update_many(
+        {},
+        {"$set": {"preferences_completed": False}}
+    )
+
+    return {
+        "success": True,
+        "message": "All user activity reset for V2 launch",
+        "details": {
+            "history_deleted": history_result.deleted_count,
+            "actions_deleted": actions_result.deleted_count,
+            "seen_meals_deleted": seen_result_count,
+            "members_reset": members_result.modified_count,
+        },
+    }

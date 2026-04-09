@@ -27,6 +27,7 @@ const AdminPage = () => {
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [expandedUser, setExpandedUser] = useState(null);
   const [cleaningUp, setCleaningUp] = useState(false);
+  const [resettingUsers, setResettingUsers] = useState(false);
 
   const fetchAnalytics = async (token) => {
     setAnalyticsLoading(true);
@@ -45,6 +46,20 @@ const AdminPage = () => {
       if (response.data.success) { toast.success(response.data.message); fetchAnalytics(adminToken); }
     } catch (error) { toast.error("Failed to clean up test users"); }
     setCleaningUp(false);
+  };
+
+  const handleResetAllUsers = async () => {
+    if (!window.confirm("This will erase ALL meal history, actions, and seen meals for every user. They will also need to redo onboarding. Are you sure?")) return;
+    if (!window.confirm("FINAL CONFIRMATION: This cannot be undone. Proceed with V2 reset?")) return;
+    setResettingUsers(true);
+    try {
+      const response = await axios.post(`${BACKEND_URL}/api/admin/reset-users?token=${adminToken}`);
+      if (response.data.success) {
+        toast.success("All user activity reset for V2 launch!");
+        fetchAnalytics(adminToken);
+      }
+    } catch (error) { toast.error("Failed to reset users"); }
+    setResettingUsers(false);
   };
 
   useEffect(() => {
@@ -187,6 +202,7 @@ const AdminPage = () => {
                   <div className="px-5 py-4 border-b border-border/40 flex items-center gap-2">
                     <Users size={18} className="text-primary" /><h2 className="font-semibold text-foreground">User Activity ({analytics.users.length})</h2>
                     <div className="ml-auto flex items-center gap-3">
+                      <button onClick={handleResetAllUsers} disabled={resettingUsers} className="text-xs text-orange-600 hover:text-orange-800 flex items-center gap-1 font-medium" data-testid="analytics-reset-btn"><RefreshCw size={12} /> {resettingUsers ? "Resetting..." : "V2 Reset All"}</button>
                       <button onClick={handleCleanupTestUsers} disabled={cleaningUp} className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1" data-testid="analytics-cleanup-btn"><X size={12} /> {cleaningUp ? "Cleaning..." : "Remove test users"}</button>
                       <button onClick={() => fetchAnalytics(adminToken)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1" data-testid="analytics-refresh-btn"><RefreshCw size={12} /> Refresh</button>
                     </div>
