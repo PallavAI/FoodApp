@@ -349,13 +349,13 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
           <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
             I prefer...
           </h2>
-          <p className="text-muted-foreground text-center mb-8 text-sm">Pick what describes you best</p>
-          <div className="space-y-5">
+          <p className="text-muted-foreground text-center mb-10 text-sm">Pick what describes you best</p>
+          <div className="space-y-8">
             {dietOptions.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setDietary(opt.value)}
-                className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-200 ${
+                className={`w-full text-left px-6 py-5 rounded-2xl border-2 transition-all duration-200 ${
                   dietary === opt.value
                     ? "border-primary bg-primary/5 shadow-sm"
                     : "border-border/60 bg-white hover:border-primary/30"
