@@ -2149,6 +2149,25 @@ const HomePage = () => {
 
     if (toFetch.length === 0) return;
 
+    // Collect meal IDs from OTHER days (selected + previously fetched top picks) to exclude
+    const excludeIds = new Set();
+    Object.entries(savedPlans).forEach(([d, dayPlan]) => {
+      if (d !== dateStr) {
+        Object.values(dayPlan || {}).forEach(m => {
+          if (m) excludeIds.add(m.meal_id || m.id);
+        });
+      }
+    });
+    // Also exclude top picks already shown on other dates
+    Object.entries(topPicksByDate).forEach(([d, picks]) => {
+      if (d !== dateStr) {
+        Object.values(picks || {}).forEach(m => {
+          if (m) excludeIds.add(m.meal_id || m.id);
+        });
+      }
+    });
+    const excludeParam = excludeIds.size > 0 ? [...excludeIds].join(',') : undefined;
+
     // Set loading
     toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: true } })));
 
@@ -2156,17 +2175,16 @@ const HomePage = () => {
     const results = await Promise.allSettled(
       toFetch.map(type =>
         axios.get(`${API}/meals/personalized`, {
-          params: { meal_type: type, user_email: email || undefined }
+          params: { meal_type: type, user_email: email || undefined, exclude_meal_ids: excludeParam }
         }).then(res => ({ type, meals: res.data.meals.map(pm => pm.meal) }))
       )
     );
 
-    // Deduplicate: avoid meals already selected on any day in the 3-day window
-    const usedIds = new Set();
-    Object.values(savedPlans).forEach(dayPlan => {
-      Object.values(dayPlan || {}).forEach(m => {
-        if (m) usedIds.add(m.meal_id || m.id);
-      });
+    // Deduplicate within this date's picks
+    const usedIds = new Set([...excludeIds]);
+    // Also add this date's already-selected meals
+    Object.values(dayMeals || {}).forEach(m => {
+      if (m) usedIds.add(m.meal_id || m.id);
     });
 
     results.forEach(r => {
@@ -2183,7 +2201,7 @@ const HomePage = () => {
     });
 
     toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: false } })));
-  }, []);
+  }, [topPicksByDate]);
 
   // Auto-fetch today on login
   useEffect(() => {

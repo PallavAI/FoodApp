@@ -876,11 +876,13 @@ async def get_all_meals(meal_type: Optional[str] = None):
 
 
 @api_router.get("/meals/personalized", response_model=PersonalizedMealsResponse)
-async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None):
+async def get_personalized_meals(meal_type: str, user_email: Optional[str] = None, exclude_meal_ids: Optional[str] = None):
     """
     NEW RECOMMENDATION MODEL V2
     ==========================
     Combines: Behavior Score + Freshness Score + Diversity Filter
+    + Cross-Day Exclusion: Excludes meals selected/shown on other days
+    + Fixation Override: Meals picked 3+ times recently bypass exclusion
     
     For NEW users (< 5 interactions): Soft day hints + Freshness + Diversity
     For RETURNING users (5+ interactions): Pure behavior + Freshness + Diversity
@@ -888,6 +890,11 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     day_of_week = datetime.now(timezone.utc).strftime("%A").lower()
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     now = datetime.now(timezone.utc)
+    
+    # Parse excluded meal IDs (from other days' selections/recommendations)
+    excluded_ids = set()
+    if exclude_meal_ids:
+        excluded_ids = set(exclude_meal_ids.split(","))
     
     # Query meals matching the type
     query = {
@@ -960,6 +967,28 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     # Get soft day hint for new users
     day_hint = SOFT_DAY_HINTS.get(day_of_week) if not is_returning_user else None
     day_hint_meals = MEAL_CATEGORIES.get(day_hint, []) if day_hint else []
+    
+    # ============================================
+    # CROSS-DAY EXCLUSION + FIXATION OVERRIDE
+    # ============================================
+    # Check which excluded meals have been picked 3+ times (fixation = genuine preference)
+    fixated_meals = set()
+    if excluded_ids and user_email:
+        for eid in excluded_ids:
+            select_count = await db.user_actions.count_documents({
+                "user_email": user_email.lower(),
+                "meal_id": eid,
+                "action_type": "select"
+            })
+            if select_count >= 3:
+                fixated_meals.add(eid)
+    
+    # Filter out excluded meals (unless fixated)
+    if excluded_ids:
+        meals = [m for m in meals if m.get("meal_id", "") not in excluded_ids or m.get("meal_id", "") in fixated_meals]
+    
+    if not meals:
+        return PersonalizedMealsResponse(meals=[], user_has_history=is_returning_user, day_of_week=day_of_week, has_new_dishes=False)
     
     # Score each meal
     scored_meals = []
