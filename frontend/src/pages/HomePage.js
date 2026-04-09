@@ -855,7 +855,7 @@ const getDayTabLabels = () => {
   const dayAfter = new Date(today);
   dayAfter.setDate(dayAfter.getDate() + 2);
 
-  const formatShort = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const formatShort = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
 
   return [
     { key: 'today', label: 'Today', dateStr: today.toISOString().split('T')[0] },
@@ -869,19 +869,19 @@ const getDayTabLabels = () => {
 const DayTabs = ({ activeTab, onTabChange }) => {
   const tabs = getDayTabLabels();
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-2 mb-4 no-scrollbar" data-testid="day-tabs">
+    <div className="flex gap-1.5 pb-2 mb-4" data-testid="day-tabs">
       {tabs.map((tab) => (
         <button
           key={tab.key}
           onClick={() => onTabChange(tab.key)}
-          className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors flex-shrink-0 ${
+          className={`flex-1 whitespace-nowrap rounded-full py-2 text-sm font-semibold transition-colors text-center ${
             activeTab === tab.key
               ? 'bg-primary text-white shadow-md shadow-primary/30'
               : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
           }`}
           data-testid={`tab-${tab.key}`}
         >
-          {tab.key === 'history' && <History size={14} className="inline mr-1.5 -mt-0.5" />}
+          {tab.key === 'history' && <History size={14} className="inline mr-1 -mt-0.5" />}
           {tab.label}
         </button>
       ))}
