@@ -165,7 +165,7 @@ function AppContent({ isLoggedIn }) {
 }
 
 // App version — bump this to force all existing users to re-login on next visit
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.1";
 
 // Main App
 function App() {

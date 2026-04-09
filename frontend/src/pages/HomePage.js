@@ -1994,15 +1994,19 @@ const HomePage = ({ onBottomBarChange }) => {
   const [topPicksByDate, setTopPicksByDate] = useState({});
   const [loadingByDate, setLoadingByDate] = useState({});
   const fetchedDates = useRef(new Set());
+  const topPicksByDateRef = useRef({});
+  useEffect(() => { topPicksByDateRef.current = topPicksByDate; }, [topPicksByDate]);
 
-  const fetchPicksForDate = useCallback(async (dateStr) => {
+  const fetchPicksForDate = useCallback(async (dateStr, skipHistoryWait) => {
     if (!dateStr || fetchedDates.current.has(dateStr)) return;
 
-    // Wait for history restore to complete before fetching
-    let attempts = 0;
-    while (!historyRestored.current && attempts < 20) {
-      await new Promise(r => setTimeout(r, 100));
-      attempts++;
+    // Wait for history restore to complete before fetching (unless skipped)
+    if (!skipHistoryWait) {
+      let attempts = 0;
+      while (!historyRestored.current && attempts < 20) {
+        await new Promise(r => setTimeout(r, 100));
+        attempts++;
+      }
     }
 
     // Re-check after restore (another effect might have fetched this date)
@@ -2031,22 +2035,17 @@ const HomePage = ({ onBottomBarChange }) => {
         });
       }
     });
-    // Also exclude top picks already shown on other dates
-    Object.entries(topPicksByDate).forEach(([d, picks]) => {
+    // Also exclude top picks already shown on other dates (use ref for current value)
+    Object.entries(topPicksByDateRef.current).forEach(([d, picks]) => {
       if (d !== dateStr) {
         Object.values(picks || {}).forEach(m => {
           if (m) excludeIds.add(m.meal_id || m.id);
         });
       }
     });
-    const excludeParam = excludeIds.size > 0 ? [...excludeIds].join(',') : undefined;
-
-    // Set loading
-    toFetch.forEach(t => setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [t]: true } })));
 
     // Fetch sequentially so each type excludes what was picked for previous types on this day
     const sameDayExcludeIds = new Set([...excludeIds]);
-    // Add this date's already-selected meals
     Object.values(dayMeals || {}).forEach(m => {
       if (m) sameDayExcludeIds.add(m.meal_id || m.id);
     });
@@ -2067,7 +2066,7 @@ const HomePage = ({ onBottomBarChange }) => {
       } catch (e) { /* silent */ }
       setLoadingByDate(prev => ({ ...prev, [dateStr]: { ...(prev[dateStr] || {}), [type]: false } }));
     }
-  }, [topPicksByDate]);
+  }, []);
 
   // Auto-fetch today on login
   useEffect(() => {
@@ -2090,7 +2089,8 @@ const HomePage = ({ onBottomBarChange }) => {
       // Clear all fetched dates so they re-fetch with new preferences
       fetchedDates.current.clear();
       setTopPicksByDate({});
-      fetchPicksForDate(new Date().toISOString().split('T')[0]);
+      topPicksByDateRef.current = {};
+      fetchPicksForDate(new Date().toISOString().split('T')[0], true);
       window.history.replaceState({}, '');
     }
   }, [location.state, fetchPicksForDate]);
