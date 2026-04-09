@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Optional
 import re
 from database import db, ROOT_DIR
+from models.schemas import UserPreferences
 
 
 async def get_member_by_user_id(user_id: str) -> Optional[dict]:
@@ -40,3 +41,64 @@ def apply_local_image_priority(meal: dict) -> dict:
         if local_url:
             meal["image_url"] = local_url
     return meal
+
+
+async def get_user_preferences(user_email: str) -> UserPreferences:
+    """Get computed user preferences from their action history."""
+    actions = await db.user_actions.find(
+        {"user_email": user_email.lower()}, {"_id": 0}
+    ).to_list(1000)
+
+    if not actions:
+        return UserPreferences()
+
+    cuisine_scores = {}
+    base_scores = {}
+    complexity_scores = {}
+    liked_meals = set()
+    selected_meals = set()
+    skipped_meals = set()
+    skip_counts = {}
+
+    for action in actions:
+        action_type = action.get("action_type", "")
+        cuisine = action.get("cuisine", "")
+        base = action.get("base", "")
+        complexity = action.get("complexity", "")
+        meal_id = action.get("meal_id", "")
+
+        if action_type == "select":
+            weight = 3
+            selected_meals.add(meal_id)
+            liked_meals.add(meal_id)
+        elif action_type == "like":
+            weight = 2
+            liked_meals.add(meal_id)
+        elif action_type == "skip":
+            weight = -1
+            skipped_meals.add(meal_id)
+            skip_counts[meal_id] = skip_counts.get(meal_id, 0) + 1
+        else:
+            weight = 0
+
+        if cuisine:
+            cuisine_scores[cuisine] = cuisine_scores.get(cuisine, 0) + weight
+        if base:
+            base_scores[base] = base_scores.get(base, 0) + weight
+        if complexity:
+            complexity_scores[complexity] = complexity_scores.get(complexity, 0) + weight
+
+    preferred_cuisines = sorted(cuisine_scores.keys(), key=lambda x: cuisine_scores[x], reverse=True)[:3]
+    preferred_bases = sorted(base_scores.keys(), key=lambda x: base_scores[x], reverse=True)[:2]
+    preferred_complexity = sorted(complexity_scores.keys(), key=lambda x: complexity_scores[x], reverse=True)[:2]
+
+    return UserPreferences(
+        preferred_cuisines=preferred_cuisines,
+        preferred_bases=preferred_bases,
+        preferred_complexity=preferred_complexity,
+        liked_meal_ids=list(liked_meals),
+        selected_meal_ids=list(selected_meals),
+        skipped_meal_ids=list(skipped_meals),
+        skip_counts=skip_counts,
+        total_actions=len(actions),
+    )
