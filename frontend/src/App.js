@@ -677,6 +677,7 @@ const Navigation = () => {
 
 // Meal Detail Page Component
 const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   if (!meal) return null;
 
   return (
@@ -1120,6 +1121,8 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
 
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
   return (
     <div className="px-5 py-6 pb-24 max-w-md mx-auto" data-testid="home-content">
       {/* Header */}
@@ -1406,7 +1409,7 @@ const MealTypeSelector = ({ onSelect, userName, todaysMeals }) => {
 const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [allMeals, setAllMeals] = useState([]);
   const [displayedMeals, setDisplayedMeals] = useState([]);
-  const [mealReasons, setMealReasons] = useState({}); // Store reasons for each meal
+  const [mealReasons, setMealReasons] = useState({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedMeal, setSelectedMeal] = useState(null);
@@ -1414,9 +1417,11 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   const [refreshCount, setRefreshCount] = useState(0);
   const [showGetMore, setShowGetMore] = useState(false);
   const [showNoMore, setShowNoMore] = useState(false);
-  const [isPersonalized, setIsPersonalized] = useState(false); // Track if results are personalized
-  const mealsPerBatch = 5; // Show 5 meals at a time
-  const maxRefreshes = 1; // Only 2 batches total (initial + 1 refresh = 10 meals)
+  const [isPersonalized, setIsPersonalized] = useState(false);
+  const mealsPerBatch = 5;
+  const maxRefreshes = 1;
+
+  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const mealTypeInfo = {
     breakfast: { label: 'Breakfast', icon: Sunrise, color: 'text-amber-600' },
@@ -1666,9 +1671,9 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
   }
 
   return (
-    <div className="min-h-[80vh] flex flex-col items-center px-4 sm:px-6 py-4 sm:py-8" data-testid="swipe-interface">
+    <div className="min-h-screen flex flex-col items-center px-4 sm:px-6 py-4 sm:py-6" data-testid="swipe-interface">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3 sm:mb-6 w-full max-w-md">
+      <div className="flex items-center justify-between mb-3 sm:mb-4 w-full max-w-md">
         <button
           onClick={onBack}
           className="flex items-center gap-1 sm:gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -1694,8 +1699,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 
       {/* Swipe Area - Properly centered */}
       <div 
-        className="relative flex-1 w-full max-w-md"
-        style={{ maxHeight: '500px', minHeight: '400px' }}
+        className="relative flex-1 w-full max-w-md flex items-start justify-center"
+        style={{ maxHeight: '480px', minHeight: '380px' }}
       >
         {displayedMeals.map((meal, index) => {
           const mealId = meal.meal_id || meal.id;
