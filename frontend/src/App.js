@@ -9,7 +9,8 @@ import {
   BookOpen,
   UserCircle,
   History,
-  LogOut
+  LogOut,
+  ArrowLeft
 } from "lucide-react";
 import HomePage from "./pages/HomePage";
 import HistoryPage from "./pages/HistoryPage";
@@ -20,9 +21,17 @@ import AdminPage from "./pages/AdminPage";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Top Bar - Slim: Logo left, History + Logout right
+// Top Bar - Slim: Logo left, History + Logout right. Back arrow on sub-pages.
 const TopBar = () => {
   const location = useLocation();
+  const isHome = location.pathname === "/";
+
+  const pageTitle = {
+    "/history": "History",
+    "/library": "All Meals",
+    "/profile": "Profile",
+    "/admin": "Admin",
+  }[location.pathname];
 
   const handleLogout = () => {
     localStorage.removeItem("userName");
@@ -41,26 +50,33 @@ const TopBar = () => {
   return (
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/40" data-testid="top-bar">
       <div className="app-container py-3 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 group" data-testid="nav-logo">
-          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-            <ChefHat size={18} className="text-primary" strokeWidth={1.5} />
-          </div>
-          <span className="font-semibold text-foreground text-sm">Aaj Khane</span>
-        </Link>
+        {isHome ? (
+          <Link to="/" className="flex items-center gap-2 group" data-testid="nav-logo">
+            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+              <ChefHat size={18} className="text-primary" strokeWidth={1.5} />
+            </div>
+            <span className="font-semibold text-foreground text-sm">Aaj Khane</span>
+          </Link>
+        ) : (
+          <Link to="/" className="flex items-center gap-2 group" data-testid="back-to-home-btn">
+            <button className="w-9 h-9 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-muted transition-colors">
+              <ArrowLeft size={18} className="text-foreground" strokeWidth={1.5} />
+            </button>
+            <span className="font-semibold text-foreground text-sm">{pageTitle || "Back"}</span>
+          </Link>
+        )}
 
         <div className="flex items-center gap-1">
-          <Link to="/history" data-testid="nav-history">
-            <button
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-                location.pathname === "/history"
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-              }`}
-            >
-              <History size={16} strokeWidth={1.5} />
-              <span>History</span>
-            </button>
-          </Link>
+          {isHome && (
+            <Link to="/history" data-testid="nav-history">
+              <button
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              >
+                <History size={16} strokeWidth={1.5} />
+                <span>History</span>
+              </button>
+            </Link>
+          )}
           <button
             onClick={handleLogout}
             className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
