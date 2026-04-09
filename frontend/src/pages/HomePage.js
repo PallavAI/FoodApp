@@ -1720,6 +1720,46 @@ const HomePage = ({ onBottomBarChange }) => {
     localStorage.setItem("mealPlans", JSON.stringify(plannedMeals));
   }, [plannedMeals]);
 
+  // Restore planned meals from history on login
+  useEffect(() => {
+    if (!userEmail || !isLoggedIn) return;
+    const restoreFromHistory = async () => {
+      try {
+        const res = await axios.get(`${API}/history/${userEmail}`);
+        const historyDays = res.data;
+        if (!historyDays || historyDays.length === 0) return;
+
+        const tabs = getDayTabLabels();
+        const planningDates = tabs.map(t => t.dateStr).filter(Boolean);
+        const restored = { ...plannedMeals };
+        let changed = false;
+
+        for (const dayEntry of historyDays) {
+          const date = dayEntry.date;
+          if (!planningDates.includes(date)) continue;
+
+          for (const meal of dayEntry.meals) {
+            const type = meal.meal_type;
+            if (!restored[date]) restored[date] = { ...emptyDay };
+            if (!restored[date][type]) {
+              restored[date][type] = {
+                meal_id: meal.meal_id,
+                meal_name: meal.meal_name,
+                image_url: meal.meal_image,
+              };
+              changed = true;
+            }
+          }
+        }
+
+        if (changed) setPlannedMeals(restored);
+      } catch (e) {
+        // Silently fail - not critical
+      }
+    };
+    restoreFromHistory();
+  }, [userEmail, isLoggedIn]);
+
   // Reset selectedMealType when navigating to home via logo/nav
   useEffect(() => {
     if (location.pathname === "/" && location.key !== "default") {
@@ -1738,17 +1778,18 @@ const HomePage = ({ onBottomBarChange }) => {
       localStorage.setItem("memberId", userData.member_id);
     }
 
-    // Track if profile was already completed
+    // If user already completed preferences, skip all onboarding
     if (userData?.preferences_completed) {
       setPreferencesAlreadyDone(true);
+      localStorage.setItem("hasSeenWelcome", "true");
+      return;
     }
 
+    // New or incomplete user - show onboarding flow
     const hasSeenWelcome = localStorage.getItem("hasSeenWelcome");
     if (!hasSeenWelcome) {
-      // New user: show welcome first, then profile setup
       setShowWelcomeOnboarding(true);
-    } else if (!userData?.preferences_completed) {
-      // Returning user who hasn't completed profile
+    } else {
       setShowProfileSetup(true);
     }
   };

@@ -34,11 +34,22 @@ async def login_or_register(user_input: UserLogin):
         await db.members.insert_one(member_doc)
         member = member_doc
 
+    # Auto-fix: if user has history but preferences_completed is False, fix it
+    prefs_done = member.get("preferences_completed", False)
+    if not prefs_done and not is_new:
+        history_count = await db.meal_history.count_documents({"user_email": user_email})
+        if history_count > 0:
+            prefs_done = True
+            await db.members.update_one(
+                {"user_id": user_id},
+                {"$set": {"preferences_completed": True}},
+            )
+
     return UserResponse(
         id=user_id,
         email=user_email,
         name=user_name,
         is_new=is_new,
         member_id=member.get("id", ""),
-        preferences_completed=member.get("preferences_completed", False),
+        preferences_completed=prefs_done,
     )
