@@ -18,80 +18,75 @@ Build a food decision app that removes daily meal decision stress. The app focus
 
 ## What's Been Implemented
 
+### Backend Refactoring (Feb 2026) - COMPLETE
+- [x] Extracted 7 FastAPI routers from server.py into /routers/
+- [x] server.py: 3094 -> 83 lines (97% reduction)
+- [x] Shared code in database.py, models/schemas.py, utils/helpers.py
+- [x] All 35 API endpoint tests passed (iteration_24)
+
 ### Frontend Refactoring (Feb 2026) - COMPLETE
-- [x] **Phase 1**: Extracted HistoryPage, LibraryPage, ProfilePage, AdminPage from App.js (iteration_22: 14/14 tests passed)
-- [x] **Phase 2**: Extracted WelcomePage and HomePage (with ALL sub-components) from App.js (iteration_23: 19/19 tests passed)
+- [x] Extracted 6 page components from App.js into /pages/
 - [x] App.js: 3593 -> 156 lines (96% reduction)
-- [x] 6 standalone page files in /pages/ directory
-- [x] Zero regressions across 33 total tests
+- [x] 33 total frontend tests passed (iterations 22-23)
 
 ### 3-Day Planning (All 3 Phases Complete)
-- [x] Phase 1: 4 horizontal tabs (Today, Tomorrow, Day+2, History) on home page
-- [x] Phase 2: Lazy-loaded recommendations per day, independent meal selections, date-keyed localStorage
-- [x] Phase 3: Cross-day exclusion (backend `exclude_meal_ids` param), fixation override
+- [x] Phase 1: 4 horizontal tabs (Today, Tomorrow, Day+2, History)
+- [x] Phase 2: Lazy-loaded recommendations per day, date-keyed localStorage
+- [x] Phase 3: Cross-day exclusion, fixation override
 
-### Authentication
-- [x] Name and Email login/registration, localStorage session persistence
-
-### Recommendation Engine V2 + Cross-Day
-- [x] Behavior Score, Freshness Score, Diversity Filter, Profile preference boost
-- [x] Cross-day exclusion via `exclude_meal_ids` parameter
-
-### Admin Panel
-- [x] Hidden route at /admin with JWT auth, Analytics + Add Dish
-
-### Personalization & Profile
-- [x] 3-step onboarding, Profile edit with home redirect + selective refresh
-
-### UI/UX
-- [x] Mobile-first responsive, OG meta tags, Welcome screen, WhatsApp share
+### Core Features
+- [x] Auth (login/register)
+- [x] V2 Recommendation Engine (Behavior + Freshness + Diversity + Profile)
+- [x] Admin Panel (JWT auth, analytics, add dish)
+- [x] Profile/Onboarding, Meal Library, Meal History
+- [x] Mobile-responsive UI, OG meta tags, WhatsApp share
 
 ## Code Architecture
 ```
 /app/
 ├── backend/
-│   ├── server.py        # Main FastAPI app (~3093 lines, needs router separation)
+│   ├── server.py              # 83 lines: App setup, middleware, router mounting
+│   ├── database.py            # MongoDB connection + admin credentials
+│   ├── models/schemas.py      # All Pydantic models
+│   ├── utils/helpers.py       # Shared helpers
+│   ├── routers/
+│   │   ├── auth.py            # Auth endpoints
+│   │   ├── meals.py           # Meals CRUD + V2 recommendations + seed
+│   │   ├── history.py         # Meal history
+│   │   ├── actions.py         # User actions + preferences
+│   │   ├── admin.py           # Admin panel
+│   │   ├── ml.py              # ML foundation
+│   │   └── members.py         # Member profile + dislikes
 │   └── .env
 ├── frontend/
 │   ├── src/
-│   │   ├── App.js              # 156 lines: Navigation, Footer, routing
+│   │   ├── App.js             # 156 lines: Navigation, Footer, routing
 │   │   ├── pages/
-│   │   │   ├── WelcomePage.js   # 189 lines: Login/welcome
-│   │   │   ├── HomePage.js      # 2058 lines: Meal planning, recommendations, swipe UI
-│   │   │   ├── HistoryPage.js   # 139 lines: Meal history
-│   │   │   ├── LibraryPage.js   # 122 lines: Browse all meals
-│   │   │   ├── ProfilePage.js   # 273 lines: User profile + preferences
-│   │   │   └── AdminPage.js     # 325 lines: Admin login, analytics, add dish
-│   │   └── components/ui/       # Shadcn UI components
+│   │   │   ├── WelcomePage.js
+│   │   │   ├── HomePage.js
+│   │   │   ├── HistoryPage.js
+│   │   │   ├── LibraryPage.js
+│   │   │   ├── ProfilePage.js
+│   │   │   └── AdminPage.js
+│   │   └── components/ui/
 │   └── package.json
 └── test_reports/
-    └── iteration_{18-23}.json
+    └── iteration_{18-24}.json
 ```
-
-## API Endpoints
-- `POST /api/auth/login` - Login/register
-- `GET /api/meals/personalized?meal_type=X&user_email=Y&exclude_meal_ids=Z` - V2 recommendations
-- `GET /api/meals` - All meals
-- `POST /api/history` - Save meal selection
-- `GET /api/history/{email}` - Get history
-- `POST /api/actions` - Save user action
-- `POST /api/admin/login` - Admin auth
-- `GET /api/admin/analytics` - Analytics
-- `POST /api/admin/dishes` - Add dish
 
 ## Prioritized Backlog
 
 ### P1 (Next)
-- [ ] Break server.py (~3093 lines) into FastAPI routers
 - [ ] Connect `member_dislikes` to recommendation engine
 - [ ] Train and A/B test ML model (collaborative filtering)
 
 ### P2 (Future)
 - [ ] Couple Mode, Weekly planning, Grocery list
+- [ ] Further decompose HomePage.js (2058 lines) into smaller components
 
 ## Credentials
 - **Main App**: Any name + valid email
 - **Admin Panel**: pallav.modi@gmail.com / Khuma83@
 
 ---
-*Last Updated: Feb 2026 - Full frontend refactoring complete (App.js: 3593 -> 156 lines)*
+*Last Updated: Feb 2026 - Full frontend + backend refactoring complete*
