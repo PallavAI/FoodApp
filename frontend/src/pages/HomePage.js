@@ -1668,7 +1668,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected }) => {
 };
 
 // Home Page with Tinder-style flow
-const HomePage = () => {
+const HomePage = ({ onBottomBarChange }) => {
   const location = useLocation();
   const [userName, setUserName] = useState(() => localStorage.getItem("userName") || "");
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem("userEmail") || "");
@@ -1983,6 +1983,15 @@ const HomePage = () => {
   };
 
   // Show welcome page if not logged in
+  // Control bottom bar visibility - only show on main dashboard
+  const isMainDashboard = isLoggedIn && !showWelcomeOnboarding && !showProfileSetup && !showPersonalizing && !selectedMealType && !detailMeal;
+  useEffect(() => {
+    if (onBottomBarChange) onBottomBarChange(isMainDashboard);
+  }, [isMainDashboard, onBottomBarChange]);
+  useEffect(() => {
+    return () => { if (onBottomBarChange) onBottomBarChange(false); };
+  }, [onBottomBarChange]);
+
   if (!isLoggedIn) {
     return <WelcomePage onEnter={handleEnter} />;
   }

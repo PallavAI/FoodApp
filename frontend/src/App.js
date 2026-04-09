@@ -128,13 +128,14 @@ const Footer = () => (
 function AppContent({ isLoggedIn }) {
   const location = useLocation();
   const isHomePage = location.pathname === "/";
+  const [showBottomBar, setShowBottomBar] = useState(false);
 
   return (
     <>
       {isLoggedIn && <TopBar />}
-      <main className={`flex-1 ${isLoggedIn && isHomePage ? "pb-16" : ""}`}>
+      <main className={`flex-1 ${showBottomBar ? "pb-16" : ""}`}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomePage onBottomBarChange={setShowBottomBar} />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/profile" element={<ProfilePage />} />
@@ -142,7 +143,7 @@ function AppContent({ isLoggedIn }) {
         </Routes>
       </main>
       {isLoggedIn && <Footer />}
-      {isLoggedIn && isHomePage && <BottomBar />}
+      {showBottomBar && <BottomBar />}
     </>
   );
 }
