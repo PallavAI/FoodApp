@@ -115,8 +115,8 @@ const BottomBar = () => {
 
 // Footer
 const Footer = () => (
-  <footer className="border-t border-border/40 mt-16 mb-20">
-    <div className="app-container py-8 text-center">
+  <footer className="border-t border-border/40 mt-4 mb-20">
+    <div className="app-container py-4 text-center">
       <p className="text-sm text-muted-foreground">
         Food should nourish, not stress. Made with <span className="text-primary">care</span>.
       </p>
