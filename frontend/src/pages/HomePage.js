@@ -1084,6 +1084,18 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
               />
             ))}
           </div>
+
+          {/* Plan next day CTA */}
+          <div className="flex justify-center pt-2 pb-4">
+            <button
+              onClick={() => onTabChange('tomorrow')}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary/10 text-primary text-sm font-medium hover:bg-primary/20 transition-colors"
+              data-testid="plan-tomorrow-btn"
+            >
+              <Calendar size={16} />Plan your next day
+              <ArrowRight size={14} />
+            </button>
+          </div>
         </>
       )}
 
@@ -1118,6 +1130,20 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
               />
             ))}
           </div>
+
+          {/* Plan next day CTA - only on tomorrow tab */}
+          {activeTab === 'tomorrow' && (
+            <div className="flex justify-center pt-2 pb-4">
+              <button
+                onClick={() => onTabChange('dayAfter')}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary/10 text-primary text-sm font-medium hover:bg-primary/20 transition-colors"
+                data-testid="plan-dayafter-btn"
+              >
+                <Calendar size={16} />Plan day after
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>
