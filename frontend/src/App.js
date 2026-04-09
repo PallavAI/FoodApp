@@ -699,6 +699,18 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
           <ArrowLeft size={20} className="text-foreground" />
         </button>
 
+        {/* Make Today floating button */}
+        {onMakeToday && (
+          <button
+            onClick={onMakeToday}
+            className="absolute top-6 right-6 flex items-center gap-1.5 px-4 py-2.5 bg-white/90 backdrop-blur rounded-full shadow-lg hover:bg-white transition-all"
+            data-testid="make-today-floating-btn"
+          >
+            <Check size={16} className="text-green-600" strokeWidth={2.5} />
+            <span className="text-sm font-semibold text-foreground">Add for today</span>
+          </button>
+        )}
+
         {/* Tags on image */}
         <div className="absolute bottom-6 left-6 flex gap-2">
           {meal.jain_safe && (
@@ -812,19 +824,10 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        {/* Action Button */}
+        <div className="flex justify-center">
           <Button
-            variant="outline"
-            className="rounded-full px-8 py-6 text-base"
-            onClick={onBack}
-            data-testid="keep-browsing-btn"
-          >
-            <ArrowLeft size={18} className="mr-2" />
-            Keep Browsing
-          </Button>
-          <Button
-            className="btn-primary px-8 py-6 text-base"
+            className="btn-primary px-8 py-6 text-base rounded-full"
             onClick={onMakeToday}
             data-testid="make-today-btn"
           >
@@ -987,12 +990,14 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
           </div>
         )}
 
-        {/* Square image */}
+        {/* Square image - tap opens detail */}
         <img
           src={displayMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
           alt={displayMeal.meal_name}
-          className="w-full aspect-[4/3] object-cover"
+          className="w-full aspect-[4/3] object-cover cursor-pointer"
           loading="lazy"
+          onClick={() => onInfo(displayMeal)}
+          data-testid={`image-${mealType}`}
         />
 
         {/* Info section */}
