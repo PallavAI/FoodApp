@@ -1775,25 +1775,36 @@ const HomePage = ({ onBottomBarChange }) => {
         const currentPlans = JSON.parse(localStorage.getItem("mealPlans") || "{}");
         let changed = false;
 
+        // Collect meal_ids that need full details
+        const mealIdsToFetch = [];
         for (const dayEntry of historyDays) {
           const date = dayEntry.date;
           if (!planningDates.includes(date)) continue;
-
           for (const meal of dayEntry.meals) {
             const type = meal.meal_type;
             if (!currentPlans[date]) currentPlans[date] = { breakfast: null, lunch: null, dinner: null };
-            if (!currentPlans[date][type]) {
-              currentPlans[date][type] = {
-                meal_id: meal.meal_id,
-                meal_name: meal.meal_name,
-                image_url: meal.meal_image,
-              };
-              changed = true;
+            if (!currentPlans[date][type] && meal.meal_id) {
+              mealIdsToFetch.push({ date, type, meal });
             }
           }
         }
 
-        if (changed) {
+        if (mealIdsToFetch.length > 0) {
+          // Fetch full meal details for all restored meals
+          const detailPromises = mealIdsToFetch.map(({ meal }) =>
+            axios.get(`${API}/meals/${meal.meal_id}`).catch(() => null)
+          );
+          const detailResults = await Promise.all(detailPromises);
+
+          for (let i = 0; i < mealIdsToFetch.length; i++) {
+            const { date, type, meal } = mealIdsToFetch[i];
+            const fullMeal = detailResults[i]?.data;
+            currentPlans[date][type] = fullMeal
+              ? { ...fullMeal, image_url: fullMeal.image_url || meal.meal_image }
+              : { meal_id: meal.meal_id, meal_name: meal.meal_name, image_url: meal.meal_image };
+            changed = true;
+          }
+
           // Save to localStorage FIRST so fetchPicksForDate reads the correct data
           localStorage.setItem("mealPlans", JSON.stringify(currentPlans));
           setPlannedMeals(currentPlans);
