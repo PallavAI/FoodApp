@@ -39,7 +39,8 @@ import {
   Flame,
   UserCircle,
   Pencil,
-  Info
+  Info,
+  Share2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1059,6 +1060,12 @@ const MealDisplaySection = ({ todaysMeals }) => {
   if (!hasAny) return null;
 
   const slots = [
+    { key: "breakfast", label: "Breakfast", emoji: "\u{1F305}" },
+    { key: "lunch", label: "Lunch", emoji: "\u{2600}\u{FE0F}" },
+    { key: "dinner", label: "Dinner", emoji: "\u{1F319}" },
+  ];
+
+  const displaySlots = [
     { key: "breakfast", label: "Breakfast", icon: Sunrise },
     { key: "lunch", label: "Lunch", icon: Sun },
     { key: "dinner", label: "Dinner", icon: Moon },
@@ -1067,14 +1074,41 @@ const MealDisplaySection = ({ todaysMeals }) => {
   const totalCal = (todaysMeals.breakfast?.calories || 0) + (todaysMeals.lunch?.calories || 0) + (todaysMeals.dinner?.calories || 0);
   const totalPro = (todaysMeals.breakfast?.protein || 0) + (todaysMeals.lunch?.protein || 0) + (todaysMeals.dinner?.protein || 0);
 
+  const handleShare = () => {
+    const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'short', day: 'numeric' });
+    let text = `\u{1F37D} My Meal Plan for ${today}\n\n`;
+    slots.forEach(({ key, label, emoji }) => {
+      const meal = todaysMeals[key];
+      if (meal) {
+        text += `${emoji} ${label}: ${meal.meal_name}`;
+        if (meal.calories > 0) text += ` (${meal.calories} kcal)`;
+        text += `\n`;
+      }
+    });
+    if (totalCal > 0) text += `\nTotal: ~${totalCal} kcal | ~${totalPro}g protein`;
+    text += `\n\nPlanned with KhanaFix`;
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-border/40 overflow-hidden mb-6" data-testid="meal-display-section">
-      <div className="bg-green-50 px-4 py-2.5 flex items-center justify-center gap-2 border-b border-green-100">
-        <Sparkles size={14} className="text-green-600" />
-        <span className="text-xs font-semibold text-green-700">Today's Meal Plan</span>
+      <div className="bg-green-50 px-4 py-2.5 flex items-center justify-between border-b border-green-100">
+        <div className="flex items-center gap-2">
+          <Sparkles size={14} className="text-green-600" />
+          <span className="text-xs font-semibold text-green-700">Today's Meal Plan</span>
+        </div>
+        <button
+          onClick={handleShare}
+          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-600 hover:bg-green-700 text-white text-[11px] font-semibold transition-all"
+          data-testid="share-whatsapp-btn"
+        >
+          <Share2 size={12} />
+          Share
+        </button>
       </div>
       <div className="divide-y divide-border/20">
-        {slots.map(({ key, label, icon: SlotIcon }) => {
+        {displaySlots.map(({ key, label, icon: SlotIcon }) => {
           const meal = todaysMeals[key];
           if (meal) {
             return (
