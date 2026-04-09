@@ -8,9 +8,9 @@ import {
   Home as HomeIcon,
   BookOpen,
   UserCircle,
-  X
+  History,
+  LogOut
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import HomePage from "./pages/HomePage";
 import HistoryPage from "./pages/HistoryPage";
 import LibraryPage from "./pages/LibraryPage";
@@ -20,11 +20,10 @@ import AdminPage from "./pages/AdminPage";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Navigation Component
-const Navigation = () => {
+// Top Bar - Slim: Logo left, History + Logout right
+const TopBar = () => {
   const location = useLocation();
-  const userName = localStorage.getItem("userName");
-  
+
   const handleLogout = () => {
     localStorage.removeItem("userName");
     localStorage.removeItem("userEmail");
@@ -38,65 +37,77 @@ const Navigation = () => {
     localStorage.removeItem("userSignupDate");
     window.location.href = "/";
   };
-  
+
   return (
-    <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/40">
-      <div className="app-container py-4 flex items-center justify-between">
+    <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/40" data-testid="top-bar">
+      <div className="app-container py-3 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 group" data-testid="nav-logo">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-            <ChefHat size={20} className="text-primary" strokeWidth={1.5} />
+          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+            <ChefHat size={18} className="text-primary" strokeWidth={1.5} />
           </div>
-          <span className="font-semibold text-foreground hidden sm:block">Aaj Khane</span>
+          <span className="font-semibold text-foreground text-sm">Aaj Khane</span>
         </Link>
-        
-        <div className="flex items-center gap-1 sm:gap-2">
-          {userName && (
-            <span className="text-sm text-muted-foreground mr-2 hidden md:block">
-              Hi, {userName}
-            </span>
-          )}
-          <Link to="/" data-testid="nav-home">
-            <Button 
-              variant={location.pathname === "/" ? "secondary" : "ghost"}
-              className="rounded-full px-3 sm:px-4"
-              size="sm"
+
+        <div className="flex items-center gap-1">
+          <Link to="/history" data-testid="nav-history">
+            <button
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                location.pathname === "/history"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              }`}
             >
-              <HomeIcon size={18} strokeWidth={1.5} />
-              <span className="ml-2 hidden sm:inline">Plan</span>
-            </Button>
+              <History size={16} strokeWidth={1.5} />
+              <span>History</span>
+            </button>
           </Link>
-          <Link to="/library" data-testid="nav-library">
-            <Button 
-              variant={location.pathname === "/library" ? "secondary" : "ghost"}
-              className="rounded-full px-3 sm:px-4"
-              size="sm"
-            >
-              <BookOpen size={18} strokeWidth={1.5} />
-              <span className="ml-2 hidden sm:inline">All Meals</span>
-            </Button>
-          </Link>
-          <Link to="/profile" data-testid="nav-profile">
-            <Button 
-              variant={location.pathname === "/profile" ? "secondary" : "ghost"}
-              className="rounded-full px-3 sm:px-4"
-              size="sm"
-            >
-              <UserCircle size={18} strokeWidth={1.5} />
-              <span className="ml-2 hidden sm:inline">Profile</span>
-            </Button>
-          </Link>
-          {userName && (
-            <Button 
-              variant="ghost"
-              className="rounded-full text-muted-foreground hover:text-foreground px-3"
-              size="sm"
-              onClick={handleLogout}
-              data-testid="logout-btn"
-            >
-              <X size={18} strokeWidth={1.5} />
-            </Button>
-          )}
+          <button
+            onClick={handleLogout}
+            className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            data-testid="logout-btn"
+          >
+            <LogOut size={16} strokeWidth={1.5} />
+          </button>
         </div>
+      </div>
+    </nav>
+  );
+};
+
+// Bottom Bar - Fixed: Plan, All Meals, Profile
+const BottomBar = () => {
+  const location = useLocation();
+
+  const tabs = [
+    { path: "/", label: "Plan", icon: HomeIcon, testId: "nav-home" },
+    { path: "/library", label: "All Meals", icon: BookOpen, testId: "nav-library" },
+    { path: "/profile", label: "Profile", icon: UserCircle, testId: "nav-profile" },
+  ];
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-[10000] bg-background border-t border-border/40 safe-area-bottom" data-testid="bottom-bar">
+      <div className="flex justify-around items-center py-2 px-4">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = location.pathname === tab.path;
+          return (
+            <Link
+              key={tab.path}
+              to={tab.path}
+              className={`flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl transition-colors ${
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              data-testid={tab.testId}
+            >
+              <Icon size={20} strokeWidth={isActive ? 2 : 1.5} />
+              <span className={`text-xs ${isActive ? "font-semibold" : "font-medium"}`}>
+                {tab.label}
+              </span>
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );
@@ -104,7 +115,7 @@ const Navigation = () => {
 
 // Footer
 const Footer = () => (
-  <footer className="border-t border-border/40 mt-16">
+  <footer className="border-t border-border/40 mt-16 mb-20">
     <div className="app-container py-8 text-center">
       <p className="text-sm text-muted-foreground">
         Food should nourish, not stress. Made with <span className="text-primary">care</span>.
@@ -142,8 +153,8 @@ function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <BrowserRouter>
-        {isLoggedIn && <Navigation />}
-        <main className="flex-1">
+        {isLoggedIn && <TopBar />}
+        <main className={`flex-1 ${isLoggedIn ? "pb-16" : ""}`}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/history" element={<HistoryPage />} />
@@ -153,6 +164,7 @@ function App() {
           </Routes>
         </main>
         {isLoggedIn && <Footer />}
+        {isLoggedIn && <BottomBar />}
       </BrowserRouter>
       <Toaster position="bottom-center" richColors />
     </div>

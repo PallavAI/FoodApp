@@ -77,6 +77,11 @@
     @apply py-12 md:py-16;
 }
 
+/* Safe area for bottom bar on iOS */
+.safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Greeting styles */
 .greeting-time {
     @apply text-muted-foreground text-lg;
