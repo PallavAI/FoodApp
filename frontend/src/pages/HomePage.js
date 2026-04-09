@@ -868,23 +868,42 @@ const getDayTabLabels = () => {
 // Day Tabs Component
 const DayTabs = ({ activeTab, onTabChange }) => {
   const tabs = getDayTabLabels();
+  const dayTabs = tabs.filter(t => t.key !== 'history');
+  const historyTab = tabs.find(t => t.key === 'history');
   return (
-    <div className="flex gap-1.5 pb-2 mb-4" data-testid="day-tabs">
-      {tabs.map((tab) => (
-        <button
-          key={tab.key}
-          onClick={() => onTabChange(tab.key)}
-          className={`flex-1 whitespace-nowrap rounded-full py-2 text-sm font-semibold transition-colors text-center ${
-            activeTab === tab.key
-              ? 'bg-primary text-white shadow-md shadow-primary/30'
-              : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
-          }`}
-          data-testid={`tab-${tab.key}`}
-        >
-          {tab.key === 'history' && <History size={14} className="inline mr-1 -mt-0.5" />}
-          {tab.label}
-        </button>
-      ))}
+    <div className="pb-2 mb-4" data-testid="day-tabs">
+      <div className="flex gap-2 mb-2">
+        {dayTabs.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => onTabChange(tab.key)}
+            className={`flex-1 whitespace-nowrap rounded-full py-2 text-sm font-semibold transition-colors text-center ${
+              activeTab === tab.key
+                ? 'bg-primary text-white shadow-md shadow-primary/30'
+                : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
+            }`}
+            data-testid={`tab-${tab.key}`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {historyTab && (
+        <div className="flex justify-center">
+          <button
+            onClick={() => onTabChange(historyTab.key)}
+            className={`rounded-full px-6 py-1.5 text-sm font-semibold transition-colors ${
+              activeTab === historyTab.key
+                ? 'bg-primary text-white shadow-md shadow-primary/30'
+                : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
+            }`}
+            data-testid={`tab-${historyTab.key}`}
+          >
+            <History size={14} className="inline mr-1 -mt-0.5" />
+            {historyTab.label}
+          </button>
+        </div>
+      )}
     </div>
   );
 };
