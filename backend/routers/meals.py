@@ -559,9 +559,82 @@ async def get_today_suggestions():
 async def seed_database():
     """Seed the database with all meals from CSV"""
 
+    # First, patch any existing meals that are missing nutrition data
+    nutrition_data = {
+        "poha": {"calories": 280, "protein": 6, "diabetic_score": 3},
+        "upma": {"calories": 260, "protein": 7, "diabetic_score": 3},
+        "idli-chutney-sambar": {"calories": 230, "protein": 8, "diabetic_score": 4},
+        "vegetable-sandwich": {"calories": 310, "protein": 9, "diabetic_score": 3},
+        "oats-upma": {"calories": 260, "protein": 7, "diabetic_score": 3},
+        "aloo-paratha-dahi": {"calories": 420, "protein": 10, "diabetic_score": 2},
+        "tomato-cucumber-sandwich": {"calories": 290, "protein": 8, "diabetic_score": 3},
+        "avocado-toast": {"calories": 300, "protein": 7, "diabetic_score": 4},
+        "paneer-parantha": {"calories": 400, "protein": 14, "diabetic_score": 3},
+        "seviyan": {"calories": 220, "protein": 5, "diabetic_score": 3},
+        "uttapam": {"calories": 250, "protein": 7, "diabetic_score": 4},
+        "bread-pizza": {"calories": 320, "protein": 10, "diabetic_score": 2},
+        "masala-dosa-coconut-chutney-sambar": {"calories": 350, "protein": 9, "diabetic_score": 3},
+        "kadhi-jeera-rice": {"calories": 350, "protein": 10, "diabetic_score": 3},
+        "rajma-rice": {"calories": 420, "protein": 14, "diabetic_score": 2},
+        "chole-plain-rice": {"calories": 410, "protein": 12, "diabetic_score": 2},
+        "dal-tadka-jeera-rice-bhindi-fry": {"calories": 420, "protein": 14, "diabetic_score": 3},
+        "palak-paneer-phulka": {"calories": 380, "protein": 15, "diabetic_score": 4},
+        "paneer-bhurji-paratha": {"calories": 430, "protein": 16, "diabetic_score": 3},
+        "pav-bhaji-jain-style": {"calories": 400, "protein": 9, "diabetic_score": 2},
+        "veg-biryani-raita": {"calories": 430, "protein": 10, "diabetic_score": 2},
+        "aloo-gobi-paratha": {"calories": 390, "protein": 9, "diabetic_score": 3},
+        "veg-fried-rice-paneer-manchurian-gravy": {"calories": 450, "protein": 14, "diabetic_score": 2},
+        "mix-veg-curry-paratha": {"calories": 400, "protein": 10, "diabetic_score": 3},
+        "tawa-pulao-curd": {"calories": 380, "protein": 8, "diabetic_score": 2},
+        "chole-kaddu-sabzi-puri": {"calories": 480, "protein": 12, "diabetic_score": 1},
+        "lauki-kofta-curry-jeera-rice": {"calories": 410, "protein": 11, "diabetic_score": 3},
+        "vegetable-noodles-manchurian": {"calories": 400, "protein": 8, "diabetic_score": 2},
+        "dum-aloo-jeera-rice": {"calories": 400, "protein": 8, "diabetic_score": 2},
+        "dal-fry-jeera-rice-salad": {"calories": 380, "protein": 13, "diabetic_score": 3},
+        "pav-bhaji": {"calories": 400, "protein": 9, "diabetic_score": 2},
+        "vegetable-pulao-boondi-raita": {"calories": 370, "protein": 8, "diabetic_score": 2},
+        "veg-roll-paneer-mix-veg-green-chutney": {"calories": 360, "protein": 12, "diabetic_score": 3},
+        "moong-dal-khichdi-ghee-curd": {"calories": 340, "protein": 12, "diabetic_score": 4},
+        "aloo-paratha-sabzi": {"calories": 400, "protein": 9, "diabetic_score": 2},
+        "chole-paratha": {"calories": 420, "protein": 13, "diabetic_score": 2},
+        "paneer-butter-masala-naan": {"calories": 500, "protein": 16, "diabetic_score": 2},
+        "veg-manchurian-fried-rice": {"calories": 430, "protein": 9, "diabetic_score": 2},
+        "masala-paratha-dahi-pickle": {"calories": 370, "protein": 9, "diabetic_score": 3},
+        "ghiya-tomato-curry-rice": {"calories": 360, "protein": 8, "diabetic_score": 3},
+        "lauki-chana-dal-phulka": {"calories": 340, "protein": 13, "diabetic_score": 4},
+        "dalia-upma-tomato-soup": {"calories": 280, "protein": 9, "diabetic_score": 5},
+        "aloo-parantha": {"calories": 380, "protein": 8, "diabetic_score": 2},
+        "cheese-corn-toast-tomato-soup": {"calories": 340, "protein": 11, "diabetic_score": 3},
+        "idli-sambar-coconut-chutney": {"calories": 250, "protein": 9, "diabetic_score": 4},
+        "paneer-tikka-wrap": {"calories": 380, "protein": 15, "diabetic_score": 3},
+        "veggie-pizza-homemade-tawa": {"calories": 380, "protein": 12, "diabetic_score": 2},
+        "healthy-veggie-burger": {"calories": 350, "protein": 10, "diabetic_score": 3},
+        "veggie-burger-potato-wedges": {"calories": 420, "protein": 9, "diabetic_score": 2},
+        "jeera-rice-aloo-tamatar": {"calories": 380, "protein": 7, "diabetic_score": 2},
+        "veg-pulao-boondi-raita": {"calories": 370, "protein": 8, "diabetic_score": 2},
+    }
+
+    # Patch existing meals missing nutrition
+    patched = 0
+    for meal_id, data in nutrition_data.items():
+        result = await db.meals.update_one(
+            {"meal_id": meal_id, "calories": {"$exists": False}},
+            {"$set": data}
+        )
+        if result.modified_count > 0:
+            patched += 1
+    # Also patch meals where calories is 0
+    for meal_id, data in nutrition_data.items():
+        result = await db.meals.update_one(
+            {"meal_id": meal_id, "calories": 0},
+            {"$set": data}
+        )
+        if result.modified_count > 0:
+            patched += 1
+
     count = await db.meals.count_documents({})
     if count > 0:
-        return {"message": f"Database already has {count} meals", "seeded": False}
+        return {"message": f"Database already has {count} meals. Patched {patched} with nutrition data.", "seeded": False, "patched": patched}
 
     meals = [
         # ===== BREAKFAST (13 meals) =====
@@ -1439,7 +1512,12 @@ async def seed_database():
     ]
 
     await db.meals.insert_many(meals)
-    return {"message": f"Seeded {len(meals)} meals", "seeded": True, "count": len(meals)}
+
+    # Apply nutrition data to freshly seeded meals
+    for meal_id, data in nutrition_data.items():
+        await db.meals.update_one({"meal_id": meal_id}, {"$set": data})
+
+    return {"message": f"Seeded {len(meals)} meals with nutrition data", "seeded": True, "count": len(meals)}
 
 
 @router.post("/fix-images")
