@@ -706,7 +706,6 @@ const MealDetailPage = ({ meal, onBack, onMakeToday }) => {
             className="absolute top-6 right-6 flex items-center gap-1.5 px-4 py-2.5 bg-white/90 backdrop-blur rounded-full shadow-lg hover:bg-white transition-all"
             data-testid="make-today-floating-btn"
           >
-            <Check size={16} className="text-green-600" strokeWidth={2.5} />
             <span className="text-sm font-semibold text-foreground">Add for today</span>
           </button>
         )}
