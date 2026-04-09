@@ -348,7 +348,7 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
             I prefer...
           </h2>
           <p className="text-muted-foreground text-center mb-8 text-sm">Pick what describes you best</p>
-          <div className="space-y-3">
+          <div className="space-y-5">
             {dietOptions.map((opt) => (
               <button
                 key={opt.value}
