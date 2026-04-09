@@ -32,6 +32,10 @@ const Navigation = () => {
     localStorage.removeItem("memberId");
     localStorage.removeItem("todaysMeals");
     localStorage.removeItem("todaysMealsDate");
+    localStorage.removeItem("mealPlans");
+    localStorage.removeItem("hasSeenWelcome");
+    localStorage.removeItem("learningBannerDismissed");
+    localStorage.removeItem("userSignupDate");
     window.location.href = "/";
   };
   
@@ -128,8 +132,10 @@ function App() {
       });
     };
     window.addEventListener("storage", checkLogin);
+    window.addEventListener("loginStateChanged", checkLogin);
     return () => {
       window.removeEventListener("storage", checkLogin);
+      window.removeEventListener("loginStateChanged", checkLogin);
     };
   }, []);
 

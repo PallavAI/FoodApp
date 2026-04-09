@@ -53,10 +53,25 @@ const WelcomePage = ({ onEnter }) => {
 
       const userData = response.data;
       
+      // Clear previous user's state if different user or fresh session
+      const prevEmail = localStorage.getItem("userEmail");
+      if (!prevEmail || prevEmail !== userData.email) {
+        localStorage.removeItem("mealPlans");
+        localStorage.removeItem("todaysMeals");
+        localStorage.removeItem("todaysMealsDate");
+        localStorage.removeItem("hasSeenWelcome");
+        localStorage.removeItem("learningBannerDismissed");
+        localStorage.removeItem("userSignupDate");
+        localStorage.removeItem("memberId");
+      }
+
       // Save to localStorage
       localStorage.setItem("userName", userData.name);
       localStorage.setItem("userEmail", userData.email);
       localStorage.setItem("userId", userData.id);
+
+      // Notify App.js to update login state
+      window.dispatchEvent(new Event("loginStateChanged"));
 
       setIsAnimating(true);
       setTimeout(() => {
