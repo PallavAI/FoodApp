@@ -671,81 +671,116 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
   return (
     <div className="mb-6" data-testid={`home-card-${mealType}`}>
       <h2 className="text-lg font-bold text-foreground mb-2.5" style={{ fontFamily: 'Playfair Display, serif' }}>{info.label}</h2>
-      <div className={`bg-white rounded-2xl border-2 overflow-hidden relative transition-colors ${isSelected ? 'border-green-500/60' : 'border-border/40'}`}>
-        {/* Info icon */}
-        <button
-          onClick={() => onInfo(displayMeal)}
-          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center hover:bg-black/60 transition-all"
-          data-testid={`info-${mealType}-btn`}
-        >
-          <Info size={16} className="text-white" />
-        </button>
 
-        {/* Green tick badge for selected */}
-        {isSelected && (
-          <div className="absolute top-3 left-3 z-10 w-8 h-8 rounded-full bg-green-600 flex items-center justify-center" data-testid={`selected-badge-${mealType}`}>
-            <Check size={18} className="text-white" strokeWidth={3} />
-          </div>
-        )}
-
-        {/* Square image - tap opens detail */}
-        <img
-          src={displayMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
-          alt={displayMeal.meal_name}
-          className="w-full aspect-[4/3] object-cover cursor-pointer"
-          loading="lazy"
-          onClick={() => onInfo(displayMeal)}
-          data-testid={`image-${mealType}`}
-        />
-
-        {/* Info section */}
-        <div className="px-4 py-3">
-          <h3 className="text-base font-semibold text-foreground truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
-            {displayMeal.meal_name}
-          </h3>
-          <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-            {displayMeal.calories > 0 && (
-              <span className="flex items-center gap-1"><Flame size={12} className="text-orange-500" />{displayMeal.calories} kcal</span>
-            )}
-            {displayMeal.protein > 0 && (
-              <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[8px] font-bold">P</span>{displayMeal.protein}g</span>
-            )}
-            {displayMeal.prep_time_min > 0 && (
-              <span className="flex items-center gap-1"><Clock size={12} />{displayMeal.prep_time_min} min</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Action buttons */}
       {isSelected ? (
-        <div className="flex justify-center mt-3">
-          <button
-            onClick={onChange}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-border/60 bg-white text-sm font-semibold text-muted-foreground hover:border-primary/40 hover:text-primary transition-all"
-            data-testid={`change-${mealType}-btn`}
-          >
-            <RefreshCw size={14} />
-            Change
-          </button>
-        </div>
+        /* ---- SELECTED STATE: Same full image card with green border + Change ---- */
+        <>
+          <div className="bg-white rounded-2xl border-2 border-green-500/40 overflow-hidden relative" data-testid={`home-meal-card-${mealType}`}>
+            {/* Selected badge */}
+            <div className="absolute top-3 left-3 z-10 w-8 h-8 rounded-full bg-green-600 flex items-center justify-center shadow-md" data-testid={`selected-badge-${mealType}`}>
+              <Check size={18} className="text-white" strokeWidth={3} />
+            </div>
+            <button
+              onClick={() => onInfo(displayMeal)}
+              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center hover:bg-black/60 transition-all"
+              data-testid={`info-${mealType}-btn`}
+            >
+              <Info size={16} className="text-white" />
+            </button>
+
+            <img
+              src={displayMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+              alt={displayMeal.meal_name}
+              className="w-full aspect-[4/3] object-cover cursor-pointer"
+              loading="lazy"
+              onClick={() => onInfo(displayMeal)}
+              data-testid={`image-${mealType}`}
+            />
+
+            <div className="px-4 py-3">
+              <h3 className="text-base font-semibold text-foreground truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
+                {displayMeal.meal_name}
+              </h3>
+              <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+                {displayMeal.calories > 0 && (
+                  <span className="flex items-center gap-1"><Flame size={12} className="text-orange-500" />{displayMeal.calories} kcal</span>
+                )}
+                {displayMeal.protein > 0 && (
+                  <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[8px] font-bold">P</span>{displayMeal.protein}g</span>
+                )}
+                {displayMeal.prep_time_min > 0 && (
+                  <span className="flex items-center gap-1"><Clock size={12} />{displayMeal.prep_time_min} min</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-center gap-5 mt-3">
+            <button
+              onClick={onChange}
+              className="flex items-center gap-2 px-6 py-3 rounded-full border-2 border-primary/30 bg-white text-primary font-medium text-sm hover:border-primary hover:bg-primary/5 transition-all"
+              data-testid={`change-${mealType}-btn`}
+            >
+              <RefreshCw size={16} />Change
+            </button>
+          </div>
+        </>
       ) : (
-        <div className="flex justify-center gap-5 mt-3">
-          <button
-            onClick={onSkip}
-            className="w-14 h-14 rounded-full border-2 border-border/60 bg-white flex items-center justify-center hover:border-red-400 hover:bg-red-50 transition-all"
-            data-testid={`skip-${mealType}-btn`}
-          >
-            <X size={24} className="text-red-400" />
-          </button>
-          <button
-            onClick={() => onTick(displayMeal)}
-            className="w-14 h-14 rounded-full border-2 border-green-300 bg-green-50 flex items-center justify-center hover:border-green-500 hover:bg-green-100 transition-all"
-            data-testid={`tick-${mealType}-btn`}
-          >
-            <Check size={24} className="text-green-600" strokeWidth={2.5} />
-          </button>
-        </div>
+        /* ---- UNSELECTED STATE: Full image card with tick/skip ---- */
+        <>
+          <div className="bg-white rounded-2xl border-2 border-border/40 overflow-hidden relative">
+            <button
+              onClick={() => onInfo(displayMeal)}
+              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center hover:bg-black/60 transition-all"
+              data-testid={`info-${mealType}-btn`}
+            >
+              <Info size={16} className="text-white" />
+            </button>
+
+            <img
+              src={displayMeal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+              alt={displayMeal.meal_name}
+              className="w-full aspect-[4/3] object-cover cursor-pointer"
+              loading="lazy"
+              onClick={() => onInfo(displayMeal)}
+              data-testid={`image-${mealType}`}
+            />
+
+            <div className="px-4 py-3">
+              <h3 className="text-base font-semibold text-foreground truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
+                {displayMeal.meal_name}
+              </h3>
+              <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+                {displayMeal.calories > 0 && (
+                  <span className="flex items-center gap-1"><Flame size={12} className="text-orange-500" />{displayMeal.calories} kcal</span>
+                )}
+                {displayMeal.protein > 0 && (
+                  <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[8px] font-bold">P</span>{displayMeal.protein}g</span>
+                )}
+                {displayMeal.prep_time_min > 0 && (
+                  <span className="flex items-center gap-1"><Clock size={12} />{displayMeal.prep_time_min} min</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-center gap-5 mt-3">
+            <button
+              onClick={onSkip}
+              className="w-14 h-14 rounded-full border-2 border-border/60 bg-white flex items-center justify-center hover:border-red-400 hover:bg-red-50 transition-all"
+              data-testid={`skip-${mealType}-btn`}
+            >
+              <X size={24} className="text-red-400" />
+            </button>
+            <button
+              onClick={() => onTick(displayMeal)}
+              className="w-14 h-14 rounded-full border-2 border-green-300 bg-green-50 flex items-center justify-center hover:border-green-500 hover:bg-green-100 transition-all"
+              data-testid={`tick-${mealType}-btn`}
+            >
+              <Check size={24} className="text-green-600" strokeWidth={2.5} />
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

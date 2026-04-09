@@ -89,4 +89,7 @@ Build a food decision app that removes daily meal decision stress. The app focus
 - **Admin Panel**: pallav.modi@gmail.com / Khuma83@
 
 ---
-*Last Updated: Feb 2026 - Full frontend + backend refactoring complete*
+## Recent Changes (Apr 2026)
+- Reverted "Selected Meal" card to original full-image box design (was compact thumbnail+tags, user preferred original)
+
+*Last Updated: Apr 2026*
