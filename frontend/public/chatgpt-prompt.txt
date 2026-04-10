@@ -1,0 +1,147 @@
+Here is my current meal database schema. I need you to generate 20 new VEGETARIAN meals in the exact same JSON format.
+
+EXAMPLE MEALS (copy the exact structure):
+
+{
+  "meal_id": "poha",
+  "meal_name": "Poha",
+  "components": "Flattened rice + vegetables",
+  "canonical_ingredients": "flattened|rice|vegetables",
+  "prep_time_min": 20,
+  "complexity": "Easy",
+  "jain_safe": true,
+  "primary_meal_type": "Breakfast",
+  "secondary_meal_type": null,
+  "cuisine": "Indian",
+  "base": "Rice",
+  "notes": "Quick, light, comforting breakfast",
+  "image_url": "/api/images/poha.jpg",
+  "calories": 280,
+  "protein": 6,
+  "diabetic_score": 3,
+  "ingredients": [
+    "2 cups thick poha (flattened rice)",
+    "1 medium onion, chopped",
+    "1 medium potato, diced small",
+    "2 green chillies, chopped",
+    "10-12 curry leaves",
+    "1 tsp mustard seeds",
+    "1/2 tsp turmeric powder",
+    "2 tbsp peanuts",
+    "2 tbsp oil",
+    "Salt to taste",
+    "1 tbsp lemon juice",
+    "Fresh coriander for garnish"
+  ],
+  "steps": [
+    "Wash poha in water, drain and set aside for 5 minutes. Add turmeric and salt, mix gently.",
+    "Heat oil in a pan, add mustard seeds. When they splutter, add peanuts and fry until golden.",
+    "Add curry leaves, green chillies, and chopped onion. Saute until onion turns translucent.",
+    "Add diced potato, cover and cook on low heat for 5-7 minutes until potato is soft.",
+    "Add the soaked poha, mix gently without breaking. Cook for 2-3 minutes on low heat.",
+    "Squeeze lemon juice, garnish with fresh coriander. Serve hot."
+  ]
+}
+
+{
+  "meal_id": "upma",
+  "meal_name": "Upma",
+  "components": "Semolina + veggies + tadka",
+  "canonical_ingredients": "semolina|veggies|tadka",
+  "prep_time_min": 20,
+  "complexity": "Easy",
+  "jain_safe": true,
+  "primary_meal_type": "Breakfast",
+  "secondary_meal_type": "Lunch",
+  "cuisine": "South Indian",
+  "base": "Other",
+  "notes": "Savory, homely start to the day",
+  "image_url": "/api/images/upma.jpg",
+  "calories": 260,
+  "protein": 7,
+  "diabetic_score": 3,
+  "ingredients": [
+    "1 cup semolina (rava/suji)",
+    "1 medium onion, chopped",
+    "1 small carrot, diced",
+    "1/4 cup green peas",
+    "2 green chillies, chopped",
+    "1 tsp mustard seeds",
+    "1 tsp urad dal",
+    "8-10 curry leaves",
+    "2 tbsp oil or ghee",
+    "2.5 cups water",
+    "Salt to taste",
+    "1 tbsp lemon juice"
+  ],
+  "steps": [
+    "Dry roast semolina on low heat for 3-4 minutes until slightly golden and fragrant. Set aside.",
+    "Heat oil, add mustard seeds and urad dal. When they splutter, add curry leaves and green chillies.",
+    "Add onion, saute until translucent. Add carrot and peas, cook for 2 minutes.",
+    "Add water and salt, bring to a boil.",
+    "Lower the flame and slowly add roasted semolina while stirring continuously to avoid lumps.",
+    "Cover and cook on low heat for 2-3 minutes. Add lemon juice, mix and serve hot."
+  ]
+}
+
+
+ALL CURRENT MEAL NAMES (to avoid duplicates):
+  - Poha (Breakfast)
+  - Upma (Breakfast)
+  - Idli + Chutney + Sambar (Breakfast)
+  - Vegetable Sandwich (Breakfast)
+  - Aloo Paratha + Dahi (Breakfast)
+  - Tomato Cucumber Sandwich (Breakfast)
+  - Avocado Toast (Breakfast)
+  - Aloo Parantha (Breakfast)
+  - Paneer Parantha (Breakfast)
+  - Healthy Veggie Burger (Breakfast)
+  - Bread Pizza (Breakfast)
+  - Uttapam (Breakfast)
+  - Seviyan (Breakfast)
+  - Paneer Butter Masala + Naan (Dinner)
+  - Veg Pulao + Boondi Raita (Dinner)
+  - Dum Aloo + Jeera Rice (Dinner)
+  - Moong Dal Khichdi + Ghee + Curd (Dinner)
+  - Veg Manchurian + Fried Rice (Dinner)
+  - Palak Paneer + Phulka (Dinner)
+  - Lauki Kofta Curry + Jeera Rice (Dinner)
+  - Masala Paratha + Dahi + Pickle (Dinner)
+  - Aloo Paratha + Aloo Sabzi (Dinner)
+  - Dalia Upma + Tomato Soup (Dinner)
+  - Chole + Paratha (Dinner)
+  - Pav Bhaji (Dinner)
+  - Dal Fry + Jeera Rice + Salad (Dinner)
+  - Veggie Pizza (Homemade/Tawa) (Dinner)
+  - Vegetable Noodles + Manchurian (Dinner)
+  - Masala Dosa + Coconut Chutney + Sambar (Dinner)
+  - Cheese Corn Toast + Tomato Soup (Dinner)
+  - Jeera Rice + Aloo Tamatar (Lunch)
+  - Dal Tadka + Jeera Rice + Bhindi Fry (Lunch)
+  - Chole + Plain Rice (Lunch)
+  - Vegetable Pulao + Boondi Raita (Lunch)
+  - Lauki Chana Dal + Phulka (Lunch)
+  - Mix Veg Curry + Paratha (Lunch)
+  - Paneer Bhurji + Paratha (Lunch)
+  - Ghiya Tomato Curry + Rice (Lunch)
+  - Veg Roll (Paneer/Mix Veg) + Green Chutney (Lunch)
+  - Idli + Sambar + Coconut Chutney (Lunch)
+  - Chole + Kaddu Sabzi + Puri (Lunch)
+  - Pav Bhaji (Jain style) (Lunch)
+  - Veg Fried Rice + Paneer Manchurian (Lunch)
+  - Veggie Burger + Potato Wedges (Lunch)
+  - Rajma + Rice (Lunch)
+  - Kadhi + Jeera Rice (Lunch)
+  - Tawa Pulao + Curd (Lunch)
+  - Aloo Gobi + Paratha (Lunch)
+  - Veg Biryani + Raita (Lunch)
+  - Paneer Tikka Wrap (Lunch)
+
+INSTRUCTIONS:
+1. Generate 20 new vegetarian meals (no eggs, no non-veg)
+2. Focus on: Roti-based dishes, Besan Chilla, Thepla, light dinners, diverse cuisines
+3. Keep the EXACT same JSON structure as above
+4. Include realistic ingredients list and step-by-step recipe
+5. Meal IDs should be kebab-case (e.g. 'besan-chilla-chutney')
+6. Set image_url to empty string
+7. Balance across Breakfast (7), Lunch (7), Dinner (6)
