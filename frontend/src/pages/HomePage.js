@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import {
   Sun, Sunrise, Moon, Clock, Leaf, RefreshCw, ChefHat, Utensils,
   X, Check, ArrowLeft, Sparkles, ArrowRight, Smile, HeartHandshake,
-  History, Calendar, Star, Shield, Flame, Info, Share2
+  History, Calendar, Star, Shield, Flame, Info, Share2, RotateCcw
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import WelcomePage from "./WelcomePage";
@@ -1533,6 +1533,12 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
     }
   };
 
+  const handleGoBack = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(prev => prev - 1);
+    }
+  };
+
   const handleGetMoreRecommendations = () => {
     const startIndex = (refreshCount + 1) * mealsPerBatch;
     const nextMeals = allMeals.slice(startIndex, startIndex + mealsPerBatch);
@@ -1710,8 +1716,20 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
         })}
       </div>
 
-      {/* Action Buttons - Cross to reject, Tick to select */}
-      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6">
+      {/* Action Buttons - Undo, Skip, Select */}
+      <div className="flex items-center justify-center gap-5 sm:gap-6 mt-4 sm:mt-6">
+        <button
+          onClick={handleGoBack}
+          disabled={currentIndex === 0}
+          className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white border-2 flex items-center justify-center shadow-md transition-all ${
+            currentIndex === 0 
+              ? 'border-muted/30 opacity-30 cursor-not-allowed' 
+              : 'border-amber-300 hover:scale-110 hover:border-amber-500 hover:bg-amber-50'
+          }`}
+          data-testid="undo-btn"
+        >
+          <RotateCcw size={18} className="text-amber-600" />
+        </button>
         <button
           onClick={handleSkip}
           className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
@@ -1730,7 +1748,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
 
       {/* Hint */}
       <p className="text-center text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-6">
-        ✗ Skip · ✓ Select
+        ↺ Undo · ✗ Skip · ✓ Select
       </p>
     </div>
   );
