@@ -1686,8 +1686,19 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
             </span>
           )}
         </div>
-        <div className="text-xs sm:text-sm text-muted-foreground">
-          {currentIndex + 1} / {displayedMeals.length}
+        <div className="flex items-center gap-3">
+          {currentIndex > 0 && (
+            <button
+              onClick={handleGoBack}
+              className="flex items-center gap-1 text-xs text-amber-600 font-medium hover:text-amber-700 transition-colors"
+              data-testid="undo-btn"
+            >
+              <RotateCcw size={12} />Undo
+            </button>
+          )}
+          <div className="text-xs sm:text-sm text-muted-foreground">
+            {currentIndex + 1} / {displayedMeals.length}
+          </div>
         </div>
       </div>
 
@@ -1735,20 +1746,11 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
       </div>
 
       {/* Undo button - centered below */}
-      <div className="flex justify-center mt-3">
-        <button
-          onClick={handleGoBack}
-          disabled={currentIndex === 0}
-          className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all ${
-            currentIndex === 0
-              ? 'border-muted/20 opacity-0 cursor-default'
-              : 'border-amber-300 bg-white shadow-md hover:scale-110 hover:border-amber-500 hover:bg-amber-50'
-          }`}
-          data-testid="undo-btn"
-        >
-          <RotateCcw size={16} className="text-amber-600" />
-        </button>
-      </div>
+      {currentIndex > 0 && (
+        <div className="flex justify-center mt-3">
+          <p className="text-center text-xs text-muted-foreground/60 py-1">Skip or select your meal</p>
+        </div>
+      )}
     </div>
   );
 };
