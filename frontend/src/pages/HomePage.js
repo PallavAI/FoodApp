@@ -1716,20 +1716,8 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
         })}
       </div>
 
-      {/* Action Buttons - Undo, Skip, Select */}
-      <div className="flex items-center justify-center gap-5 sm:gap-6 mt-4 sm:mt-6">
-        <button
-          onClick={handleGoBack}
-          disabled={currentIndex === 0}
-          className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white border-2 flex items-center justify-center shadow-md transition-all ${
-            currentIndex === 0 
-              ? 'border-muted/30 opacity-30 cursor-not-allowed' 
-              : 'border-amber-300 hover:scale-110 hover:border-amber-500 hover:bg-amber-50'
-          }`}
-          data-testid="undo-btn"
-        >
-          <RotateCcw size={18} className="text-amber-600" />
-        </button>
+      {/* Action Buttons - Skip and Select */}
+      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6">
         <button
           onClick={handleSkip}
           className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
@@ -1746,10 +1734,19 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
         </button>
       </div>
 
-      {/* Hint */}
-      <p className="text-center text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-6">
-        ↺ Undo · ✗ Skip · ✓ Select
-      </p>
+      {/* Undo button */}
+      <button
+        onClick={handleGoBack}
+        disabled={currentIndex === 0}
+        className={`flex items-center gap-1.5 mt-4 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+          currentIndex === 0
+            ? 'text-muted-foreground/30 cursor-not-allowed'
+            : 'text-amber-600 hover:bg-amber-50 hover:text-amber-700'
+        }`}
+        data-testid="undo-btn"
+      >
+        <RotateCcw size={13} />Go back
+      </button>
     </div>
   );
 };
