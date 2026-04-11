@@ -3,7 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from starlette.middleware.cors import CORSMiddleware
 from database import db, client, ROOT_DIR
-from routers import auth, meals, history, actions, admin, ml, members
+from routers import auth, meals, history, actions, admin, ml, members, bulk_upload
 import os
 import logging
 
@@ -48,6 +48,7 @@ api_router.include_router(actions.router)
 api_router.include_router(admin.router)
 api_router.include_router(ml.router)
 api_router.include_router(members.router)
+api_router.include_router(bulk_upload.router)
 
 # Include the API router in the main app
 app.include_router(api_router)

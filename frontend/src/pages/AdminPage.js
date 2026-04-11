@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { Shield, LogOut, BarChart3, Plus, X, RefreshCw, Upload, Users, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "../components/ui/button";
+import BulkUploadPanel from "./BulkUploadPanel";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -182,6 +183,9 @@ const AdminPage = () => {
           <button onClick={() => setActiveTab("add-dish")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === "add-dish" ? "bg-primary text-white shadow-md" : "bg-white text-muted-foreground border border-border hover:bg-muted/50"}`}
             data-testid="admin-tab-add-dish"><Plus size={16} />Add Dish</button>
+          <button onClick={() => setActiveTab("bulk-upload")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === "bulk-upload" ? "bg-primary text-white shadow-md" : "bg-white text-muted-foreground border border-border hover:bg-muted/50"}`}
+            data-testid="admin-tab-bulk-upload"><Upload size={16} />Bulk Upload</button>
         </div>
 
         {activeTab === "analytics" && (
@@ -332,6 +336,10 @@ const AdminPage = () => {
               </Button>
             </form>
           </div>
+        )}
+
+        {activeTab === "bulk-upload" && (
+          <BulkUploadPanel adminToken={adminToken} />
         )}
       </div>
     </div>
