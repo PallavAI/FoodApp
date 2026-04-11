@@ -128,7 +128,7 @@ async def bulk_generate_meal_image(
     if custom_prompt:
         prompt = custom_prompt
     else:
-        prompt = f"Professional food photography of {meal_name}, Indian cuisine, served on a plate, top-down view, warm natural lighting, appetizing presentation, clean background, high resolution"
+        prompt = f"Professional food photography of {meal_name}, traditional Indian cuisine. Dark charcoal matte background, white ceramic plate with textured rim. Soft directional lighting from the left, shallow depth of field. Warm vibrant colors, slightly elevated three-quarter angle view. Small accompaniment bowls nearby. Fresh garnish with coriander. Rich saturated colors, appetizing texture detail, food magazine editorial quality. No text or watermarks."
 
     image_gen = OpenAIImageGeneration(api_key=LLM_KEY)
     images = await image_gen.generate_images(
