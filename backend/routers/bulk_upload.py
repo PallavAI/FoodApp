@@ -2,6 +2,7 @@ import os
 import json
 import uuid
 import base64
+import fastapi
 from datetime import datetime, timezone
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from dotenv import load_dotenv
@@ -17,7 +18,7 @@ from emergentintegrations.llm.openai.image_generation import OpenAIImageGenerati
 router = APIRouter()
 
 LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
-IMAGES_DIR = os.path.join(os.path.dirname(__file__), "static", "images")
+IMAGES_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "images")
 
 
 @router.post("/admin/bulk-upload")
@@ -158,7 +159,7 @@ async def bulk_generate_meal_image(
 
 
 @router.post("/admin/bulk-insert")
-async def bulk_insert_meals(meals: list, token: str = Query("")):
+async def bulk_insert_meals(meals: list = fastapi.Body(...), token: str = Query("")):
     """Insert multiple validated meals into the database"""
     if token not in admin_tokens:
         raise HTTPException(status_code=401, detail="Invalid token")
