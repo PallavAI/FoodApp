@@ -1,89 +1,69 @@
-# KhanaFix - Product Requirements Document
+# KhanaFix - Food Recommendation App PRD
 
 ## Original Problem Statement
-Build a food decision app that removes daily meal decision stress for Indian vegetarian families. The app focuses on solving the "everyday food decision problem" — the invisible friction of deciding what to eat.
+A food recommendation app called "KhanaFix" to reduce daily meal decision fatigue. Features multi-day planning, personalized recommendations, and an admin panel for meal management.
 
-## Core Requirements
-1. **Welcome/Onboarding**: Name + Email, 3-step profile (diet, food relationship, cuisines)
-2. **Meal Database**: 50+ Indian meals with full schema (ingredients, recipe, nutrition)
-3. **Recommendation Engine V2**: Hybrid model (Behavior + Freshness + Diversity + Profile + Primary/Secondary type + Same-day dedup)
-4. **3-Day Meal Planning**: Today, Tomorrow, Day+2 with cross-day exclusion
-5. **Admin Panel**: Analytics, Add Dish, Bulk Upload (GPT-5.2 + GPT Image 1)
-6. **Meal Library, History, Profile editing**
+## Core Architecture
+- **Frontend**: React + TailwindCSS + Shadcn/UI + craco (for @/ aliases)
+- **Backend**: FastAPI + PyMongo (Motor async) + MongoDB
+- **AI**: GPT-5.2 (text via emergentintegrations) + Gemini Nano Banana (images via emergentintegrations)
 
 ## What's Been Implemented
 
-### Bulk Upload Feature (Apr 2026) - COMPLETE
-- [x] Excel file upload + parsing
-- [x] GPT-5.2 auto-generates full meal schema from basic info
-- [x] GPT Image 1 generates food images
-- [x] Editable review screen for each meal
-- [x] Image regeneration with custom prompts
-- [x] Batch generation (all details / all images)
-- [x] Bulk insert into database
+### Core Features (Complete)
+- V2 Recommendation Engine (behavior + freshness + diversity + primary_meal_type strict filtering)
+- Multi-day tabs (Today, Tomorrow, Day+2) with same-day deduplication
+- User onboarding, profile setup, dietary preferences
+- Meal detail page with nutritional stats, ingredients, cooking steps
+- Swipe interface with "Undo" button
+- Meal history tracking
+- App versioning (V2) with localStorage auto-clear
+- Social sharing OG meta tags
 
-### Recommendation Engine V2 (Apr 2026) - COMPLETE
-- [x] Primary meal type +5 boost, secondary -3 penalty
-- [x] Same-day dedup (sequential fetch, each type excludes previous picks)
-- [x] Cross-day exclusion with fixation override
-- [x] Behavior, Freshness, Profile, Diversity scoring
+### Admin Panel (Complete)
+- Secure login (pallav.modi@gmail.com / Khuma83@)
+- Analytics dashboard with user activity tracking
+- Manual single dish addition with image upload
+- **NEW: AI-Powered Bulk Upload Pipeline (4-Step Wizard)**
 
-### UI/UX Improvements (Apr 2026) - COMPLETE
-- [x] Selected meal card with stats (calories, protein, prep time)
-- [x] Auto-enrichment of cached meals
-- [x] "Plan your next day" CTA button
-- [x] Back arrow navigation on sub-pages
-- [x] Full date labels ("Fri 10th Apr")
-- [x] Undo button (pill) in swipe interface
-- [x] Profile edit saves correctly (PUT→POST fix)
-- [x] Post-profile-edit refresh works (no crash)
+### Bulk Upload Pipeline (Just Completed - Feb 2026)
+**Step 1**: Upload Excel → parse meals → duplicate detection against DB
+**Step 2**: GPT-5.2 generates meal details → AI self-review (1 cycle) → user can edit
+**Step 3**: GPT-5.2 generates dish-accurate image prompt → Gemini Nano Banana generates 2 images → GPT-5.2 quality checks images → auto-retry if <70% → user picks 1 of 2
+**Step 4**: Final review with checkboxes → user selects meals → "Add to DB"
 
-### V2 Launch Tools (Apr 2026) - COMPLETE
-- [x] APP_VERSION flag for client-side cache clear
-- [x] Admin "V2 Reset All" button
-- [x] Nutrition data in seed for new databases
-- [x] Recommendation engine doc + dataset export
+Key Technical Details:
+- Reference style image (`reference-style.png`) fed to Gemini for consistent food photography
+- Two-step image generation: GPT-5.2 knows Indian food (writes accurate prompt) → Gemini creates the photo
+- localStorage persistence for pipeline state recovery
+- All 6 backend endpoints tested (21/21 tests passed)
 
-### Architecture (Feb 2026) - COMPLETE
-- [x] Backend: 8 FastAPI routers (auth, meals, history, actions, admin, ml, members, bulk_upload)
-- [x] Frontend: 7 page components (Home, Welcome, History, Library, Profile, Admin, BulkUploadPanel)
+## Key API Endpoints
+- `GET /api/meals/personalized` - V2 recommendation engine
+- `POST /api/admin/login` - Admin authentication
+- `POST /api/admin/bulk-upload` - Excel parsing + duplicate check
+- `POST /api/admin/bulk-generate-details` - GPT-5.2 meal data + self-review
+- `POST /api/admin/bulk-generate-image-prompt` - GPT-5.2 image prompt
+- `POST /api/admin/bulk-generate-image` - Gemini 2 images + quality check
+- `POST /api/admin/bulk-save-image` - Save selected image
+- `POST /api/admin/bulk-insert` - Insert selected meals to DB
 
-## Code Architecture
-```
-/app/
-├── backend/
-│   ├── server.py
-│   ├── database.py
-│   ├── models/schemas.py
-│   ├── utils/helpers.py
-│   ├── routers/ (auth, meals, history, actions, admin, ml, members, bulk_upload)
-│   ├── static/images/
-│   └── .env (MONGO_URL, DB_NAME, EXTERNAL_URL, EMERGENT_LLM_KEY)
-├── frontend/
-│   ├── src/
-│   │   ├── App.js (~210 lines)
-│   │   ├── pages/ (HomePage, WelcomePage, HistoryPage, LibraryPage, ProfilePage, AdminPage, BulkUploadPanel)
-│   │   └── components/ui/
-│   └── package.json
-└── test_reports/
-```
-
-## Prioritized Backlog
-### P1
-- [ ] Connect member_dislikes to recommendation engine
-- [ ] Extract subcomponents from HomePage.js (~2200 lines)
-
-### P2
-- [ ] ML model training & A/B testing
-- [ ] Couple Mode, Weekly planning, Grocery list
+## DB Schema
+- `users`: { id, email, name }
+- `members`: { id, user_id, dietary_type, health_tags, preferred_cuisines }
+- `meals`: { id, meal_id, meal_name, primary_meal_type, base, cuisine, calories, protein, ingredients, steps, image_url }
+- `meal_history`: { user_email, meal_id, date, meal_type }
+- `user_actions`: { user_email, meal_id, action, timestamp }
 
 ## Credentials
-- **Main App**: Any name + valid email
-- **Admin Panel**: pallav.modi@gmail.com / Khuma83@
+- Main App: Any name + valid email (e.g., test210@gmail.com)
+- Admin: pallav.modi@gmail.com / Khuma83@
 
-## 3rd Party Integrations
-- OpenAI GPT-5.2 (text generation for bulk meal details) via Emergent LLM Key
-- OpenAI GPT Image 1 (food image generation) via Emergent LLM Key
+## Upcoming Tasks (Prioritized)
+- **P1**: Connect member_dislikes to recommendation engine
+- **P2**: Refactor HomePage.js (~2200 lines) into subcomponents
+- **P3**: Train & A/B test ML collaborative filtering model
 
----
-*Last Updated: Apr 2026 - Bulk upload feature complete*
+## Future/Backlog
+- P4: Couple Mode (meal planning for two)
+- P5: Weekly planning / Grocery list generation
