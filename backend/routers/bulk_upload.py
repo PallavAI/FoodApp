@@ -31,6 +31,16 @@ def _get_reference_b64():
 
 # ─── STEP 1: Parse Excel + Duplicate Check ───
 
+def _slugify(name: str) -> str:
+    """Convert meal name to a URL-safe slug for meal_id"""
+    import re
+    slug = name.lower().strip()
+    slug = re.sub(r'[+&,]', ' ', slug)
+    slug = re.sub(r'[^a-z0-9\s-]', '', slug)
+    slug = re.sub(r'\s+', '-', slug).strip('-')
+    return slug
+
+
 @router.post("/admin/bulk-upload")
 async def bulk_upload_excel(file: UploadFile = File(...), token: str = Query("")):
     if token not in admin_tokens:
@@ -43,15 +53,38 @@ async def bulk_upload_excel(file: UploadFile = File(...), token: str = Query("")
     headers = [str(cell.value).strip().lower() if cell.value else "" for cell in ws[1]]
     rows = []
     for row in ws.iter_rows(min_row=2, values_only=True):
-        row_dict = {}
-        for i, val in enumerate(row):
-            if i < len(headers) and headers[i]:
-                row_dict[headers[i]] = str(val).strip() if val else ""
-        if row_dict.get("meal_id") and row_dict.get("meal_name"):
-            # Check duplicate in DB
-            existing = await db.meals.find_one({"meal_id": row_dict["meal_id"]}, {"_id": 0, "meal_id": 1})
-            row_dict["is_duplicate"] = existing is not None
-            rows.append(row_dict)
+        vals = [str(v).strip() if v else "" for v in row]
+        if not any(vals):
+            continue
+
+        # Smart parsing: works with 1, 2, or 3 columns
+        if "meal_id" in headers and "meal_name" in headers:
+            # Legacy 3-column format
+            row_dict = {}
+            for i, val in enumerate(vals):
+                if i < len(headers) and headers[i]:
+                    row_dict[headers[i]] = val
+            meal_name = row_dict.get("meal_name", "")
+            meal_id = row_dict.get("meal_id", "") or _slugify(meal_name)
+            components = row_dict.get("components", meal_name)
+        else:
+            # Single column: just the dish name like "Bhindi + Daal + Roti"
+            meal_name = vals[0]
+            if not meal_name or meal_name.lower() in ("meal", "meal_name", "dish", "name", "none"):
+                continue
+            meal_id = _slugify(meal_name)
+            components = meal_name
+
+        if not meal_name:
+            continue
+
+        existing = await db.meals.find_one({"meal_id": meal_id}, {"_id": 0, "meal_id": 1})
+        rows.append({
+            "meal_id": meal_id,
+            "meal_name": meal_name.replace("+", "+").strip(),
+            "components": components,
+            "is_duplicate": existing is not None
+        })
 
     return {"success": True, "meals": rows, "count": len(rows)}
 
