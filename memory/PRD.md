@@ -6,64 +6,57 @@ A food recommendation app called "KhanaFix" to reduce daily meal decision fatigu
 ## Core Architecture
 - **Frontend**: React + TailwindCSS + Shadcn/UI + craco (for @/ aliases)
 - **Backend**: FastAPI + PyMongo (Motor async) + MongoDB
-- **AI**: GPT-5.2 (text via emergentintegrations) + Gemini Nano Banana (images via emergentintegrations)
+- **AI**: GPT-5.2 (text generation via emergentintegrations) — used for meal detail generation only
 
 ## What's Been Implemented
 
 ### Core Features (Complete)
 - V2 Recommendation Engine (behavior + freshness + diversity + primary_meal_type strict filtering)
+- Strict diet filtering (Veg/Non-Veg/Egg/Vegan) — Veg users NEVER see Non-Veg/Egg
 - Multi-day tabs (Today, Tomorrow, Day+2) with same-day deduplication
 - User onboarding, profile setup, dietary preferences
-- Meal detail page with nutritional stats, ingredients, cooking steps
 - Swipe interface with "Undo" button
 - Meal history tracking
+- Paginated Library page with search and diet filters
 - App versioning (V2) with localStorage auto-clear
 - Social sharing OG meta tags
 
 ### Admin Panel (Complete)
-- Secure login (pallav.modi@gmail.com / Khuma83@)
+- Secure login with MongoDB-persisted tokens (survives deploys)
 - Analytics dashboard with user activity tracking
 - Manual single dish addition with image upload
-- **NEW: AI-Powered Bulk Upload Pipeline (4-Step Wizard)**
+- **Bulk Upload Pipeline (Revamped Apr 13, 2026)**
 
-### Bulk Upload Pipeline (Just Completed - Feb 2026)
-**Step 1**: Upload Excel → parse meals → duplicate detection against DB
-**Step 2**: GPT-5.2 generates meal details → AI self-review (1 cycle) → user can edit
-**Step 3**: GPT-5.2 generates dish-accurate image prompt → Gemini Nano Banana generates 2 images → GPT-5.2 quality checks images → auto-retry if <70% → user picks 1 of 2
-**Step 4**: Final review with checkboxes → user selects meals → "Add to DB"
+### Bulk Upload Pipeline (Current Flow)
+**Step 1**: Upload Excel → parse meals → duplicate detection
+**Step 2**: AI generates meal details only (GPT-5.2: ingredients, steps, calories, diet type, etc.) + self-review
+**Step 3**: Manual image upload per meal (JPG/PNG accepted, PNG auto-converted to JPG, max 800px, quality 85)
+**Step 4**: Review & Save — only meals with BOTH details + image can be saved to DB
 
-Key Technical Details:
-- Reference style image (`reference-style.png`) fed to Gemini for consistent food photography
-- Two-step image generation: GPT-5.2 knows Indian food (writes accurate prompt) → Gemini creates the photo
-- localStorage persistence for pipeline state recovery
-- All 6 backend endpoints tested (21/21 tests passed)
+### Production Deployment Fixes (Apr 13, 2026)
+- CORS: Explicitly allows khanafix.com + all Emergent domains
+- Admin tokens persisted in MongoDB (no more 401 after redeploy)
+- 401 auto-recovery in frontend (forces re-login on expired token)
 
-## Key API Endpoints
-- `GET /api/meals/personalized` - V2 recommendation engine
-- `POST /api/admin/login` - Admin authentication
-- `POST /api/admin/bulk-upload` - Excel parsing + duplicate check
-- `POST /api/admin/bulk-generate-details` - GPT-5.2 meal data + self-review
-- `POST /api/admin/bulk-generate-image-prompt` - GPT-5.2 image prompt
-- `POST /api/admin/bulk-generate-image` - Gemini 2 images + quality check
-- `POST /api/admin/bulk-save-image` - Save selected image
-- `POST /api/admin/bulk-insert` - Insert selected meals to DB
+## In Progress
+- **MealDetailPage.js**: Component code exists at `/app/frontend/src/pages/MealDetailPage.js` but route not added to App.js, Library cards not clickable yet
 
-## DB Schema
-- `users`: { id, email, name }
-- `members`: { id, user_id, dietary_type, health_tags, preferred_cuisines }
-- `meals`: { id, meal_id, meal_name, primary_meal_type, base, cuisine, calories, protein, ingredients, steps, image_url }
-- `meal_history`: { user_email, meal_id, date, meal_type }
-- `user_actions`: { user_email, meal_id, action, timestamp }
+## Prioritized Backlog
+- P0: Wire MealDetailPage (route + Library navigation + "Make this today" bottom sheet)
+- P1: Connect member_dislikes to recommendation engine
+- P2: Extract subcomponents from HomePage.js (~2300 lines)
+- P3: Train & A/B test ML model
+- P4: Couple Mode
+- P5: Weekly planning / Grocery list
 
-## Credentials
-- Main App: Any name + valid email (e.g., test210@gmail.com)
+## Key Credentials
 - Admin: pallav.modi@gmail.com / Khuma83@
+- Test user: Any email like test210@gmail.com
 
-## Upcoming Tasks (Prioritized)
-- **P1**: Connect member_dislikes to recommendation engine
-- **P2**: Refactor HomePage.js (~2200 lines) into subcomponents
-- **P3**: Train & A/B test ML collaborative filtering model
-
-## Future/Backlog
-- P4: Couple Mode (meal planning for two)
-- P5: Weekly planning / Grocery list generation
+## Key Endpoints
+- `GET /api/meals` — paginated, with search + diet filters
+- `GET /api/meals/personalized` — strict diet filtering
+- `POST /api/admin/bulk-upload` — parse Excel
+- `POST /api/admin/bulk-generate-details` — GPT-5.2 detail gen
+- `POST /api/admin/bulk-upload-image` — manual image upload (PNG→JPG)
+- `POST /api/admin/bulk-insert` — save to DB
