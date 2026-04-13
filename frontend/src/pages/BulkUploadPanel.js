@@ -165,16 +165,17 @@ const BulkUploadPanel = ({ adminToken }) => {
 
       if (!pipelineRunning.current) break;
 
-      // Step C: Generate 2 images + quality check
+      // Step C: Generate 2 images (no quality check in same request — much faster)
       setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: true } }));
       try {
         const res = await axios.post(
-          `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}`
+          `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}`,
+          null, { timeout: 180000 }
         );
         if (res.data.success) {
           setMealStatus(prev => ({
             ...prev,
-            [id]: { ...prev[id], images: res.data.images, imagesLoading: false, retried: res.data.retried }
+            [id]: { ...prev[id], images: res.data.images, imagesLoading: false }
           }));
         }
       } catch (err) {
@@ -192,7 +193,8 @@ const BulkUploadPanel = ({ adminToken }) => {
     setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: true, selectedImage: null } }));
     try {
       const res = await axios.post(
-        `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}&user_feedback=${encodeURIComponent(feedback)}`
+        `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}&user_feedback=${encodeURIComponent(feedback)}`,
+        null, { timeout: 180000 }
       );
       if (res.data.success) {
         setMealStatus(prev => ({
@@ -415,7 +417,7 @@ const BulkUploadPanel = ({ adminToken }) => {
                     data-testid={`img-pick-${id}-${idx}`}
                   >
                     <img
-                      src={img.base64 ? `data:image/jpeg;base64,${img.base64}` : `${API}${img.url}`}
+                      src={`${API}${img.url}?t=${Date.now()}`}
                       alt={`Option ${idx + 1}`}
                       className="w-full aspect-square object-cover"
                     />
@@ -440,7 +442,7 @@ const BulkUploadPanel = ({ adminToken }) => {
               <div className="bg-muted/10 rounded-xl p-3">
                 <p className="text-[10px] text-muted-foreground mb-2 font-medium flex items-center gap-1"><Eye size={10} />How it looks in the app</p>
                 <div className="w-44 mx-auto bg-white rounded-2xl shadow-sm border border-border/30 overflow-hidden">
-                  <img src={selected.base64 ? `data:image/jpeg;base64,${selected.base64}` : `${API}${selected.url}`} alt="Preview" className="w-full h-24 object-cover" />
+                  <img src={`${API}${selected.url}?t=${Date.now()}`} alt="Preview" className="w-full h-24 object-cover" />
                   <div className="p-2">
                     <p className="text-[11px] font-semibold truncate">{meal.meal_name}</p>
                     <div className="flex gap-2 mt-0.5 text-[9px] text-muted-foreground">
@@ -516,7 +518,7 @@ const BulkUploadPanel = ({ adminToken }) => {
           </button>
           <div className="w-12 h-12 rounded-lg bg-muted/30 flex-shrink-0 overflow-hidden">
             {img ? (
-              <img src={img.base64 ? `data:image/jpeg;base64,${img.base64}` : `${API}${img.url}`} alt="" className="w-full h-full object-cover" />
+              <img src={`${API}${img.url}`} alt="" className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center"><AlertTriangle size={14} className="text-amber-400" /></div>
             )}

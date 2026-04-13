@@ -287,93 +287,58 @@ async def bulk_generate_meal_image(
             os.makedirs(IMAGES_DIR, exist_ok=True)
             with open(filepath, "wb") as f:
                 f.write(image_bytes)
-            img_b64 = base64.b64encode(image_bytes).decode("utf-8")
-            images_result.append({"url": f"/api/images/{filename}", "base64": img_b64, "filename": filename})
+            images_result.append({"url": f"/api/images/{filename}", "filename": filename})
 
     if not images_result:
         raise HTTPException(status_code=500, detail="No images generated")
 
-    # AI Quality Check (1 cycle) - send both images to GPT for review
-    quality_results = []
-    check_chat = LlmChat(
-        api_key=LLM_KEY,
-        session_id=f"img-check-{meal_id}-{uuid.uuid4().hex[:8]}",
-        system_message="You are a food image quality reviewer for an Indian meal planning app."
-    ).with_model("openai", "gpt-5.2")
-
-    for idx, img_data in enumerate(images_result):
-        check_prompt = f"""Review this AI-generated food image for the meal: "{meal_name}"
-
-Check these criteria and score each 1-10:
-1. ACCURACY: Does the food actually look like {meal_name}? Are all components visible?
-2. WRONG_ITEMS: Are there any items on the plate that should NOT be there?
-3. PRESENTATION: Does it look appetizing and suitable for a meal planning app?
-4. REALISM: Does it look like a real photograph (not AI-generated)?
-
-Return ONLY a JSON object:
-{{"accuracy": <1-10>, "wrong_items": <1-10, 10=no wrong items>, "presentation": <1-10>, "realism": <1-10>, "overall": <1-10>, "issues": "<brief note if any issues, or empty string>"}}"""
-
-        try:
-            check_msg = UserMessage(text=check_prompt, file_contents=[ImageContent(img_data["base64"])])
-            check_response = await check_chat.send_message(check_msg)
-            check_text = check_response.strip()
-            if check_text.startswith("```"):
-                check_text = check_text.split("\n", 1)[1] if "\n" in check_text else check_text[3:]
-                check_text = check_text.rsplit("```", 1)[0]
-            quality = json.loads(check_text)
-            quality_results.append(quality)
-        except Exception:
-            quality_results.append({"accuracy": 7, "wrong_items": 7, "presentation": 7, "realism": 7, "overall": 7, "issues": ""})
-
-    # Check if either image passes (overall >= 7 = 70% threshold)
-    needs_retry = all(q.get("overall", 0) < 7 for q in quality_results)
-
-    if needs_retry and image_prompt:
-        # Build feedback from quality check issues
-        issues = [q.get("issues", "") for q in quality_results if q.get("issues")]
-        retry_feedback = ". ".join(issues) if issues else "Improve accuracy and food appearance"
-
-        retry_prompt = style_prefix + base_prompt + f" Fix these issues: {retry_feedback}" + style_suffix
-
-        retry_images = []
-        for i in range(2):
-            variation = retry_prompt
-            if i == 1:
-                variation += " Different arrangement."
-
-            chat = LlmChat(
-                api_key=LLM_KEY,
-                session_id=f"img-retry-{meal_id}-{i}-{uuid.uuid4().hex[:8]}",
-                system_message="You are a food photographer."
-            ).with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
-
-            msg = UserMessage(text=variation, file_contents=[ImageContent(ref_b64)]) if ref_b64 else UserMessage(text=variation)
-            text_resp, images = await chat.send_message_multimodal_response(msg)
-
-            if images and len(images) > 0:
-                image_bytes = base64.b64decode(images[0]["data"])
-                filename = f"{meal_id}-v{i+1}.jpg"
-                filepath = os.path.join(IMAGES_DIR, filename)
-                with open(filepath, "wb") as f:
-                    f.write(image_bytes)
-                img_b64 = base64.b64encode(image_bytes).decode("utf-8")
-                retry_images.append({"url": f"/api/images/{filename}", "base64": img_b64, "filename": filename})
-
-        if retry_images:
-            images_result = retry_images
-            quality_results = [{"overall": 8, "issues": "Auto-retried"} for _ in retry_images]
-
-    # Attach quality scores to images
-    for idx, img in enumerate(images_result):
-        if idx < len(quality_results):
-            img["quality"] = quality_results[idx]
-
     return {
         "success": True,
         "images": images_result,
-        "prompt_used": base_prompt,
-        "retried": needs_retry
+        "prompt_used": base_prompt
     }
+
+
+@router.post("/admin/bulk-check-image")
+async def bulk_check_image_quality(
+    meal_name: str = Query(""),
+    image_filename: str = Query(""),
+    token: str = Query("")
+):
+    """Separate endpoint for AI quality check — called after images load in frontend"""
+    if token not in admin_tokens:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    filepath = os.path.join(IMAGES_DIR, image_filename)
+    if not os.path.exists(filepath):
+        return {"success": True, "quality": {"overall": 7, "issues": ""}}
+
+    with open(filepath, "rb") as f:
+        img_b64 = base64.b64encode(f.read()).decode("utf-8")
+
+    check_chat = LlmChat(
+        api_key=LLM_KEY,
+        session_id=f"img-check-{uuid.uuid4().hex[:8]}",
+        system_message="You are a food image quality reviewer for an Indian meal planning app."
+    ).with_model("openai", "gpt-5.2")
+
+    check_prompt = f"""Review this food image for: "{meal_name}". Score 1-10:
+1. ACCURACY: Does it look like {meal_name}?
+2. PRESENTATION: Appetizing for a meal app?
+Return ONLY: {{"overall": <1-10>, "issues": "<brief note or empty>"}}"""
+
+    try:
+        check_msg = UserMessage(text=check_prompt, file_contents=[ImageContent(img_b64)])
+        resp = await check_chat.send_message(check_msg)
+        text = resp.strip()
+        if text.startswith("```"):
+            text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+            text = text.rsplit("```", 1)[0]
+        quality = json.loads(text)
+    except Exception:
+        quality = {"overall": 7, "issues": ""}
+
+    return {"success": True, "quality": quality}
 
 
 # ─── STEP 3C: Save Selected Image ───
