@@ -63,12 +63,25 @@ async def ensure_indexes():
     )
 
 
+cors_origins = os.environ.get("CORS_ORIGINS", "").strip().strip('"').strip("'")
+if cors_origins and cors_origins != "*":
+    allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
+else:
+    allowed_origins = []
+
+# Always include known production domains
+for domain in ["https://khanafix.com", "https://www.khanafix.com"]:
+    if domain not in allowed_origins:
+        allowed_origins.append(domain)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.emergentagent\.com|https://.*\.emergent\.host|https://.*\.preview\.emergentagent\.com",
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 # Configure logging
