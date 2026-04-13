@@ -344,10 +344,29 @@ const BulkUploadPanel = ({ adminToken }) => {
           <div className="bg-white/60">
             {/* Quick stats — always visible */}
             <div className="px-4 py-2.5 flex gap-1.5 flex-wrap items-center">
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{d.primary_meal_type}</span>
-              {d.secondary_meal_type && d.secondary_meal_type !== "null" && d.secondary_meal_type !== "None" && (
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200">Also: {d.secondary_meal_type}</span>
-              )}
+              {/* Primary meal type — tap to cycle */}
+              <select value={d.primary_meal_type || "Lunch"}
+                onChange={(e) => updateDetail(id, "primary_meal_type", e.target.value)}
+                className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border-none cursor-pointer appearance-none pr-4 outline-none"
+                style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "right 4px center" }}
+                data-testid={`primary-type-${id}`}>
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+              </select>
+              {/* Secondary meal type — tap to set/change */}
+              <select value={d.secondary_meal_type && d.secondary_meal_type !== "null" && d.secondary_meal_type !== "None" ? d.secondary_meal_type : ""}
+                onChange={(e) => updateDetail(id, "secondary_meal_type", e.target.value || null)}
+                className={`text-[10px] font-medium px-2 py-0.5 rounded-full border cursor-pointer appearance-none pr-4 outline-none ${
+                  d.secondary_meal_type && d.secondary_meal_type !== "null" && d.secondary_meal_type !== "None" ? "bg-blue-50 text-blue-600 border-blue-200" : "bg-muted/20 text-muted-foreground border-border/40"
+                }`}
+                style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "right 4px center" }}
+                data-testid={`secondary-type-${id}`}>
+                <option value="">No secondary</option>
+                <option value="Breakfast">Also: Breakfast</option>
+                <option value="Lunch">Also: Lunch</option>
+                <option value="Dinner">Also: Dinner</option>
+              </select>
               {[
                 { label: d.base, color: "bg-purple-100 text-purple-700" },
                 { label: `${d.calories} kcal`, color: "bg-orange-100 text-orange-700" },
