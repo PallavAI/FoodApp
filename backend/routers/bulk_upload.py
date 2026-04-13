@@ -12,7 +12,7 @@ from io import BytesIO
 
 load_dotenv()
 
-from database import db, admin_tokens
+from database import db, admin_tokens, verify_admin_token
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 
 router = APIRouter()
@@ -43,7 +43,7 @@ def _slugify(name: str) -> str:
 
 @router.post("/admin/bulk-upload")
 async def bulk_upload_excel(file: UploadFile = File(...), token: str = Query("")):
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     content = await file.read()
@@ -112,7 +112,7 @@ async def bulk_upload_excel(file: UploadFile = File(...), token: str = Query("")
 
 @router.post("/admin/bulk-generate-details")
 async def bulk_generate_meal_details(meal: dict, token: str = Query("")):
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     meal_id = meal.get("meal_id", "")
@@ -217,7 +217,7 @@ Return ONLY the JSON, no explanation."""
 
 @router.post("/admin/bulk-generate-image-prompt")
 async def bulk_generate_image_prompt(meal_name: str = Query(""), token: str = Query("")):
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     chat = LlmChat(
@@ -253,7 +253,7 @@ async def bulk_generate_meal_image(
     user_feedback: str = Query(""),
     token: str = Query("")
 ):
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     base_prompt = image_prompt if image_prompt else f"Photo realistic image of {meal_name} on a white plate, Indian home style."
@@ -308,7 +308,7 @@ async def bulk_check_image_quality(
     token: str = Query("")
 ):
     """Separate endpoint for AI quality check — called after images load in frontend"""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     filepath = os.path.join(IMAGES_DIR, image_filename)
@@ -351,7 +351,7 @@ async def bulk_save_selected_image(
     selected_filename: str = Query(""),
     token: str = Query("")
 ):
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     source = os.path.join(IMAGES_DIR, selected_filename)
@@ -369,7 +369,7 @@ async def bulk_save_selected_image(
 
 @router.post("/admin/bulk-insert")
 async def bulk_insert_meals(meals: list = fastapi.Body(...), token: str = Query("")):
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
     inserted = 0

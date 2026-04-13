@@ -15,4 +15,37 @@ db = client[os.environ['DB_NAME']]
 # Admin credentials
 ADMIN_EMAIL = "pallav.modi@gmail.com"
 ADMIN_PASSWORD_HASH = hashlib.sha256("Khuma83@".encode()).hexdigest()
-admin_tokens = {}  # Simple in-memory token storage
+admin_tokens = {}  # In-memory cache, backed by MongoDB
+
+
+async def save_admin_token(token: str, email: str):
+    """Save admin token to both memory and MongoDB for persistence across restarts."""
+    from datetime import datetime, timezone
+    admin_tokens[token] = {"email": email}
+    await db.admin_tokens.update_one(
+        {"token": token},
+        {"$set": {"token": token, "email": email, "created_at": datetime.now(timezone.utc)}},
+        upsert=True,
+    )
+
+
+async def verify_admin_token(token: str) -> bool:
+    """Check token in memory first, then fall back to MongoDB."""
+    if token in admin_tokens:
+        return True
+    doc = await db.admin_tokens.find_one({"token": token}, {"_id": 0})
+    if doc:
+        admin_tokens[token] = {"email": doc["email"]}  # re-cache
+        return True
+    return False
+
+
+async def get_admin_email(token: str) -> str:
+    """Get admin email from token."""
+    if token in admin_tokens:
+        return admin_tokens[token]["email"]
+    doc = await db.admin_tokens.find_one({"token": token}, {"_id": 0})
+    if doc:
+        admin_tokens[token] = {"email": doc["email"]}
+        return doc["email"]
+    return ""

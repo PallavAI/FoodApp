@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
-from database import db, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, admin_tokens, ROOT_DIR
+from database import db, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, admin_tokens, ROOT_DIR, save_admin_token, verify_admin_token, get_admin_email
 from models.schemas import AdminLogin
 from fastapi import UploadFile, File, Form
 from typing import Optional
@@ -23,10 +23,7 @@ async def admin_login(credentials: AdminLogin):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     token = secrets.token_hex(32)
-    admin_tokens[token] = {
-        "email": credentials.email,
-        "created_at": datetime.now(timezone.utc),
-    }
+    await save_admin_token(token, credentials.email)
 
     return {"success": True, "token": token, "message": "Login successful"}
 
@@ -34,9 +31,10 @@ async def admin_login(credentials: AdminLogin):
 @router.get("/admin/verify")
 async def admin_verify(token: str):
     """Verify admin token"""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
-    return {"success": True, "email": admin_tokens[token]["email"]}
+    email = await get_admin_email(token)
+    return {"success": True, "email": email}
 
 
 @router.post("/admin/dishes")
@@ -60,7 +58,7 @@ async def admin_create_dish(
     image: UploadFile = File(...),
 ):
     """Create a new dish with image upload (Admin only)"""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     valid_meal_types = {"Breakfast", "Lunch", "Dinner"}
@@ -172,7 +170,7 @@ async def admin_create_dish(
 @router.get("/admin/dishes")
 async def admin_list_dishes(token: str):
     """List all dishes (Admin only)"""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     dishes = await db.meals.find({}, {"_id": 0}).to_list(200)
@@ -182,7 +180,7 @@ async def admin_list_dishes(token: str):
 @router.delete("/admin/test-users")
 async def admin_delete_test_users(token: str):
     """Delete test/dummy users and their associated data"""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     test_keywords_pattern = "test|mobile|desktop|center|small|height|image|plan|verify|final|phone|playwright"
@@ -222,7 +220,7 @@ async def admin_delete_test_users(token: str):
 @router.get("/admin/analytics")
 async def admin_analytics(token: str):
     """Simple user analytics for admin dashboard"""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     now = datetime.now(timezone.utc)
@@ -358,7 +356,7 @@ async def admin_analytics(token: str):
 @router.post("/admin/reset-users")
 async def admin_reset_all_user_activity(token: str = ""):
     """Reset all user activity data for V2 launch. Keeps user accounts and member profiles intact."""
-    if token not in admin_tokens:
+    if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     history_result = await db.meal_history.delete_many({})
