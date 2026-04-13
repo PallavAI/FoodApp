@@ -299,6 +299,27 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     day_hint_meals = MEAL_CATEGORIES.get(day_hint, []) if day_hint else []
     
     # ============================================
+    # STRICT DIET TYPE FILTER (HARD FILTER — NON-NEGOTIABLE)
+    # ============================================
+    # Vegan → only Vegan
+    # Vegetarian → Vegan + Veg
+    # Eggetarian → Vegan + Veg + Egg
+    # Non-Veg → everything
+    if member_profile and member_profile.get("dietary_type"):
+        user_diet = member_profile["dietary_type"].upper()
+        allowed_diet_types = set()
+        if user_diet == "VEGAN":
+            allowed_diet_types = {"Vegan"}
+        elif user_diet == "VEGETARIAN":
+            allowed_diet_types = {"Vegan", "Veg"}
+        elif user_diet == "EGGETARIAN":
+            allowed_diet_types = {"Vegan", "Veg", "Egg"}
+        # NON_VEG or anything else → no filter
+
+        if allowed_diet_types:
+            meals = [m for m in meals if m.get("diet_type", "Veg") in allowed_diet_types]
+
+    # ============================================
     # CROSS-DAY EXCLUSION + FIXATION OVERRIDE
     # ============================================
     # Check which excluded meals have been picked 3+ times (fixation = genuine preference)

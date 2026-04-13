@@ -135,6 +135,8 @@ Return a JSON object with EXACTLY these fields:
   "prep_time_min": <integer>,
   "complexity": "<Easy|Medium|Hard>",
   "jain_safe": <true|false>,
+  "diet_type": "<Veg|Non-Veg|Egg|Vegan> (Veg=no meat/fish/egg but dairy OK, Vegan=no animal products at all, Egg=has egg, Non-Veg=has meat/fish)",
+  "is_gluten_free": <true|false> (true if no wheat/maida/atta/bread — rice, besan, sabudana are gluten-free),
   "primary_meal_type": "<Breakfast|Lunch|Dinner>",
   "secondary_meal_type": "<Breakfast|Lunch|Dinner|null> (set this if the meal is commonly eaten in another slot too, e.g. Poha is primarily Breakfast but also Dinner. Set null if only one slot)",
   "cuisine": "<Indian|North Indian|South Indian|Indo-Chinese|Street Food|Continental|Gujarati>",

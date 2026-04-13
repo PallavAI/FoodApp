@@ -57,6 +57,7 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
   const [saving, setSaving] = useState(false);
 
   const dietOptions = [
+    { value: "VEGAN", label: "Vegan", desc: "No dairy, no animal products" },
     { value: "VEGETARIAN", label: "Vegetarian", desc: "Pure veg, the way I like it" },
     { value: "EGGETARIAN", label: "Egg lover", desc: "Veg + eggs work for me" },
     { value: "NON_VEG", label: "Non-Veg", desc: "I enjoy everything" },
@@ -320,11 +321,25 @@ const MealCard = ({ meal, showReason, reason, onRefresh, isLoading, size = "defa
             <Icon size={12} strokeWidth={1.5} />
             {meal.primary_meal_type}
           </span>
-          {meal.jain_safe && (
-            <span className="tag tag-vegetarian flex items-center gap-1">
-              <Leaf size={12} strokeWidth={1.5} />
-              Veg
+          {meal.diet_type && (
+            <span className={`tag flex items-center gap-1 ${
+              meal.diet_type === "Vegan" ? "bg-green-600/90 text-white" :
+              meal.diet_type === "Veg" ? "bg-green-500/90 text-white" :
+              meal.diet_type === "Egg" ? "bg-amber-500/90 text-white" :
+              meal.diet_type === "Non-Veg" ? "bg-red-500/90 text-white" :
+              "bg-green-500/90 text-white"
+            }`}>
+              <span className={`w-2 h-2 rounded-sm ${
+                meal.diet_type === "Vegan" ? "bg-green-200" :
+                meal.diet_type === "Veg" ? "bg-green-200" :
+                meal.diet_type === "Egg" ? "bg-amber-200" :
+                "bg-red-200"
+              }`} />
+              {meal.diet_type}
             </span>
+          )}
+          {meal.is_gluten_free && (
+            <span className="tag bg-teal-500/90 text-white text-[10px]">GF</span>
           )}
         </div>
         {onRefresh && (
@@ -698,9 +713,25 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
             />
 
             <div className="px-4 py-3">
-              <h3 className="text-base font-semibold text-foreground truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
-                {displayMeal.meal_name}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-foreground truncate flex-1" style={{ fontFamily: 'Playfair Display, serif' }}>
+                  {displayMeal.meal_name}
+                </h3>
+                {displayMeal.diet_type && (
+                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 flex-shrink-0 ${
+                    displayMeal.diet_type === "Vegan" ? "bg-green-100 text-green-700" :
+                    displayMeal.diet_type === "Veg" ? "bg-green-100 text-green-700" :
+                    displayMeal.diet_type === "Egg" ? "bg-amber-100 text-amber-700" :
+                    "bg-red-100 text-red-700"
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-sm ${
+                      displayMeal.diet_type === "Veg" || displayMeal.diet_type === "Vegan" ? "bg-green-600" :
+                      displayMeal.diet_type === "Egg" ? "bg-amber-600" : "bg-red-600"
+                    }`} />
+                    {displayMeal.diet_type}
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                 {displayMeal.calories > 0 && (
                   <span className="flex items-center gap-1"><Flame size={12} className="text-orange-500" />{displayMeal.calories} kcal</span>
@@ -747,9 +778,25 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
             />
 
             <div className="px-4 py-3">
-              <h3 className="text-base font-semibold text-foreground truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
-                {displayMeal.meal_name}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-foreground truncate flex-1" style={{ fontFamily: 'Playfair Display, serif' }}>
+                  {displayMeal.meal_name}
+                </h3>
+                {displayMeal.diet_type && (
+                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 flex-shrink-0 ${
+                    displayMeal.diet_type === "Vegan" ? "bg-green-100 text-green-700" :
+                    displayMeal.diet_type === "Veg" ? "bg-green-100 text-green-700" :
+                    displayMeal.diet_type === "Egg" ? "bg-amber-100 text-amber-700" :
+                    "bg-red-100 text-red-700"
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-sm ${
+                      displayMeal.diet_type === "Veg" || displayMeal.diet_type === "Vegan" ? "bg-green-600" :
+                      displayMeal.diet_type === "Egg" ? "bg-amber-600" : "bg-red-600"
+                    }`} />
+                    {displayMeal.diet_type}
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                 {displayMeal.calories > 0 && (
                   <span className="flex items-center gap-1"><Flame size={12} className="text-orange-500" />{displayMeal.calories} kcal</span>

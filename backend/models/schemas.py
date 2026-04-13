@@ -14,6 +14,8 @@ class Meal(BaseModel):
     prep_time_min: int
     complexity: str
     jain_safe: bool = True
+    diet_type: str = "Veg"
+    is_gluten_free: bool = False
     primary_meal_type: str
     secondary_meal_type: Optional[str] = None
     cuisine: str
