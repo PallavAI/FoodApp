@@ -183,19 +183,32 @@ async def get_recommendation_with_personalization(meal_type: str, day_of_week: s
 
 
 @router.get("/meals", response_model=List[Meal])
-async def get_all_meals(meal_type: Optional[str] = None):
-    """Get all meals, optionally filtered by meal type"""
-    if meal_type:
-        query = {
-            "$or": [
-                {"primary_meal_type": meal_type.capitalize()},
-                {"secondary_meal_type": meal_type.capitalize()},
-            ]
-        }
-    else:
-        query = {}
+async def get_all_meals(
+    meal_type: Optional[str] = None,
+    diet_type: Optional[str] = None,
+    gluten_free: Optional[bool] = None,
+    search: Optional[str] = None,
+    page: int = 1,
+    limit: int = 12
+):
+    """Get meals with pagination, filtering, and search"""
+    query = {}
 
-    meals = await db.meals.find(query, {"_id": 0}).to_list(1000)
+    if meal_type:
+        query["$or"] = [
+            {"primary_meal_type": meal_type.capitalize()},
+            {"secondary_meal_type": meal_type.capitalize()},
+        ]
+    if diet_type:
+        query["diet_type"] = diet_type
+    if gluten_free:
+        query["is_gluten_free"] = True
+    if search:
+        query["meal_name"] = {"$regex": search, "$options": "i"}
+
+    total = await db.meals.count_documents(query)
+    skip = (page - 1) * limit
+    meals = await db.meals.find(query, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
 
     for meal in meals:
         if isinstance(meal.get("created_at"), str):
@@ -203,6 +216,31 @@ async def get_all_meals(meal_type: Optional[str] = None):
         apply_local_image_priority(meal)
 
     return meals
+
+
+@router.get("/meals/count")
+async def get_meals_count(
+    meal_type: Optional[str] = None,
+    diet_type: Optional[str] = None,
+    gluten_free: Optional[bool] = None,
+    search: Optional[str] = None
+):
+    """Get total count for pagination"""
+    query = {}
+    if meal_type:
+        query["$or"] = [
+            {"primary_meal_type": meal_type.capitalize()},
+            {"secondary_meal_type": meal_type.capitalize()},
+        ]
+    if diet_type:
+        query["diet_type"] = diet_type
+    if gluten_free:
+        query["is_gluten_free"] = True
+    if search:
+        query["meal_name"] = {"$regex": search, "$options": "i"}
+
+    total = await db.meals.count_documents(query)
+    return {"total": total}
 
 
 @router.get("/meals/personalized", response_model=PersonalizedMealsResponse)
