@@ -50,16 +50,36 @@ async def bulk_upload_excel(file: UploadFile = File(...), token: str = Query("")
     wb = load_workbook(BytesIO(content), read_only=True)
     ws = wb.active
 
-    headers = [str(cell.value).strip().lower() if cell.value else "" for cell in ws[1]]
-    rows = []
-    for row in ws.iter_rows(min_row=2, values_only=True):
+    # Read all rows
+    all_rows = []
+    for row in ws.iter_rows(values_only=True):
         vals = [str(v).strip() if v else "" for v in row]
+        if any(vals):
+            all_rows.append(vals)
+
+    if not all_rows:
+        return {"success": True, "meals": [], "count": 0}
+
+    # Detect if first row is a header
+    header_keywords = {"meal_id", "meal_name", "meal", "dish", "name", "components", "food", "item"}
+    first_row_lower = [v.lower() for v in all_rows[0]]
+    has_header = any(w in h for h in first_row_lower for w in header_keywords)
+
+    if has_header:
+        headers = first_row_lower
+        data_rows = all_rows[1:]
+    else:
+        headers = []
+        data_rows = all_rows
+
+    has_structured_headers = "meal_id" in headers and "meal_name" in headers
+    rows = []
+
+    for vals in data_rows:
         if not any(vals):
             continue
 
-        # Smart parsing: works with 1, 2, or 3 columns
-        if "meal_id" in headers and "meal_name" in headers:
-            # Legacy 3-column format
+        if has_structured_headers:
             row_dict = {}
             for i, val in enumerate(vals):
                 if i < len(headers) and headers[i]:
@@ -68,9 +88,8 @@ async def bulk_upload_excel(file: UploadFile = File(...), token: str = Query("")
             meal_id = row_dict.get("meal_id", "") or _slugify(meal_name)
             components = row_dict.get("components", meal_name)
         else:
-            # Single column: just the dish name like "Bhindi + Daal + Roti"
             meal_name = vals[0]
-            if not meal_name or meal_name.lower() in ("meal", "meal_name", "dish", "name", "none"):
+            if not meal_name or meal_name.lower() in ("none", "null", ""):
                 continue
             meal_id = _slugify(meal_name)
             components = meal_name
