@@ -136,7 +136,7 @@ Return a JSON object with EXACTLY these fields:
   "complexity": "<Easy|Medium|Hard>",
   "jain_safe": <true|false>,
   "primary_meal_type": "<Breakfast|Lunch|Dinner>",
-  "secondary_meal_type": "<Breakfast|Lunch|Dinner|null>",
+  "secondary_meal_type": "<Breakfast|Lunch|Dinner|null> (set this if the meal is commonly eaten in another slot too, e.g. Poha is primarily Breakfast but also Dinner. Set null if only one slot)",
   "cuisine": "<Indian|North Indian|South Indian|Indo-Chinese|Street Food|Continental|Gujarati>",
   "base": "<Rice|Roti|Other>",
   "notes": "<one line description>",

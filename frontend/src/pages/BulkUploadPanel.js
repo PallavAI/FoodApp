@@ -344,8 +344,11 @@ const BulkUploadPanel = ({ adminToken }) => {
           <div className="bg-white/60">
             {/* Quick stats — always visible */}
             <div className="px-4 py-2.5 flex gap-1.5 flex-wrap items-center">
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{d.primary_meal_type}</span>
+              {d.secondary_meal_type && d.secondary_meal_type !== "null" && d.secondary_meal_type !== "None" && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200">Also: {d.secondary_meal_type}</span>
+              )}
               {[
-                { label: d.primary_meal_type, color: "bg-blue-100 text-blue-700" },
                 { label: d.base, color: "bg-purple-100 text-purple-700" },
                 { label: `${d.calories} kcal`, color: "bg-orange-100 text-orange-700" },
                 { label: `${d.protein}g protein`, color: "bg-green-100 text-green-700" },
@@ -408,7 +411,8 @@ const BulkUploadPanel = ({ adminToken }) => {
                 {isEditing && (
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { label: "Type", field: "primary_meal_type" },
+                      { label: "Primary Type", field: "primary_meal_type" },
+                      { label: "Secondary Type", field: "secondary_meal_type" },
                       { label: "Base", field: "base" },
                       { label: "Cuisine", field: "cuisine" },
                       { label: "Calories", field: "calories" },
@@ -579,7 +583,7 @@ const BulkUploadPanel = ({ adminToken }) => {
                 <Button size="sm" variant="outline" onClick={clearAll} className="text-xs h-7 px-2 gap-1" data-testid="new-upload-btn">
                   <Upload size={10} />New
                 </Button>
-                {allDone && (
+                {detailsDone > 0 && (
                   <Button size="sm" onClick={() => {
                     meals.filter(m => mealStatus[m.meal_id]?.details).forEach(m => {
                       setSelectedForInsert(prev => ({ ...prev, [m.meal_id]: prev[m.meal_id] !== false ? true : false }));
