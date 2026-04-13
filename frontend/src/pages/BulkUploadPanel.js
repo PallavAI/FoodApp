@@ -127,6 +127,33 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
     e.target.value = "";
   };
 
+  // ── Poll-based image generation (avoids proxy timeout) ──
+  const pollImageGeneration = async (id, mealName, prompt, feedback = "") => {
+    const params = new URLSearchParams({
+      token: adminToken, meal_id: id, meal_name: mealName,
+      image_prompt: prompt || "", user_feedback: feedback || ""
+    });
+    const startRes = await axios.post(`${API}/api/admin/bulk-generate-image?${params}`, null, { timeout: 15000 });
+    if (!startRes.data.success || !startRes.data.task_id) throw new Error("Failed to start image generation");
+    const taskId = startRes.data.task_id;
+
+    for (let attempt = 0; attempt < 36; attempt++) {
+      await new Promise(r => setTimeout(r, 5000));
+      try {
+        const poll = await axios.get(
+          `${API}/api/admin/bulk-image-status?task_id=${encodeURIComponent(taskId)}&token=${adminToken}`,
+          { timeout: 10000 }
+        );
+        if (poll.data.status === "done") return poll.data;
+        if (poll.data.status === "error") throw new Error(poll.data.error || "Image generation failed");
+      } catch (pollErr) {
+        if (pollErr.response?.status === 404) continue;
+        throw pollErr;
+      }
+    }
+    throw new Error("Image generation timed out");
+  };
+
   // ── Pipeline ──
   const runPipeline = async (mealsList) => {
     if (pipelineRunning.current) return;
@@ -166,18 +193,13 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
 
       if (!pipelineRunning.current) break;
 
-      // Step C: Generate images
+      // Step C: Generate images (async poll)
       setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: true } }));
       try {
-        const res = await axios.post(
-          `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}`,
-          null, { timeout: 180000 }
-        );
-        if (res.data.success) {
-          setMealStatus(prev => ({
-            ...prev, [id]: { ...prev[id], images: res.data.images, imagesLoading: false }
-          }));
-        }
+        const result = await pollImageGeneration(id, meal.meal_name, prompt);
+        setMealStatus(prev => ({
+          ...prev, [id]: { ...prev[id], images: result.images, imagesLoading: false }
+        }));
       } catch (err) {
         setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: false, error: "Image generation failed — tap Retry" } }));
       }
@@ -211,17 +233,12 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
       } catch (err) { /* fallback */ }
     }
 
-    // Generate images
+    // Generate images (async poll)
     setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: true } }));
     try {
-      const res = await axios.post(
-        `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}`,
-        null, { timeout: 180000 }
-      );
-      if (res.data.success) {
-        setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], images: res.data.images, imagesLoading: false } }));
-        toast.success(`Done: ${meal.meal_name}`);
-      }
+      const result = await pollImageGeneration(id, meal.meal_name, prompt);
+      setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], images: result.images, imagesLoading: false } }));
+      toast.success(`Done: ${meal.meal_name}`);
     } catch (err) {
       setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: false, error: "Image generation failed" } }));
     }
@@ -233,14 +250,9 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
     const prompt = mealStatus[id]?.prompt || "";
     setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: true, selectedImage: null, images: null } }));
     try {
-      const res = await axios.post(
-        `${API}/api/admin/bulk-generate-image?token=${adminToken}&meal_id=${id}&meal_name=${encodeURIComponent(meal.meal_name)}&image_prompt=${encodeURIComponent(prompt)}&user_feedback=${encodeURIComponent(feedback)}`,
-        null, { timeout: 180000 }
-      );
-      if (res.data.success) {
-        setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], images: res.data.images, imagesLoading: false, selectedImage: null } }));
-        toast.success(`New images: ${meal.meal_name}`);
-      }
+      const result = await pollImageGeneration(id, meal.meal_name, prompt, feedback);
+      setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], images: result.images, imagesLoading: false, selectedImage: null } }));
+      toast.success(`New images: ${meal.meal_name}`);
     } catch (err) {
       setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], imagesLoading: false } }));
       toast.error("Regeneration failed");

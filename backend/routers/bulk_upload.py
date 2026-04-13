@@ -245,6 +245,49 @@ Keep under 100 words. No explanation.'''
 
 # ─── STEP 3B: Generate Images with Gemini + Quality Check ───
 
+# In-memory task store for async image generation
+_image_tasks = {}
+
+
+async def _generate_images_bg(task_id: str, meal_id: str, meal_name: str, base_prompt: str):
+    """Background coroutine that generates images and stores results in _image_tasks."""
+    try:
+        style_prefix = "Generate a food photo in the EXACT same style as this reference image. "
+        style_suffix = " For a food meal planning app, should look interesting and appetizing."
+        ref_b64 = _get_reference_b64()
+
+        images_result = []
+        for i in range(2):
+            variation = style_prefix + base_prompt + style_suffix
+            if i == 1:
+                variation += " Use a slightly different plating arrangement."
+
+            chat = LlmChat(
+                api_key=LLM_KEY,
+                session_id=f"img-{meal_id}-{i}-{uuid.uuid4().hex[:8]}",
+                system_message="You are a food photographer."
+            ).with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+
+            msg = UserMessage(text=variation, file_contents=[ImageContent(ref_b64)]) if ref_b64 else UserMessage(text=variation)
+            text_resp, images = await chat.send_message_multimodal_response(msg)
+
+            if images and len(images) > 0:
+                image_bytes = base64.b64decode(images[0]["data"])
+                filename = f"{meal_id}-v{i+1}.jpg"
+                filepath = os.path.join(IMAGES_DIR, filename)
+                os.makedirs(IMAGES_DIR, exist_ok=True)
+                with open(filepath, "wb") as f:
+                    f.write(image_bytes)
+                images_result.append({"url": f"/api/images/{filename}", "filename": filename})
+
+        if images_result:
+            _image_tasks[task_id] = {"status": "done", "images": images_result, "prompt_used": base_prompt}
+        else:
+            _image_tasks[task_id] = {"status": "error", "error": "No images generated"}
+    except Exception as e:
+        _image_tasks[task_id] = {"status": "error", "error": str(e)}
+
+
 @router.post("/admin/bulk-generate-image")
 async def bulk_generate_meal_image(
     meal_id: str = Query(""),
@@ -257,48 +300,37 @@ async def bulk_generate_meal_image(
         raise HTTPException(status_code=401, detail="Invalid token")
 
     base_prompt = image_prompt if image_prompt else f"Photo realistic image of {meal_name} on a white plate, Indian home style."
-
     if user_feedback:
         base_prompt += f" Additional note: {user_feedback}"
 
-    style_prefix = "Generate a food photo in the EXACT same style as this reference image. "
-    style_suffix = " For a food meal planning app, should look interesting and appetizing."
+    task_id = f"{meal_id}-{uuid.uuid4().hex[:8]}"
+    _image_tasks[task_id] = {"status": "processing"}
 
-    ref_b64 = _get_reference_b64()
+    # Fire and forget — runs in the background event loop
+    import asyncio
+    asyncio.create_task(_generate_images_bg(task_id, meal_id, meal_name, base_prompt))
 
-    # Generate 2 images
-    images_result = []
-    for i in range(2):
-        variation = style_prefix + base_prompt + style_suffix
-        if i == 1:
-            variation += " Use a slightly different plating arrangement."
+    return {"success": True, "task_id": task_id, "status": "processing"}
 
-        chat = LlmChat(
-            api_key=LLM_KEY,
-            session_id=f"img-{meal_id}-{i}-{uuid.uuid4().hex[:8]}",
-            system_message="You are a food photographer."
-        ).with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
 
-        msg = UserMessage(text=variation, file_contents=[ImageContent(ref_b64)]) if ref_b64 else UserMessage(text=variation)
-        text_resp, images = await chat.send_message_multimodal_response(msg)
+@router.get("/admin/bulk-image-status")
+async def bulk_image_status(task_id: str = Query(""), token: str = Query("")):
+    if not await verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid token")
 
-        if images and len(images) > 0:
-            image_bytes = base64.b64decode(images[0]["data"])
-            filename = f"{meal_id}-v{i+1}.jpg"
-            filepath = os.path.join(IMAGES_DIR, filename)
-            os.makedirs(IMAGES_DIR, exist_ok=True)
-            with open(filepath, "wb") as f:
-                f.write(image_bytes)
-            images_result.append({"url": f"/api/images/{filename}", "filename": filename})
+    task = _image_tasks.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
 
-    if not images_result:
-        raise HTTPException(status_code=500, detail="No images generated")
-
-    return {
-        "success": True,
-        "images": images_result,
-        "prompt_used": base_prompt
-    }
+    if task["status"] == "done":
+        # Clean up task after delivering result
+        result = _image_tasks.pop(task_id, task)
+        return {"success": True, "status": "done", "images": result["images"], "prompt_used": result.get("prompt_used", "")}
+    elif task["status"] == "error":
+        error = _image_tasks.pop(task_id, task).get("error", "Unknown error")
+        return {"success": False, "status": "error", "error": error}
+    else:
+        return {"success": True, "status": "processing"}
 
 
 @router.post("/admin/bulk-check-image")
