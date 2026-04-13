@@ -12,7 +12,16 @@ import { Button } from "../components/ui/button";
 const API = process.env.REACT_APP_BACKEND_URL;
 const STORAGE_KEY = "bulkUploadPipeline";
 
-const BulkUploadPanel = ({ adminToken }) => {
+const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
+  const handle401 = (err) => {
+    if (err?.response?.status === 401) {
+      toast.error("Session expired — please log in again");
+      if (onSessionExpired) onSessionExpired();
+      return true;
+    }
+    return false;
+  };
+
   const [phase, setPhase] = useState("upload"); // upload | processing | review
   const [meals, setMeals] = useState([]);
   const [mealStatus, setMealStatus] = useState({});
@@ -113,7 +122,7 @@ const BulkUploadPanel = ({ adminToken }) => {
       } else {
         toast.error("No valid meals found");
       }
-    } catch (err) { toast.error("Failed to parse file"); }
+    } catch (err) { if (!handle401(err)) toast.error("Failed to parse file"); }
     setUploading(false);
     e.target.value = "";
   };

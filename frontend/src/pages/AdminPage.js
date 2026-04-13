@@ -69,7 +69,7 @@ const AdminPage = () => {
       try {
         const response = await axios.get(`${BACKEND_URL}/api/admin/verify?token=${adminToken}`);
         if (response.data.success) { setIsAuthenticated(true); fetchAnalytics(adminToken); }
-      } catch (error) { localStorage.removeItem("adminToken"); setAdminToken(""); }
+      } catch (error) { localStorage.removeItem("adminToken"); setAdminToken(""); setIsAuthenticated(false); }
       setCheckingToken(false);
     };
     verifyToken();
@@ -339,7 +339,11 @@ const AdminPage = () => {
         )}
 
         {activeTab === "bulk-upload" && (
-          <BulkUploadPanel adminToken={adminToken} />
+          <BulkUploadPanel adminToken={adminToken} onSessionExpired={() => {
+            localStorage.removeItem("adminToken");
+            setAdminToken("");
+            setIsAuthenticated(false);
+          }} />
         )}
       </div>
     </div>
