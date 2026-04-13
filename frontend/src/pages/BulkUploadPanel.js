@@ -31,7 +31,7 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
   const [editingId, setEditingId] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
   const [feedbackId, setFeedbackId] = useState(null);
-  const [feedbackText, setFeedbackText] = useState("");
+  const feedbackRef = useRef("");
   const pipelineRunning = useRef(false);
 
   // Auto-reset to upload when all meals deleted
@@ -258,7 +258,7 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
       toast.error("Regeneration failed");
     }
     setFeedbackId(null);
-    setFeedbackText("");
+    feedbackRef.current = "";
   };
 
   const selectImage = async (mealId, imgIdx) => {
@@ -522,7 +522,7 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
               <Button size="sm" variant="outline" onClick={() => regenerateImages(meal)} className="gap-1 text-xs flex-1 h-7" data-testid={`regen-img-${id}`}>
                 <RefreshCw size={10} />New images
               </Button>
-              <Button size="sm" variant="outline" onClick={() => { setFeedbackId(isFeedback ? null : id); setFeedbackText(""); }}
+              <Button size="sm" variant="outline" onClick={() => { setFeedbackId(isFeedback ? null : id); feedbackRef.current = ""; }}
                 className="gap-1 text-xs h-7" data-testid={`feedback-btn-${id}`}>
                 <MessageSquare size={10} />Feedback
               </Button>
@@ -530,9 +530,10 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
             {isFeedback && (
               <div className="flex gap-2">
                 <input type="text" placeholder="e.g., roti looks wrong, make dal thicker..."
-                  value={feedbackText} onChange={(e) => setFeedbackText(e.target.value)}
-                  className="flex-1 text-xs px-3 py-1.5 border border-border rounded-lg" data-testid={`feedback-input-${id}`} />
-                <Button size="sm" onClick={() => regenerateImages(meal, feedbackText)} disabled={!feedbackText.trim()} className="text-xs h-7 px-3" data-testid={`feedback-go-${id}`}>Go</Button>
+                  defaultValue="" onChange={(e) => { feedbackRef.current = e.target.value; }}
+                  className="flex-1 text-xs px-3 py-1.5 border border-border rounded-lg" data-testid={`feedback-input-${id}`}
+                  autoFocus />
+                <Button size="sm" onClick={() => regenerateImages(meal, feedbackRef.current)} className="text-xs h-7 px-3" data-testid={`feedback-go-${id}`}>Go</Button>
               </div>
             )}
           </div>
