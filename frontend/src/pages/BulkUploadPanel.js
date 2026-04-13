@@ -147,8 +147,8 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
         if (poll.data.status === "done") return poll.data;
         if (poll.data.status === "error") throw new Error(poll.data.error || "Image generation failed");
       } catch (pollErr) {
-        if (pollErr.response?.status === 404) continue;
-        throw pollErr;
+        // Network errors or 404 during early polls — task still starting, keep trying
+        continue;
       }
     }
     throw new Error("Image generation timed out");

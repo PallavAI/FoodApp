@@ -245,12 +245,12 @@ Keep under 100 words. No explanation.'''
 
 # ─── STEP 3B: Generate Images with Gemini + Quality Check ───
 
-# In-memory task store for async image generation
+# In-memory task store for async image generation (backed by MongoDB)
 _image_tasks = {}
 
 
 async def _generate_images_bg(task_id: str, meal_id: str, meal_name: str, base_prompt: str):
-    """Background coroutine that generates images and stores results in _image_tasks."""
+    """Background coroutine that generates images and stores results."""
     try:
         style_prefix = "Generate a food photo in the EXACT same style as this reference image. "
         style_suffix = " For a food meal planning app, should look interesting and appetizing."
@@ -280,12 +280,17 @@ async def _generate_images_bg(task_id: str, meal_id: str, meal_name: str, base_p
                     f.write(image_bytes)
                 images_result.append({"url": f"/api/images/{filename}", "filename": filename})
 
-        if images_result:
-            _image_tasks[task_id] = {"status": "done", "images": images_result, "prompt_used": base_prompt}
-        else:
-            _image_tasks[task_id] = {"status": "error", "error": "No images generated"}
+        result = {"status": "done", "images": images_result, "prompt_used": base_prompt} if images_result else {"status": "error", "error": "No images generated"}
     except Exception as e:
-        _image_tasks[task_id] = {"status": "error", "error": str(e)}
+        result = {"status": "error", "error": str(e)}
+
+    _image_tasks[task_id] = result
+    # Also persist to MongoDB
+    await db.image_tasks.update_one(
+        {"task_id": task_id},
+        {"$set": {**result, "task_id": task_id, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
 
 
 @router.post("/admin/bulk-generate-image")
@@ -305,6 +310,11 @@ async def bulk_generate_meal_image(
 
     task_id = f"{meal_id}-{uuid.uuid4().hex[:8]}"
     _image_tasks[task_id] = {"status": "processing"}
+    await db.image_tasks.update_one(
+        {"task_id": task_id},
+        {"$set": {"task_id": task_id, "status": "processing", "created_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
 
     # Fire and forget — runs in the background event loop
     import asyncio
@@ -318,17 +328,23 @@ async def bulk_image_status(task_id: str = Query(""), token: str = Query("")):
     if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid token")
 
+    # Check memory first, then MongoDB
     task = _image_tasks.get(task_id)
     if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
+        doc = await db.image_tasks.find_one({"task_id": task_id}, {"_id": 0})
+        if doc:
+            task = doc
+            _image_tasks[task_id] = doc  # re-cache
+
+    if not task:
+        return {"success": True, "status": "processing"}  # Task started but not yet in dict — still processing
 
     if task["status"] == "done":
-        # Clean up task after delivering result
-        result = _image_tasks.pop(task_id, task)
-        return {"success": True, "status": "done", "images": result["images"], "prompt_used": result.get("prompt_used", "")}
+        _image_tasks.pop(task_id, None)
+        return {"success": True, "status": "done", "images": task["images"], "prompt_used": task.get("prompt_used", "")}
     elif task["status"] == "error":
-        error = _image_tasks.pop(task_id, task).get("error", "Unknown error")
-        return {"success": False, "status": "error", "error": error}
+        _image_tasks.pop(task_id, None)
+        return {"success": False, "status": "error", "error": task.get("error", "Unknown error")}
     else:
         return {"success": True, "status": "processing"}
 
