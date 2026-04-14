@@ -6,7 +6,7 @@ from models.schemas import (
 )
 from utils.helpers import apply_local_image_priority, get_user_preferences
 from typing import Optional, List
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import random
 import uuid
 import os
@@ -209,21 +209,34 @@ async def get_all_meals(
     total = await db.meals.count_documents(query)
     skip = (page - 1) * limit
 
-    # When filtering by meal_type, sort primary matches first
+    # Cutoff for "newly added" — meals created in the last 24 hours appear first
+    new_cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+
     if meal_type:
         pipeline = [
             {"$match": query},
             {"$addFields": {
+                "_is_new": {"$cond": [{"$gte": [{"$ifNull": ["$created_at", ""]}, new_cutoff]}, 0, 1]},
                 "_sort_primary": {"$cond": [{"$eq": ["$primary_meal_type", meal_type.capitalize()]}, 0, 1]}
             }},
-            {"$sort": {"_sort_primary": 1, "meal_name": 1}},
+            {"$sort": {"_is_new": 1, "_sort_primary": 1, "meal_name": 1}},
             {"$skip": skip},
             {"$limit": limit},
-            {"$project": {"_id": 0, "_sort_primary": 0}},
+            {"$project": {"_id": 0, "_sort_primary": 0, "_is_new": 0}},
         ]
         meals = await db.meals.aggregate(pipeline).to_list(limit)
     else:
-        meals = await db.meals.find(query, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
+        pipeline = [
+            {"$match": query},
+            {"$addFields": {
+                "_is_new": {"$cond": [{"$gte": [{"$ifNull": ["$created_at", ""]}, new_cutoff]}, 0, 1]}
+            }},
+            {"$sort": {"_is_new": 1, "meal_name": 1}},
+            {"$skip": skip},
+            {"$limit": limit},
+            {"$project": {"_id": 0, "_is_new": 0}},
+        ]
+        meals = await db.meals.aggregate(pipeline).to_list(limit)
 
     for meal in meals:
         if isinstance(meal.get("created_at"), str):

@@ -101,8 +101,8 @@ const MealDetailPage = () => {
       setShowPicker(false);
       setSaving(false);
 
-      // Navigate back
-      setTimeout(() => goBack(), 800);
+      // Navigate to Home
+      setTimeout(() => navigate("/"), 800);
     } catch (e) {
       toast.error("Failed to save");
       setSaving(false);
@@ -128,10 +128,11 @@ const MealDetailPage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-32" data-testid="meal-detail-page">
+     <div className="max-w-md mx-auto">
       {/* Hero Image */}
       <div className="relative">
         <img src={resolveImg(meal.image_url)}
-          alt={meal.meal_name} className="w-full aspect-[4/3] object-cover"
+          alt={meal.meal_name} className="w-full aspect-[4/3] object-cover rounded-b-3xl sm:rounded-b-3xl"
           onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"; }} />
 
         {/* Back button */}
@@ -224,9 +225,11 @@ const MealDetailPage = () => {
 
       {/* Fixed Bottom Button */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent">
-        <Button onClick={() => setShowPicker(true)} className="w-full h-12 rounded-2xl text-sm font-semibold gap-2 shadow-lg" data-testid="make-today-btn">
-          <Utensils size={16} />Make this today
-        </Button>
+        <div className="max-w-md mx-auto">
+          <Button onClick={() => setShowPicker(true)} className="w-full h-12 rounded-2xl text-sm font-semibold gap-2 shadow-lg" data-testid="make-today-btn">
+            <Utensils size={16} />Make this today
+          </Button>
+        </div>
       </div>
 
       {/* Meal Type Picker Bottom Sheet */}
@@ -265,6 +268,7 @@ const MealDetailPage = () => {
           </div>
         </div>
       )}
+     </div>
     </div>
   );
 };

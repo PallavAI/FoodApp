@@ -30,6 +30,12 @@ const DietBadge = ({ type, size = "sm" }) => {
   );
 };
 
+const isNewlyAdded = (meal) => {
+  if (!meal.created_at) return false;
+  const created = new Date(meal.created_at);
+  return (Date.now() - created.getTime()) < 24 * 60 * 60 * 1000;
+};
+
 const LibraryMealCard = ({ meal, onClick }) => (
   <div className="bg-white rounded-2xl border border-border/40 overflow-hidden hover:shadow-md transition-all cursor-pointer" 
     onClick={onClick} data-testid={`library-meal-${meal.meal_id}`}>
@@ -44,6 +50,13 @@ const LibraryMealCard = ({ meal, onClick }) => (
         <DietBadge type={meal.diet_type} />
         {meal.is_gluten_free && <span className="px-1.5 py-0.5 rounded-full bg-teal-500 text-white text-[9px] font-bold">GF</span>}
       </div>
+      {isNewlyAdded(meal) && (
+        <div className="absolute top-2.5 right-2.5">
+          <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[9px] font-bold shadow-sm" data-testid={`new-badge-${meal.meal_id}`}>
+            Newly Added
+          </span>
+        </div>
+      )}
     </div>
     <div className="p-3.5">
       <h3 className="font-bold text-sm text-foreground mb-1.5 truncate" style={{ fontFamily: 'Playfair Display, serif' }}>
