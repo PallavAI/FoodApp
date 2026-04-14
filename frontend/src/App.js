@@ -17,6 +17,7 @@ import HistoryPage from "./pages/HistoryPage";
 import LibraryPage from "./pages/LibraryPage";
 import ProfilePage from "./pages/ProfilePage";
 import AdminPage from "./pages/AdminPage";
+import MealDetailPage from "./pages/MealDetailPage";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -156,6 +157,7 @@ function AppContent({ isLoggedIn }) {
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/meal/:mealId" element={<MealDetailPage />} />
         </Routes>
       </main>
       {isLoggedIn && !showBottomBar && <Footer />}

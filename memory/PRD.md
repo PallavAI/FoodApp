@@ -39,7 +39,10 @@ A food recommendation app called "KhanaFix" to reduce daily meal decision fatigu
 - 401 auto-recovery in frontend (forces re-login on expired token)
 
 ## In Progress
-- **MealDetailPage.js**: Component code exists at `/app/frontend/src/pages/MealDetailPage.js` but route not added to App.js, Library cards not clickable yet
+- None
+
+## Recently Completed
+- **MealDetailPage (P0) — Apr 14, 2026**: Route `/meal/:mealId`, Library cards clickable, detail page with full meal info, "Make this today" bottom sheet picker (Breakfast/Lunch/Dinner), saves to history API + localStorage, navigates back to Library
 
 ## Prioritized Backlog
 - P0: Wire MealDetailPage (route + Library navigation + "Make this today" bottom sheet)

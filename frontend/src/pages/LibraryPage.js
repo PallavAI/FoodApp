@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "sonner";
 import {
@@ -29,8 +30,9 @@ const DietBadge = ({ type, size = "sm" }) => {
   );
 };
 
-const LibraryMealCard = ({ meal }) => (
-  <div className="bg-white rounded-2xl border border-border/40 overflow-hidden hover:shadow-md transition-all" data-testid={`library-meal-${meal.meal_id}`}>
+const LibraryMealCard = ({ meal, onClick }) => (
+  <div className="bg-white rounded-2xl border border-border/40 overflow-hidden hover:shadow-md transition-all cursor-pointer" 
+    onClick={onClick} data-testid={`library-meal-${meal.meal_id}`}>
     <div className="aspect-[4/3] overflow-hidden relative">
       <img src={meal.image_url} alt={meal.meal_name}
         className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy"
@@ -59,6 +61,7 @@ const LibraryMealCard = ({ meal }) => (
 
 const LibraryPage = () => {
   const [meals, setMeals] = useState([]);
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
@@ -206,7 +209,7 @@ const LibraryPage = () => {
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
               {meals.map((meal, i) => (
                 <div key={meal.id || meal.meal_id} className="animate-fade-in" style={{ animationDelay: `${(i % PAGE_SIZE) * 30}ms` }}>
-                  <LibraryMealCard meal={meal} />
+                  <LibraryMealCard meal={meal} onClick={() => navigate(`/meal/${meal.meal_id}`, { state: { meal, from: "library" } })} />
                 </div>
               ))}
             </div>

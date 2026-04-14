@@ -9,6 +9,13 @@ import {
 import { Button } from "../components/ui/button";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const BASE = process.env.REACT_APP_BACKEND_URL;
+
+const resolveImg = (url) => {
+  if (!url) return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800";
+  if (url.startsWith("http")) return url;
+  return `${BASE}${url}`;
+};
 
 const DietBadge = ({ type }) => {
   if (!type) return null;
@@ -43,9 +50,8 @@ const MealDetailPage = () => {
     const fetchMeal = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API}/meals`, { params: { search: mealId, limit: 50 } });
-        const found = res.data.find(m => m.meal_id === mealId);
-        if (found) setMeal(found);
+        const res = await axios.get(`${API}/meals/${mealId}`);
+        if (res.data) setMeal(res.data);
         else toast.error("Meal not found");
       } catch (e) { toast.error("Failed to load meal"); }
       setLoading(false);
@@ -64,16 +70,19 @@ const MealDetailPage = () => {
     if (!email) { toast.error("Please login first"); setSaving(false); return; }
 
     try {
-      // Save to meal_history
-      await axios.post(`${API}/meals/select`, {
-        email,
+      const today = new Date().toISOString().split("T")[0];
+
+      // Save to meal_history via API
+      await axios.post(`${API}/history`, {
+        user_email: email,
         meal_id: meal.meal_id,
+        meal_name: meal.meal_name,
+        meal_image: meal.image_url || "",
         meal_type: mealType,
-        day_offset: 0
+        date: today
       });
 
       // Update localStorage plan
-      const today = new Date().toISOString().split("T")[0];
       const plansKey = "mealPlans";
       const plans = JSON.parse(localStorage.getItem(plansKey) || "{}");
       if (!plans[today]) plans[today] = {};
@@ -121,7 +130,7 @@ const MealDetailPage = () => {
     <div className="min-h-screen bg-background pb-32" data-testid="meal-detail-page">
       {/* Hero Image */}
       <div className="relative">
-        <img src={meal.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"}
+        <img src={resolveImg(meal.image_url)}
           alt={meal.meal_name} className="w-full aspect-[4/3] object-cover"
           onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800"; }} />
 
