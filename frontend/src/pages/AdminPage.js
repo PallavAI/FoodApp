@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { Shield, LogOut, BarChart3, Plus, X, RefreshCw, Upload, Users, ChevronDown, ChevronUp } from "lucide-react";
+import { Shield, LogOut, BarChart3, Plus, X, RefreshCw, Upload, Users, ChevronDown, ChevronUp, Settings } from "lucide-react";
 import { Button } from "../components/ui/button";
 import BulkUploadPanel from "./BulkUploadPanel";
+import ManageMealsPanel from "./ManageMealsPanel";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -186,6 +187,9 @@ const AdminPage = () => {
           <button onClick={() => setActiveTab("bulk-upload")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === "bulk-upload" ? "bg-primary text-white shadow-md" : "bg-white text-muted-foreground border border-border hover:bg-muted/50"}`}
             data-testid="admin-tab-bulk-upload"><Upload size={16} />Bulk Upload</button>
+          <button onClick={() => setActiveTab("manage")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === "manage" ? "bg-primary text-white shadow-md" : "bg-white text-muted-foreground border border-border hover:bg-muted/50"}`}
+            data-testid="admin-tab-manage"><Settings size={16} />Manage</button>
         </div>
 
         {activeTab === "analytics" && (
@@ -344,6 +348,10 @@ const AdminPage = () => {
             setAdminToken("");
             setIsAuthenticated(false);
           }} />
+        )}
+
+        {activeTab === "manage" && (
+          <ManageMealsPanel adminToken={adminToken} />
         )}
       </div>
     </div>

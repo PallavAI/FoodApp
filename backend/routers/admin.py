@@ -169,12 +169,80 @@ async def admin_create_dish(
 
 @router.get("/admin/dishes")
 async def admin_list_dishes(token: str):
-    """List all dishes (Admin only)"""
+    """List all dishes including deactivated (Admin only)"""
     if not await verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
-    dishes = await db.meals.find({}, {"_id": 0}).to_list(200)
+    dishes = await db.meals.find({}, {"_id": 0}).to_list(500)
     return {"success": True, "count": len(dishes), "dishes": dishes}
+
+
+@router.put("/admin/dishes/{meal_id}")
+async def admin_edit_dish(meal_id: str, token: str, updates: dict):
+    """Edit a meal's fields (Admin only)"""
+    if not await verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    existing = await db.meals.find_one({"meal_id": meal_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Meal not found")
+
+    # Only allow updating safe fields
+    allowed = {
+        "meal_name", "components", "canonical_ingredients", "primary_meal_type",
+        "secondary_meal_type", "cuisine", "base", "complexity", "prep_time_min",
+        "jain_safe", "diet_type", "is_gluten_free", "notes", "calories", "protein",
+        "diabetic_score", "ingredients", "steps"
+    }
+    clean = {k: v for k, v in updates.items() if k in allowed}
+    if not clean:
+        raise HTTPException(status_code=400, detail="No valid fields to update")
+
+    clean["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.meals.update_one({"meal_id": meal_id}, {"$set": clean})
+
+    updated = await db.meals.find_one({"meal_id": meal_id}, {"_id": 0})
+    return {"success": True, "meal": updated}
+
+
+@router.patch("/admin/dishes/{meal_id}/toggle-active")
+async def admin_toggle_active(meal_id: str, token: str):
+    """Toggle a meal's active status (Admin only)"""
+    if not await verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    existing = await db.meals.find_one({"meal_id": meal_id}, {"_id": 0, "meal_id": 1, "is_active": 1})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Meal not found")
+
+    current = existing.get("is_active", True)
+    new_status = not current
+    await db.meals.update_one({"meal_id": meal_id}, {"$set": {"is_active": new_status}})
+
+    return {"success": True, "meal_id": meal_id, "is_active": new_status}
+
+
+@router.delete("/admin/dishes/{meal_id}")
+async def admin_delete_dish(meal_id: str, token: str):
+    """Permanently delete a meal and its image (Admin only)"""
+    if not await verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    existing = await db.meals.find_one({"meal_id": meal_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Meal not found")
+
+    # Delete image file
+    import glob
+    images_dir = ROOT_DIR / "static" / "images"
+    for f in glob.glob(str(images_dir / f"{meal_id}*")):
+        try:
+            Path(f).unlink()
+        except Exception:
+            pass
+
+    await db.meals.delete_one({"meal_id": meal_id})
+    return {"success": True, "message": f"Deleted {existing.get('meal_name', meal_id)}"}
 
 
 @router.delete("/admin/test-users")

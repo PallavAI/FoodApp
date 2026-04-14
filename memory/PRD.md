@@ -42,7 +42,9 @@ A food recommendation app called "KhanaFix" to reduce daily meal decision fatigu
 - None
 
 ## Recently Completed
-- **MealDetailPage (P0) — Apr 14, 2026**: Route `/meal/:mealId`, Library cards clickable, detail page with full meal info, "Make this today" bottom sheet picker (Breakfast/Lunch/Dinner), saves to history API + localStorage, navigates back to Library
+- **Admin Manage Meals Panel (Apr 14, 2026)**: Edit/Deactivate/Delete meals + image replace. New "Manage" tab in admin. Deactivated meals hidden from Library + recommendations.
+- **MealDetailPage (P0) — Apr 14, 2026**: Route `/meal/:mealId`, Library cards clickable, detail page with full meal info, "Make this today" bottom sheet picker (Breakfast/Lunch/Dinner), saves to history API + localStorage, navigates to Home
+- **Library sort fix (Apr 14, 2026)**: Meal type filter shows primary matches first, then secondary. Newly added meals (24h) show "Newly Added" badge and sort to top.
 
 ## Prioritized Backlog
 - P0: Wire MealDetailPage (route + Library navigation + "Make this today" bottom sheet)

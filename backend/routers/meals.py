@@ -192,7 +192,7 @@ async def get_all_meals(
     limit: int = 12
 ):
     """Get meals with pagination, filtering, and search"""
-    query = {}
+    query = {"is_active": {"$ne": False}}
 
     if meal_type:
         query["$or"] = [
@@ -254,7 +254,7 @@ async def get_meals_count(
     search: Optional[str] = None
 ):
     """Get total count for pagination"""
-    query = {}
+    query = {"is_active": {"$ne": False}}
     if meal_type:
         query["$or"] = [
             {"primary_meal_type": meal_type.capitalize()},
@@ -292,8 +292,9 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     if exclude_meal_ids:
         excluded_ids = set(exclude_meal_ids.split(","))
     
-    # Query meals matching the type
+    # Query meals matching the type (only active meals)
     query = {
+        "is_active": {"$ne": False},
         "$or": [
             {"primary_meal_type": meal_type.capitalize()},
             {"secondary_meal_type": meal_type.capitalize()}
