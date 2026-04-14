@@ -208,7 +208,22 @@ async def get_all_meals(
 
     total = await db.meals.count_documents(query)
     skip = (page - 1) * limit
-    meals = await db.meals.find(query, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
+
+    # When filtering by meal_type, sort primary matches first
+    if meal_type:
+        pipeline = [
+            {"$match": query},
+            {"$addFields": {
+                "_sort_primary": {"$cond": [{"$eq": ["$primary_meal_type", meal_type.capitalize()]}, 0, 1]}
+            }},
+            {"$sort": {"_sort_primary": 1, "meal_name": 1}},
+            {"$skip": skip},
+            {"$limit": limit},
+            {"$project": {"_id": 0, "_sort_primary": 0}},
+        ]
+        meals = await db.meals.aggregate(pipeline).to_list(limit)
+    else:
+        meals = await db.meals.find(query, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
 
     for meal in meals:
         if isinstance(meal.get("created_at"), str):
