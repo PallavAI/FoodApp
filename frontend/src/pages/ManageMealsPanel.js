@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import {
-  Search, Edit3, Trash2, Eye, EyeOff, ImagePlus, X,
-  Loader2, Check, RefreshCw, ChevronDown, ChevronUp
+  Search, Edit3, Trash2, Eye, EyeOff, ImagePlus,
+  Loader2, Check, RefreshCw, X
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 
@@ -13,10 +13,10 @@ const ManageMealsPanel = ({ adminToken }) => {
   const [meals, setMeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all"); // all | active | deactivated
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
-  const [expandedId, setExpandedId] = useState(null);
 
   const fetchMeals = async () => {
     setLoading(true);
@@ -29,7 +29,6 @@ const ManageMealsPanel = ({ adminToken }) => {
 
   useEffect(() => { fetchMeals(); }, []);
 
-  // ── Toggle active ──
   const toggleActive = async (mealId) => {
     try {
       const res = await axios.patch(`${API}/api/admin/dishes/${mealId}/toggle-active?token=${adminToken}`);
@@ -40,7 +39,6 @@ const ManageMealsPanel = ({ adminToken }) => {
     } catch (err) { toast.error("Failed to toggle"); }
   };
 
-  // ── Delete ──
   const deleteMeal = async (meal) => {
     if (!window.confirm(`Permanently delete "${meal.meal_name}"? This cannot be undone.`)) return;
     try {
@@ -52,7 +50,6 @@ const ManageMealsPanel = ({ adminToken }) => {
     } catch (err) { toast.error("Failed to delete"); }
   };
 
-  // ── Edit ──
   const startEdit = (meal) => {
     setEditingId(meal.meal_id);
     setEditData({
@@ -70,14 +67,15 @@ const ManageMealsPanel = ({ adminToken }) => {
       notes: meal.notes || "",
       ingredients: (meal.ingredients || []).join("\n"),
       steps: (meal.steps || []).join("\n"),
+      image_url: meal.image_url || "",
     });
-    setExpandedId(meal.meal_id);
   };
 
   const saveEdit = async (mealId) => {
     setSaving(true);
     try {
       const payload = { ...editData };
+      delete payload.image_url;
       payload.ingredients = payload.ingredients.split("\n").filter(l => l.trim());
       payload.steps = payload.steps.split("\n").filter(l => l.trim());
       payload.calories = parseInt(payload.calories) || 0;
@@ -95,7 +93,6 @@ const ManageMealsPanel = ({ adminToken }) => {
     setSaving(false);
   };
 
-  // ── Replace image ──
   const replaceImage = async (mealId, file) => {
     if (!file) return;
     try {
@@ -104,27 +101,30 @@ const ManageMealsPanel = ({ adminToken }) => {
       const res = await axios.post(`${API}/api/admin/bulk-upload-image?token=${adminToken}&meal_id=${mealId}`, fd);
       if (res.data.success) {
         setMeals(prev => prev.map(m => m.meal_id === mealId ? { ...m, image_url: res.data.image_url } : m));
-        // Also update the image_url in DB
-        await axios.put(`${API}/api/admin/dishes/${mealId}?token=${adminToken}`, {});
+        setEditData(p => ({ ...p, image_url: res.data.image_url }));
         toast.success("Image replaced");
       }
     } catch (err) { toast.error("Image upload failed"); }
   };
 
-  // ── Filter ──
+  // Filter + sort
   const filtered = meals.filter(m => {
+    if (statusFilter === "active" && m.is_active === false) return false;
+    if (statusFilter === "deactivated" && m.is_active !== false) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return m.meal_name?.toLowerCase().includes(q) || m.meal_id?.toLowerCase().includes(q) || m.diet_type?.toLowerCase().includes(q);
   });
 
-  // Sort: active first, then alphabetical
   const sorted = [...filtered].sort((a, b) => {
     const aActive = a.is_active !== false ? 0 : 1;
     const bActive = b.is_active !== false ? 0 : 1;
     if (aActive !== bActive) return aActive - bActive;
     return (a.meal_name || "").localeCompare(b.meal_name || "");
   });
+
+  const activeCount = meals.filter(m => m.is_active !== false).length;
+  const deactivatedCount = meals.filter(m => m.is_active === false).length;
 
   if (loading) {
     return <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-primary" /></div>;
@@ -142,161 +142,197 @@ const ManageMealsPanel = ({ adminToken }) => {
         <Button size="sm" variant="outline" onClick={fetchMeals} className="gap-1 text-xs h-9">
           <RefreshCw size={12} />Refresh
         </Button>
-        <span className="text-xs text-muted-foreground">{sorted.length} of {meals.length} meals</span>
       </div>
 
-      {/* Meal List */}
-      <div className="space-y-2">
-        {sorted.map(meal => {
-          const isActive = meal.is_active !== false;
-          const isEditing = editingId === meal.meal_id;
-          const isExpanded = expandedId === meal.meal_id;
+      {/* Status filter */}
+      <div className="flex gap-2 items-center" data-testid="manage-filters">
+        {[
+          { key: "all", label: `All (${meals.length})` },
+          { key: "active", label: `Active (${activeCount})` },
+          { key: "deactivated", label: `Deactivated (${deactivatedCount})` },
+        ].map(f => (
+          <button key={f.key} onClick={() => setStatusFilter(f.key)}
+            className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${
+              statusFilter === f.key
+                ? f.key === "deactivated" ? "bg-red-100 text-red-700 border border-red-200" : "bg-primary/10 text-primary border border-primary/20"
+                : "bg-white text-muted-foreground border border-border hover:bg-muted/50"
+            }`} data-testid={`filter-${f.key}`}>
+            {f.label}
+          </button>
+        ))}
+        <span className="text-xs text-muted-foreground ml-auto">{sorted.length} shown</span>
+      </div>
 
-          return (
-            <div key={meal.meal_id}
-              className={`bg-white rounded-xl border overflow-hidden transition-all ${!isActive ? "opacity-60 border-red-200" : "border-border/40"}`}
-              data-testid={`manage-meal-${meal.meal_id}`}>
+      {/* Table */}
+      <div className="bg-white rounded-xl border border-border/40 overflow-hidden">
+        {/* Table header */}
+        <div className="grid grid-cols-[1fr_90px_60px_60px_60px_55px_100px] gap-2 px-4 py-2.5 bg-muted/30 border-b border-border/20 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <span>Meal</span>
+          <span>Type</span>
+          <span>Diet</span>
+          <span>Cal</span>
+          <span>Prot</span>
+          <span>Status</span>
+          <span className="text-right">Actions</span>
+        </div>
 
-              {/* Row */}
-              <div className="flex items-center gap-3 p-3">
-                {/* Image */}
-                <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-muted/30 relative group">
-                  <img src={`${API}${meal.image_url}`} alt="" className="w-full h-full object-cover"
-                    onError={e => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100"; }} />
-                  <label className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                    <ImagePlus size={14} className="text-white" />
-                    <input type="file" accept="image/jpeg,image/png" className="hidden"
-                      onChange={e => replaceImage(meal.meal_id, e.target.files[0])} data-testid={`replace-img-${meal.meal_id}`} />
-                  </label>
-                </div>
+        {/* Rows */}
+        <div className="divide-y divide-border/10">
+          {sorted.map(meal => {
+            const isActive = meal.is_active !== false;
+            const isEditing = editingId === meal.meal_id;
 
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{meal.meal_name}</p>
-                  <div className="flex gap-1.5 mt-0.5 flex-wrap">
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">{meal.primary_meal_type}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                      meal.diet_type === "Veg" ? "bg-green-100 text-green-700" :
-                      meal.diet_type === "Non-Veg" ? "bg-red-100 text-red-700" :
-                      meal.diet_type === "Egg" ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700"
-                    }`}>{meal.diet_type || "Veg"}</span>
-                    <span className="text-[10px] text-muted-foreground">{meal.calories} kcal</span>
-                    {!isActive && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-600 font-medium">Deactivated</span>}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-1 flex-shrink-0">
-                  <Button size="sm" variant="ghost" onClick={() => { setExpandedId(isExpanded ? null : meal.meal_id); if (!isExpanded) startEdit(meal); }}
-                    className="h-8 w-8 p-0" data-testid={`edit-btn-${meal.meal_id}`}>
-                    <Edit3 size={14} className="text-muted-foreground" />
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => toggleActive(meal.meal_id)}
-                    className="h-8 w-8 p-0" data-testid={`toggle-btn-${meal.meal_id}`}>
-                    {isActive ? <EyeOff size={14} className="text-amber-500" /> : <Eye size={14} className="text-green-500" />}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => deleteMeal(meal)}
-                    className="h-8 w-8 p-0" data-testid={`delete-btn-${meal.meal_id}`}>
-                    <Trash2 size={14} className="text-red-400" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Expanded Edit Form */}
-              {isExpanded && isEditing && (
-                <div className="px-4 py-4 border-t border-border/20 bg-muted/10 space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Meal Name</label>
-                      <input className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.meal_name} onChange={e => setEditData(p => ({ ...p, meal_name: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Primary Type</label>
-                      <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.primary_meal_type} onChange={e => setEditData(p => ({ ...p, primary_meal_type: e.target.value }))}>
-                        <option>Breakfast</option><option>Lunch</option><option>Dinner</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Secondary Type</label>
-                      <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.secondary_meal_type || ""} onChange={e => setEditData(p => ({ ...p, secondary_meal_type: e.target.value }))}>
-                        <option value="">None</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Diet Type</label>
-                      <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.diet_type} onChange={e => setEditData(p => ({ ...p, diet_type: e.target.value }))}>
-                        <option>Veg</option><option>Non-Veg</option><option>Egg</option><option>Vegan</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Calories</label>
-                      <input type="number" className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.calories} onChange={e => setEditData(p => ({ ...p, calories: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Protein (g)</label>
-                      <input type="number" className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.protein} onChange={e => setEditData(p => ({ ...p, protein: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Prep Time (min)</label>
-                      <input type="number" className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.prep_time_min} onChange={e => setEditData(p => ({ ...p, prep_time_min: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Cuisine</label>
-                      <input className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.cuisine} onChange={e => setEditData(p => ({ ...p, cuisine: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-muted-foreground block mb-0.5">Base</label>
-                      <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                        value={editData.base} onChange={e => setEditData(p => ({ ...p, base: e.target.value }))}>
-                        <option>Rice</option><option>Roti</option><option>Other</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] text-muted-foreground block mb-0.5">Notes</label>
-                    <input className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
-                      value={editData.notes} onChange={e => setEditData(p => ({ ...p, notes: e.target.value }))} />
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] text-muted-foreground block mb-0.5">Ingredients (one per line)</label>
-                    <textarea className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white resize-none" rows={4}
-                      value={editData.ingredients} onChange={e => setEditData(p => ({ ...p, ingredients: e.target.value }))} />
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] text-muted-foreground block mb-0.5">Steps (one per line)</label>
-                    <textarea className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white resize-none" rows={4}
-                      value={editData.steps} onChange={e => setEditData(p => ({ ...p, steps: e.target.value }))} />
-                  </div>
-
-                  <div className="flex gap-2 justify-end">
-                    <Button size="sm" variant="outline" onClick={() => { setEditingId(null); setExpandedId(null); }}
-                      className="text-xs h-8 px-4">Cancel</Button>
-                    <Button size="sm" onClick={() => saveEdit(meal.meal_id)} disabled={saving}
-                      className="text-xs h-8 px-4 gap-1" data-testid={`save-btn-${meal.meal_id}`}>
-                      {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}Save
+            return (
+              <div key={meal.meal_id} data-testid={`manage-meal-${meal.meal_id}`}>
+                {/* Row */}
+                <div className={`grid grid-cols-[1fr_90px_60px_60px_60px_55px_100px] gap-2 px-4 py-2.5 items-center text-sm ${!isActive ? "opacity-50 bg-red-50/30" : "hover:bg-muted/20"}`}>
+                  <span className="font-medium text-sm truncate">{meal.meal_name}</span>
+                  <span className="text-[11px]">
+                    <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">{meal.primary_meal_type}</span>
+                  </span>
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded inline-block w-fit ${
+                    meal.diet_type === "Veg" ? "bg-green-50 text-green-700" :
+                    meal.diet_type === "Non-Veg" ? "bg-red-50 text-red-700" :
+                    meal.diet_type === "Egg" ? "bg-amber-50 text-amber-700" :
+                    "bg-green-50 text-green-700"
+                  }`}>{meal.diet_type || "Veg"}</span>
+                  <span className="text-xs text-muted-foreground">{meal.calories}</span>
+                  <span className="text-xs text-muted-foreground">{meal.protein}g</span>
+                  <span>{isActive
+                    ? <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+                    : <span className="text-[10px] text-red-500 font-medium">Off</span>
+                  }</span>
+                  <div className="flex gap-1 justify-end">
+                    <Button size="sm" variant="ghost" onClick={() => { isEditing ? setEditingId(null) : startEdit(meal); }}
+                      className={`h-7 w-7 p-0 ${isEditing ? "bg-primary/10" : ""}`} data-testid={`edit-btn-${meal.meal_id}`}>
+                      {isEditing ? <X size={13} className="text-primary" /> : <Edit3 size={13} className="text-muted-foreground" />}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => toggleActive(meal.meal_id)}
+                      className="h-7 w-7 p-0" data-testid={`toggle-btn-${meal.meal_id}`}>
+                      {isActive ? <EyeOff size={13} className="text-amber-500" /> : <Eye size={13} className="text-green-500" />}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => deleteMeal(meal)}
+                      className="h-7 w-7 p-0" data-testid={`delete-btn-${meal.meal_id}`}>
+                      <Trash2 size={13} className="text-red-400" />
                     </Button>
                   </div>
                 </div>
-              )}
-            </div>
-          );
-        })}
+
+                {/* Edit form */}
+                {isEditing && (
+                  <div className="px-4 py-4 border-t border-border/20 bg-muted/10 space-y-3">
+                    {/* Image section */}
+                    <div className="flex items-center gap-4 pb-3 border-b border-border/10">
+                      <div className="w-20 h-20 rounded-xl overflow-hidden bg-muted/30 flex-shrink-0">
+                        <img src={`${API}${editData.image_url || meal.image_url}`} alt=""
+                          className="w-full h-full object-cover"
+                          onError={e => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100"; }} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium mb-1.5">Meal Image</p>
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-border rounded-lg cursor-pointer hover:bg-muted/30 transition-colors text-xs">
+                          <ImagePlus size={12} />Replace Image
+                          <input type="file" accept="image/jpeg,image/png" className="hidden"
+                            onChange={e => replaceImage(meal.meal_id, e.target.files[0])} data-testid={`replace-img-${meal.meal_id}`} />
+                        </label>
+                        <p className="text-[10px] text-muted-foreground mt-1">JPG or PNG, auto-converted to JPG</p>
+                      </div>
+                    </div>
+
+                    {/* Fields */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Meal Name</label>
+                        <input className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.meal_name} onChange={e => setEditData(p => ({ ...p, meal_name: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Primary Type</label>
+                        <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.primary_meal_type} onChange={e => setEditData(p => ({ ...p, primary_meal_type: e.target.value }))}>
+                          <option>Breakfast</option><option>Lunch</option><option>Dinner</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Secondary Type</label>
+                        <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.secondary_meal_type || ""} onChange={e => setEditData(p => ({ ...p, secondary_meal_type: e.target.value }))}>
+                          <option value="">None</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Diet Type</label>
+                        <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.diet_type} onChange={e => setEditData(p => ({ ...p, diet_type: e.target.value }))}>
+                          <option>Veg</option><option>Non-Veg</option><option>Egg</option><option>Vegan</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Calories</label>
+                        <input type="number" className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.calories} onChange={e => setEditData(p => ({ ...p, calories: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Protein (g)</label>
+                        <input type="number" className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.protein} onChange={e => setEditData(p => ({ ...p, protein: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Prep Time (min)</label>
+                        <input type="number" className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.prep_time_min} onChange={e => setEditData(p => ({ ...p, prep_time_min: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Cuisine</label>
+                        <input className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.cuisine} onChange={e => setEditData(p => ({ ...p, cuisine: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Base</label>
+                        <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.base} onChange={e => setEditData(p => ({ ...p, base: e.target.value }))}>
+                          <option>Rice</option><option>Roti</option><option>Other</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-muted-foreground block mb-0.5">Notes</label>
+                      <input className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                        value={editData.notes} onChange={e => setEditData(p => ({ ...p, notes: e.target.value }))} />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-muted-foreground block mb-0.5">Ingredients (one per line)</label>
+                      <textarea className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white resize-none" rows={4}
+                        value={editData.ingredients} onChange={e => setEditData(p => ({ ...p, ingredients: e.target.value }))} />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-muted-foreground block mb-0.5">Steps (one per line)</label>
+                      <textarea className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white resize-none" rows={4}
+                        value={editData.steps} onChange={e => setEditData(p => ({ ...p, steps: e.target.value }))} />
+                    </div>
+
+                    <div className="flex gap-2 justify-end">
+                      <Button size="sm" variant="outline" onClick={() => setEditingId(null)}
+                        className="text-xs h-8 px-4">Cancel</Button>
+                      <Button size="sm" onClick={() => saveEdit(meal.meal_id)} disabled={saving}
+                        className="text-xs h-8 px-4 gap-1" data-testid={`save-btn-${meal.meal_id}`}>
+                        {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}Save
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {sorted.length === 0 && (
         <div className="text-center py-12 text-muted-foreground text-sm">
-          {search ? "No meals match your search" : "No meals in database"}
+          {search ? "No meals match your search" : statusFilter === "deactivated" ? "No deactivated meals" : "No meals in database"}
         </div>
       )}
     </div>
