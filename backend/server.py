@@ -40,6 +40,21 @@ async def root():
     return {"message": "Aaj Kya Khayenge - API"}
 
 
+@api_router.get("/download/meals-csv")
+async def download_meals_csv():
+    """Download full meal database as CSV"""
+    csv_path = ROOT_DIR / "static" / "images" / "meal_database.csv"
+    if not csv_path.exists():
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="CSV not found")
+    return FileResponse(
+        path=str(csv_path),
+        media_type="text/csv",
+        filename="khanafix_meals.csv",
+        headers={"Content-Disposition": "attachment; filename=khanafix_meals.csv"},
+    )
+
+
 # Include all routers
 api_router.include_router(auth.router)
 api_router.include_router(meals.router)
