@@ -17,6 +17,7 @@ const ManageMealsPanel = ({ adminToken }) => {
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
+  const [missingImages, setMissingImages] = useState(null);
 
   const fetchMeals = async () => {
     setLoading(true);
@@ -27,7 +28,14 @@ const ManageMealsPanel = ({ adminToken }) => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchMeals(); }, []);
+  const checkMissingImages = async () => {
+    try {
+      const res = await axios.get(`${API}/api/admin/missing-images?token=${adminToken}`);
+      if (res.data.success) setMissingImages(res.data);
+    } catch (err) { /* silent */ }
+  };
+
+  useEffect(() => { fetchMeals(); checkMissingImages(); }, []);
 
   const toggleActive = async (mealId) => {
     try {
@@ -143,6 +151,25 @@ const ManageMealsPanel = ({ adminToken }) => {
           <RefreshCw size={12} />Refresh
         </Button>
       </div>
+
+      {/* Missing images banner */}
+      {missingImages && missingImages.images_missing > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-3" data-testid="missing-images-banner">
+          <div className="flex items-center gap-2 mb-2">
+            <ImagePlus size={14} className="text-red-500" />
+            <p className="text-sm font-medium text-red-700">{missingImages.images_missing} meal(s) missing images</p>
+          </div>
+          <div className="space-y-1">
+            {missingImages.missing_meals.map(m => (
+              <div key={m.meal_id} className="flex items-center justify-between text-xs text-red-600 bg-red-100/50 rounded-lg px-2.5 py-1.5">
+                <span className="font-medium">{m.meal_name}</span>
+                <button onClick={() => { setSearch(m.meal_name); startEdit(meals.find(x => x.meal_id === m.meal_id) || m); }}
+                  className="text-red-700 underline hover:no-underline" data-testid={`fix-img-${m.meal_id}`}>Fix</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Status filter */}
       <div className="flex gap-2 items-center" data-testid="manage-filters">

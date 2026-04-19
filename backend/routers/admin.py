@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
-from database import db, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, admin_tokens, ROOT_DIR, save_admin_token, verify_admin_token, get_admin_email
+from database import db, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, admin_tokens, ROOT_DIR, save_admin_token, verify_admin_token, get_admin_email, image_bucket
 from models.schemas import AdminLogin
 from fastapi import UploadFile, File, Form
 from typing import Optional
@@ -243,6 +243,49 @@ async def admin_delete_dish(meal_id: str, token: str):
 
     await db.meals.delete_one({"meal_id": meal_id})
     return {"success": True, "message": f"Deleted {existing.get('meal_name', meal_id)}"}
+
+
+
+@router.get("/admin/missing-images")
+async def admin_missing_images(token: str):
+    """Check which meals have missing images (not in GridFS or disk)"""
+    if not await verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    # Get all GridFS filenames
+    gridfs_files = set()
+    async for f in image_bucket.find({}):
+        gridfs_files.add(f.filename)
+
+    # Check disk too
+    images_dir = ROOT_DIR / "static" / "images"
+    disk_files = set()
+    if images_dir.exists():
+        disk_files = {f.name for f in images_dir.glob("*.jpg")}
+
+    all_available = gridfs_files | disk_files
+
+    meals = await db.meals.find({}, {"_id": 0, "meal_id": 1, "meal_name": 1, "image_url": 1, "is_active": 1}).to_list(500)
+
+    missing = []
+    ok = []
+    for m in meals:
+        url = m.get("image_url", "")
+        filename = url.split("/")[-1] if "/" in url else ""
+        if not url or not filename or filename not in all_available:
+            missing.append({"meal_id": m["meal_id"], "meal_name": m["meal_name"], "image_url": url, "is_active": m.get("is_active", True)})
+        else:
+            ok.append(m["meal_name"])
+
+    return {
+        "success": True,
+        "total_meals": len(meals),
+        "images_ok": len(ok),
+        "images_missing": len(missing),
+        "missing_meals": missing,
+        "gridfs_count": len(gridfs_files),
+        "disk_count": len(disk_files),
+    }
 
 
 @router.delete("/admin/test-users")
