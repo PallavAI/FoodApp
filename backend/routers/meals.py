@@ -559,17 +559,20 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     
     # ============================================
     # DIVERSITY FILTER: Ensure variety in top 5
-    # Goal: At least one of each base type (Rice, Roti, Other) in top 5
-    # Remaining slots filled by highest score
+    # Only force a base type if its best meal scores within 5 points of the top scorer
+    # Otherwise, just fill by score — don't sacrifice relevance for variety
     # ============================================
+    top_score = scored_meals[0]["score"] if scored_meals else 0
+    min_diversity_score = top_score - 5  # Don't force meals scoring much lower
+    
     final_top_5 = []
     used_bases = set()
     remaining = scored_meals.copy()
     
-    # First pass: Get one of each base type from top scorers
+    # First pass: Get one of each base type IF it scores well enough
     for base_type in ["Rice", "Roti", "Other"]:
         for i, m in enumerate(remaining):
-            if m["base"] == base_type:
+            if m["base"] == base_type and m["score"] >= min_diversity_score:
                 final_top_5.append(remaining.pop(i))
                 used_bases.add(base_type)
                 break
