@@ -2,6 +2,7 @@ import os
 import json
 import uuid
 import fastapi
+import asyncio
 from datetime import datetime, timezone
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query, Body
 from dotenv import load_dotenv
@@ -17,6 +18,21 @@ router = APIRouter()
 
 LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 IMAGES_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "images")
+
+
+async def _llm_call_with_retry(chat, message, max_retries=3):
+    """Call LLM with retry on transient errors (502, timeout, etc.)"""
+    for attempt in range(max_retries):
+        try:
+            return await chat.send_message(message)
+        except Exception as e:
+            err_str = str(e).lower()
+            is_transient = any(k in err_str for k in ["502", "503", "429", "timeout", "bad gateway", "rate", "overloaded"])
+            if is_transient and attempt < max_retries - 1:
+                wait = (attempt + 1) * 5
+                await asyncio.sleep(wait)
+                continue
+            raise
 
 
 # ─── STEP 1: Parse Excel + Duplicate Check ───
@@ -151,7 +167,7 @@ Return ONLY the JSON object."""
         system_message="You are a precise food data generator. Return only valid JSON."
     ).with_model("openai", "gpt-5.2")
 
-    response = await chat.send_message(UserMessage(text=gen_prompt))
+    response = await _llm_call_with_retry(chat, UserMessage(text=gen_prompt))
 
     try:
         text = response.strip()
@@ -184,7 +200,7 @@ Return ONLY the JSON, no explanation."""
         system_message="You are a food data quality reviewer. Return only valid JSON."
     ).with_model("openai", "gpt-5.2")
 
-    review_response = await review_chat.send_message(UserMessage(text=review_prompt))
+    review_response = await _llm_call_with_retry(review_chat, UserMessage(text=review_prompt))
 
     try:
         review_text = review_response.strip()

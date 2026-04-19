@@ -119,7 +119,7 @@ const BulkUploadPanel = ({ adminToken, onSessionExpired }) => {
 
       setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], detailsLoading: true } }));
       try {
-        const res = await axios.post(`${API}/api/admin/bulk-generate-details?token=${adminToken}`, meal, { timeout: 60000 });
+        const res = await axios.post(`${API}/api/admin/bulk-generate-details?token=${adminToken}`, meal, { timeout: 120000 });
         if (res.data.success) {
           setMealStatus(prev => ({ ...prev, [id]: { ...prev[id], details: res.data.meal, detailsLoading: false } }));
         }
