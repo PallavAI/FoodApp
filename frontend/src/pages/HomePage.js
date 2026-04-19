@@ -604,6 +604,14 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
               <span className="bg-white/20 text-white text-xs px-2 py-0.5 sm:py-1 rounded-full">
                 {meal.complexity}
               </span>
+              {meal.meal_nature && (
+                <span className={`text-white text-xs px-2 py-0.5 sm:py-1 rounded-full font-medium ${
+                  meal.meal_nature === "Light" ? "bg-green-500/70" :
+                  meal.meal_nature === "Indulgent" ? "bg-orange-500/70" : "bg-blue-500/50"
+                }`}>
+                  {meal.meal_nature}
+                </span>
+              )}
             </div>
           </div>
         </div>
