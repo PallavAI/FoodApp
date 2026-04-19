@@ -246,8 +246,21 @@ async def bulk_upload_meal_image(
         img = img.resize((800, int(img.height * ratio)), PILImage.Resampling.LANCZOS)
 
     filename = f"{meal_id}.jpg"
+    
+    # Save to disk (for local dev)
     filepath = os.path.join(IMAGES_DIR, filename)
     img.save(filepath, "JPEG", quality=85)
+    
+    # Save to MongoDB GridFS (persists across deploys)
+    from database import image_bucket
+    jpg_buffer = BytesIO()
+    img.save(jpg_buffer, "JPEG", quality=85)
+    jpg_bytes = jpg_buffer.getvalue()
+
+    # Delete old GridFS file if exists, then upload new
+    async for grid_file in image_bucket.find({"filename": filename}):
+        await image_bucket.delete(grid_file._id)
+    await image_bucket.upload_from_stream(filename, jpg_bytes)
 
     image_url = f"/api/images/{filename}"
     return {"success": True, "image_url": image_url, "filename": filename}

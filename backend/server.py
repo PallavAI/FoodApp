@@ -22,9 +22,26 @@ api_router = APIRouter(prefix="/api")
 # Image serving endpoint
 @api_router.get("/images/{image_name}")
 async def serve_image(image_name: str):
-    """Serve meal images from the static folder"""
+    """Serve meal images — checks MongoDB GridFS first, then falls back to disk"""
     from fastapi import HTTPException
+    from fastapi.responses import Response
+    from database import image_bucket
+    import io
 
+    # Try GridFS first (persistent across deploys)
+    try:
+        grid_out = await image_bucket.open_download_stream_by_name(image_name)
+        data = await grid_out.read()
+        if data:
+            return Response(
+                content=data,
+                media_type="image/jpeg",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    except Exception:
+        pass  # Not in GridFS, try disk
+
+    # Fall back to disk (local dev / legacy images)
     image_path = ROOT_DIR / "static" / "images" / image_name
     if image_path.exists():
         return FileResponse(
@@ -76,6 +93,22 @@ async def ensure_indexes():
     await db.member_dislikes.create_index(
         [("member_id", 1), ("ingredient", 1)], unique=True
     )
+    
+    # Migrate disk images to GridFS (one-time on each deploy)
+    from database import image_bucket
+    images_dir = ROOT_DIR / "static" / "images"
+    if images_dir.exists():
+        migrated = 0
+        for img_file in images_dir.glob("*.jpg"):
+            filename = img_file.name
+            # Check if already in GridFS
+            existing = await image_bucket.find({"filename": filename}).to_list(1)
+            if not existing:
+                with open(img_file, "rb") as f:
+                    await image_bucket.upload_from_stream(filename, f.read())
+                    migrated += 1
+        if migrated:
+            logger.info(f"Migrated {migrated} images to GridFS")
 
 
 cors_origins = os.environ.get("CORS_ORIGINS", "").strip().strip('"').strip("'")
