@@ -66,7 +66,6 @@ const LibraryMealCard = ({ meal, onClick }) => (
         {meal.calories > 0 && <span className="flex items-center gap-0.5"><Flame size={11} className="text-orange-500" />{meal.calories}</span>}
         {meal.protein > 0 && <span className="flex items-center gap-0.5"><Dumbbell size={11} className="text-blue-500" />{meal.protein}g</span>}
         <span className="flex items-center gap-0.5"><Timer size={11} />{meal.prep_time_min}m</span>
-        {meal.cuisine && <span className="text-muted-foreground/60">{meal.cuisine}</span>}
       </div>
     </div>
   </div>

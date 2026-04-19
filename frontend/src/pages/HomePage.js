@@ -948,9 +948,8 @@ const getDayTabLabels = () => {
   const formatShort = (d) => {
     const day = d.getDate();
     const suffix = [11,12,13].includes(day) ? 'th' : {1:'st',2:'nd',3:'rd'}[day%10] || 'th';
-    const weekday = d.toLocaleDateString('en-IN', { weekday: 'short' });
     const month = d.toLocaleDateString('en-IN', { month: 'short' });
-    return `${weekday} ${day}${suffix} ${month}`;
+    return `${day}${suffix} ${month}`;
   };
 
   return [
@@ -969,7 +968,7 @@ const DayTabs = ({ activeTab, onTabChange }) => {
         <button
           key={tab.key}
           onClick={() => onTabChange(tab.key)}
-          className={`flex-1 whitespace-nowrap rounded-full py-2 text-sm font-semibold transition-colors text-center ${
+          className={`flex-1 whitespace-nowrap rounded-full py-2 text-xs font-semibold transition-colors text-center ${
             activeTab === tab.key
               ? 'bg-primary text-white shadow-md shadow-primary/30'
               : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
