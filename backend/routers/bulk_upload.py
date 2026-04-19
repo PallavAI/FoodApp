@@ -148,6 +148,7 @@ Return a JSON object with EXACTLY these fields:
   "calories": <integer>,
   "protein": <integer in grams>,
   "diabetic_score": <integer 1-5, 5=most diabetic-friendly>,
+  "meal_nature": "<Light|Balanced|Indulgent> (Light=under 350kcal or simple snack/breakfast, Indulgent=over 500kcal or rich/fried/cheesy, Balanced=everything else)",
   "ingredients": ["ingredient 1 with quantity", ...],
   "steps": ["step 1", ...]
 }}

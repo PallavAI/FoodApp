@@ -13,37 +13,16 @@ import os
 
 router = APIRouter()
 
-# Meal categories for soft day hints (new users only)
-# These are NOT hardcoded boosts - just gentle suggestions
-MEAL_CATEGORIES = {
-    "light": [
-        "poha", "upma", "idli-chutney-sambar", "vegetable-sandwich", 
-        "tomato-cucumber-sandwich", "idli-sambar-coconut-chutney",
-        "dalia-upma-tomato-soup", "uttapam", "seviyan"
-    ],
-    "indulgent": [
-        "veg-biryani-raita", "paneer-butter-masala-naan", "pav-bhaji",
-        "pav-bhaji-jain-style", "veg-fried-rice-paneer-manchurian-gravy",
-        "veggie-pizza-homemade-tawa", "vegetable-noodles-manchurian",
-        "veg-manchurian-fried-rice", "masala-dosa-coconut-chutney-sambar",
-        "chole-kaddu-sabzi-puri"
-    ],
-    "comfort": [
-        "rajma-rice", "dal-fry-jeera-rice-salad", "kadhi-jeera-rice",
-        "moong-dal-khichdi-ghee-curd", "aloo-paratha-dahi", "chole-paratha",
-        "palak-paneer-phulka", "dal-tadka-jeera-rice-bhindi-fry"
-    ]
-}
-
-# Soft day hints for NEW users only (max +2 boost)
+# Soft day hints mapped to meal_nature values
+# For NEW users only (max +2 boost)
 SOFT_DAY_HINTS = {
-    "monday": "light",
-    "tuesday": "light", 
-    "wednesday": None,  # Neutral
-    "thursday": None,   # Neutral
-    "friday": "indulgent",
-    "saturday": "indulgent",
-    "sunday": "comfort"
+    "monday": "Light",
+    "tuesday": "Light", 
+    "wednesday": None,       # Neutral
+    "thursday": None,        # Neutral
+    "friday": "Indulgent",
+    "saturday": "Indulgent",
+    "sunday": "Balanced"     # Comfort → Balanced (home-style meals)
 }
 
 # Minimum interactions to be considered a "returning user"
@@ -70,11 +49,11 @@ def get_recommendation_reason_v2(meal: dict, is_new_user: bool, day_hint: str, b
     
     # Priority 3: New user day hints
     if is_new_user and day_hint:
-        if day_hint == "light":
+        if day_hint == "Light":
             return "Light and easy to start"
-        elif day_hint == "indulgent":
+        elif day_hint == "Indulgent":
             return "Treat yourself today!"
-        elif day_hint == "comfort":
+        elif day_hint == "Balanced":
             return "Comfort food for the soul"
     
     # Fallback
@@ -361,9 +340,8 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                 except (ValueError, TypeError):
                     pass
     
-    # Get soft day hint for new users
+    # Get soft day hint for new users (now uses meal_nature from DB)
     day_hint = SOFT_DAY_HINTS.get(day_of_week) if not is_returning_user else None
-    day_hint_meals = MEAL_CATEGORIES.get(day_hint, []) if day_hint else []
     
     # ============================================
     # STRICT DIET TYPE FILTER (HARD FILTER — NON-NEGOTIABLE)
@@ -462,8 +440,9 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         
         # ============================================
         # SOFT DAY HINT (New users only, max +2)
+        # Uses meal_nature field from DB (Light/Balanced/Indulgent)
         # ============================================
-        if not is_returning_user and meal_id in day_hint_meals:
+        if not is_returning_user and day_hint and meal.get("meal_nature") == day_hint:
             total_score += 2
         
         # ============================================
@@ -495,17 +474,22 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         reason = get_recommendation_reason_v2(meal, not is_returning_user, day_hint, behavior_info)
         
         # ============================================
-        # PROFILE PREFERENCE BOOST (Gentle nudge, +1/+2)
+        # PROFILE PREFERENCE BOOST (uses meal_nature)
         # ============================================
         if member_profile:
-            # Food relationship boost
             fr = member_profile.get("food_relationship", "")
-            if fr == "keeping_it_light" and meal.get("calories", 0) > 0 and meal.get("calories", 999) <= 320:
-                total_score += 1  # Gentle boost for lighter meals
+            meal_nature = meal.get("meal_nature", "Balanced")
+            
+            if fr == "keeping_it_light" and meal_nature == "Light":
+                total_score += 2
+            elif fr == "keeping_it_light" and meal_nature == "Indulgent":
+                total_score -= 1  # Gentle penalty
             elif fr == "watching_sugar" and meal.get("diabetic_score", 3) >= 4:
-                total_score += 2  # Slightly stronger for health-conscious
-            elif fr == "food_is_joy" and meal.get("complexity", "") == "Medium":
-                total_score += 1  # Richer dishes tend to be medium complexity
+                total_score += 2
+            elif fr == "food_is_joy" and meal_nature == "Indulgent":
+                total_score += 2
+            elif fr == "food_is_joy" and meal_nature == "Light":
+                total_score -= 1  # Gentle penalty
             
             # Preferred cuisines boost
             pref_cuisines = member_profile.get("preferred_cuisines", [])

@@ -27,6 +27,7 @@ class Meal(BaseModel):
     diabetic_score: int = 3
     ingredients: list = Field(default_factory=list)
     steps: list = Field(default_factory=list)
+    meal_nature: str = "Balanced"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
