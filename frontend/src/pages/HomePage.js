@@ -67,10 +67,10 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
   ];
 
   const ageOptions = [
-    { value: "under_20", label: "Under 20" },
-    { value: "20_30", label: "20 - 30" },
-    { value: "30_40", label: "30 - 40" },
-    { value: "40_plus", label: "40+" },
+    { value: "under_25", label: "Under 25" },
+    { value: "25_35", label: "25 - 35" },
+    { value: "35_45", label: "35 - 45" },
+    { value: "45_plus", label: "45+" },
   ];
 
   const foodGoalOptions = [
