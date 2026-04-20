@@ -31,7 +31,6 @@ MIN_INTERACTIONS_FOR_PERSONALIZATION = 5
 
 def get_recommendation_reason_v2(meal: dict, is_new_user: bool, day_hint: str, behavior_info: dict) -> str:
     """Generate contextual reason for recommendation (V2 model)"""
-    cuisine = meal.get("cuisine", "")
     meal_nature = meal.get("meal_nature", "Balanced")
     
     # Priority 1: Personal behavior reasons (returning users)
@@ -39,35 +38,21 @@ def get_recommendation_reason_v2(meal: dict, is_new_user: bool, day_hint: str, b
         return "You loved this before!"
     if behavior_info.get("was_liked"):
         return "You liked this one!"
-    if behavior_info.get("preferred_cuisine") and not is_new_user:
-        return f"Matches your taste for {cuisine}"
     
-    # Priority 2: New user profile-matched reasons
-    if is_new_user:
-        if behavior_info.get("cuisine_match"):
-            cuisine_label = cuisine or "your preference"
-            if behavior_info.get("nature_match"):
-                return f"{meal_nature} {cuisine_label} pick for you"
-            return f"Picked for your {cuisine_label} preference"
-        if behavior_info.get("nature_match"):
-            if meal_nature == "Light":
-                return "Light pick for you"
-            elif meal_nature == "Indulgent":
-                return "Something indulgent for you"
-            else:
-                return "Comfort pick for you"
-        if day_hint:
-            day_name = datetime.now(timezone.utc).strftime("%A")
-            if day_hint == "Light":
-                return f"Light start to your {day_name}"
-            elif day_hint == "Indulgent":
-                return f"{day_name} treat for you"
-            elif day_hint == "Balanced":
-                return f"{day_name} comfort pick"
+    # Priority 2: Profile-matched reasons
+    if behavior_info.get("goal_match"):
+        if meal_nature == "Light":
+            return "Light pick for you"
+        elif meal_nature == "Indulgent":
+            return "Something indulgent for you"
+        elif meal_nature == "Balanced":
+            return "Home-style pick for you"
+        else:
+            return "Matches your goals"
     
-    # Priority 3: Returning user freshness
+    # Priority 3: Freshness
     if behavior_info.get("not_seen_recently"):
-        return "Been a while since you saw this"
+        return "Been a while since this one"
     if behavior_info.get("never_seen"):
         return meal.get("notes", "") or "Something new for you"
     
@@ -316,7 +301,8 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
             user_id_str = user_doc.get("id") or str(user_doc.get("_id", ""))
             member_profile = await db.members.find_one(
                 {"user_id": user_id_str, "preferences_completed": True},
-                {"_id": 0, "food_relationship": 1, "preferred_cuisines": 1, "dietary_type": 1}
+                {"_id": 0, "food_relationship": 1, "preferred_cuisines": 1, "dietary_type": 1,
+                 "age_group_v2": 1, "food_goal": 1, "base_preference": 1, "dinner_style": 1}
             )
         
         # Get meals user has seen before (with timing)
@@ -405,33 +391,124 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
     # Score each meal
     scored_meals = []
     
-    # Normalize cuisine names from member profile for matching
-    profile_cuisines_normalized = set()
-    if member_profile and member_profile.get("preferred_cuisines"):
-        for pc in member_profile["preferred_cuisines"]:
-            profile_cuisines_normalized.add(pc.lower().replace("_", " "))
+    # Extract profile fields (V2 profiling)
+    p_age = member_profile.get("age_group_v2", "") if member_profile else ""
+    p_goal = member_profile.get("food_goal", "") if member_profile else ""
+    p_base = member_profile.get("base_preference", "balanced") if member_profile else "balanced"
+    p_dinner = member_profile.get("dinner_style", "balanced") if member_profile else "balanced"
+    is_weekend = day_of_week in ("friday", "saturday", "sunday")
+    is_dinner_slot = meal_type.lower() == "dinner"
     
+    # Fallback: map old food_relationship to food_goal for backward compat
+    if not p_goal and member_profile:
+        fr = member_profile.get("food_relationship", "")
+        if fr == "keeping_it_light": p_goal = "stay_light"
+        elif fr == "watching_sugar": p_goal = "watch_sugar"
+        elif fr == "food_is_joy": p_goal = "mix_healthy_fun"
+        elif fr == "balanced": p_goal = "balanced_homestyle"
+
     for meal in meals:
         meal_id = meal.get("meal_id", "")
         base = meal.get("base", "Other")
         cuisine = meal.get("cuisine", "")
         meal_nature = meal.get("meal_nature", "Balanced")
-        cuisine_lower = cuisine.lower()
+        calories = meal.get("calories", 350)
+        protein = meal.get("protein", 0)
         
         total_score = 0
         behavior_info = {}
         
         # ============================================
-        # PRIMARY vs SECONDARY MEAL TYPE SCORE
+        # TIER 1: FOOD GOAL (strongest signal, -3 to +4)
+        # ============================================
+        if p_goal == "stay_light":
+            if meal_nature == "Light": total_score += 4; behavior_info["goal_match"] = True
+            elif meal_nature == "Balanced": total_score += 1
+            elif meal_nature == "Indulgent": total_score -= 3
+        elif p_goal == "balanced_homestyle":
+            if meal_nature == "Balanced": total_score += 3; behavior_info["goal_match"] = True
+            elif meal_nature == "Light": total_score += 1
+        elif p_goal == "mix_healthy_fun":
+            if is_weekend:
+                if meal_nature == "Indulgent": total_score += 3; behavior_info["goal_match"] = True
+                elif meal_nature == "Balanced": total_score += 1
+            else:
+                if meal_nature == "Light": total_score += 2
+                elif meal_nature == "Balanced": total_score += 2; behavior_info["goal_match"] = True
+        elif p_goal == "fitness_focused":
+            if protein > 15: total_score += 2; behavior_info["goal_match"] = True
+            if meal_nature == "Light": total_score += 2
+            elif meal_nature == "Indulgent": total_score -= 2
+        elif p_goal == "watch_sugar":
+            if meal.get("diabetic_score", 3) >= 4: total_score += 3; behavior_info["goal_match"] = True
+            if meal_nature == "Light": total_score += 2
+            elif meal_nature == "Indulgent": total_score -= 2
+
+        # ============================================
+        # TIER 2: AGE x CALORIE (continuous, -2 to +2)
+        # ============================================
+        if p_age == "45_plus":
+            if calories <= 350: total_score += 2
+            elif calories <= 450: total_score += 1
+            elif calories <= 550: total_score -= 1
+            else: total_score -= 2
+        elif p_age == "35_45":
+            if calories <= 400: total_score += 1
+            elif calories > 500: total_score -= 1
+        elif p_age == "25_35":
+            if calories > 550: total_score -= 1
+
+        # ============================================
+        # TIER 3: BASE PREFERENCE (-1 to +2)
+        # ============================================
+        if p_base == "roti":
+            if base == "Roti": total_score += 2
+            elif base == "Rice": total_score -= 1
+        elif p_base == "rice":
+            if base == "Rice": total_score += 2
+            elif base == "Roti": total_score -= 1
+
+        # ============================================
+        # TIER 4: DINNER STYLE (dinner slot only, -2 to +3)
+        # ============================================
+        if is_dinner_slot:
+            if p_dinner == "light":
+                if meal_nature == "Light": total_score += 3
+                elif meal_nature == "Indulgent": total_score -= 2
+            elif p_dinner == "balanced":
+                if meal_nature == "Balanced": total_score += 2
+            elif p_dinner == "balanced_indulge":
+                if meal_nature == "Balanced": total_score += 1
+                elif meal_nature == "Indulgent" and is_weekend: total_score += 2
+            elif p_dinner == "variety_heavy":
+                if meal_nature == "Indulgent": total_score += 2
+
+        # ============================================
+        # TIER 5: PRIMARY vs SECONDARY (+2 / 0)
         # ============================================
         is_primary = meal.get("primary_meal_type", "").lower() == meal_type.lower()
         if is_primary:
-            total_score += 5
-        else:
-            total_score -= 3
-        
+            total_score += 2
+
         # ============================================
-        # BEHAVIOR SCORE (Returning users only, 5+ interactions)
+        # TIER 6: FRESHNESS (-10 to +3)
+        # ============================================
+        if user_email and meal_id not in user_seen_meals:
+            total_score += 3
+            behavior_info["never_seen"] = True
+        elif meal_id in user_seen_meals and user_seen_meals[meal_id] >= 7:
+            total_score += 2
+            behavior_info["not_seen_recently"] = True
+
+        if meal_id in recent_meals:
+            days_ago = recent_meals[meal_id]
+            if days_ago == 0: total_score -= 10
+            elif days_ago <= 2: total_score -= 5
+            elif days_ago <= 4: total_score -= 2
+            elif days_ago >= 5: total_score += 1
+
+        # ============================================
+        # TIER 7: BEHAVIOR (returning users, 5+ interactions)
         # ============================================
         if is_returning_user and user_prefs:
             if meal_id in user_prefs.selected_meal_ids:
@@ -440,101 +517,14 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
             elif meal_id in user_prefs.liked_meal_ids:
                 total_score += 3
                 behavior_info["was_liked"] = True
-            
-            if user_prefs.preferred_cuisines and cuisine == user_prefs.preferred_cuisines[0]:
-                total_score += 2
-                behavior_info["preferred_cuisine"] = True
-            
             if user_prefs.preferred_bases and base == user_prefs.preferred_bases[0]:
                 total_score += 1
-            
             skip_count = user_prefs.skip_counts.get(meal_id, 0)
-            if skip_count >= 5:
-                total_score -= 6
-            elif skip_count >= 2:
-                total_score -= 4
-            elif skip_count >= 1:
-                total_score -= 2
-        
-        # ============================================
-        # NEW USER PROFILE-DRIVEN SCORING (< 5 interactions)
-        # This is the primary signal for cold start
-        # ============================================
-        if not is_returning_user and member_profile:
-            fr = member_profile.get("food_relationship", "")
-            
-            # Cuisine match: +4 (strong signal — user explicitly chose these)
-            if profile_cuisines_normalized and cuisine_lower in profile_cuisines_normalized:
-                total_score += 4
-                behavior_info["cuisine_match"] = True
-            
-            # Food relationship × meal_nature: +4/-3 (strong signal)
-            if fr == "keeping_it_light":
-                if meal_nature == "Light":
-                    total_score += 4
-                    behavior_info["nature_match"] = True
-                elif meal_nature == "Indulgent":
-                    total_score -= 3
-            elif fr == "food_is_joy":
-                if meal_nature == "Indulgent":
-                    total_score += 4
-                    behavior_info["nature_match"] = True
-                elif meal_nature == "Light":
-                    total_score -= 2
-            elif fr == "watching_sugar":
-                if meal.get("diabetic_score", 3) >= 4:
-                    total_score += 3
-                    behavior_info["nature_match"] = True
-                if meal_nature == "Light":
-                    total_score += 2
-                    behavior_info["nature_match"] = True
-            
-            # Day hint: +2 (gentle nudge on top of profile)
-            if day_hint and meal_nature == day_hint:
-                total_score += 2
-        
-        # ============================================
-        # RETURNING USER PROFILE BOOST (gentle, behavior takes priority)
-        # ============================================
-        if is_returning_user and member_profile:
-            fr = member_profile.get("food_relationship", "")
-            if fr == "keeping_it_light" and meal_nature == "Light":
-                total_score += 2
-            elif fr == "keeping_it_light" and meal_nature == "Indulgent":
-                total_score -= 1
-            elif fr == "watching_sugar" and meal.get("diabetic_score", 3) >= 4:
-                total_score += 2
-            elif fr == "food_is_joy" and meal_nature == "Indulgent":
-                total_score += 2
-            elif fr == "food_is_joy" and meal_nature == "Light":
-                total_score -= 1
-            
-            pref_cuisines = member_profile.get("preferred_cuisines", [])
-            if pref_cuisines and cuisine_lower.replace(" ", "_") in pref_cuisines:
-                total_score += 1
-        
-        # ============================================
-        # FRESHNESS SCORE (All users)
-        # ============================================
-        if user_email and meal_id not in user_seen_meals:
-            total_score += 3
-            behavior_info["never_seen"] = True
-        elif meal_id in user_seen_meals and user_seen_meals[meal_id] >= 7:
-            total_score += 2
-            behavior_info["not_seen_recently"] = True
-        
-        if meal_id in recent_meals:
-            days_ago = recent_meals[meal_id]
-            if days_ago == 0:
-                total_score -= 10
-            elif days_ago <= 2:
-                total_score -= 5
-            elif days_ago <= 4:
-                total_score -= 2
-            elif days_ago >= 5:
-                total_score += 1
-        
-        # Generate reason (AFTER scoring so behavior_info is complete)
+            if skip_count >= 5: total_score -= 6
+            elif skip_count >= 2: total_score -= 4
+            elif skip_count >= 1: total_score -= 2
+
+        # Generate reason
         reason = get_recommendation_reason_v2(meal, not is_returning_user, day_hint, behavior_info)
 
         # Handle datetime

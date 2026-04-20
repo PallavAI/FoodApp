@@ -42,7 +42,12 @@ A food recommendation app called "KhanaFix" to reduce daily meal decision fatigu
 - None
 
 ## Recently Completed
-- **Recommendation Engine V2.1 Cold Start Rebalance (Apr 19, 2026)**: New user profile-driven scoring (+4 cuisine, +4/-3 nature × food_relationship). Fixed member profile lookup bug. Better reason text for new users. meal_nature tag on swipe cards.
+- **Recommendation Engine V3 — New Profiling + Scoring (Apr 20, 2026)**: 
+  - 4-step onboarding: Diet → Age+Food Goal → Base Preference → Dinner Style
+  - 7-tier scoring engine: Food Goal (+4/-3) > Age×Calorie (+2/-2) > Base Pref (+2/-1) > Dinner Style (+3/-2) > Primary Meal Type (+2/0) > Freshness (-10/+3) > Behavior (+5/-6)
+  - Old food_relationship/preferred_cuisines backward compat maintained
+  - "Not today" soft-skip: Clock button between Skip and Like. Saves as neutral action (no skip penalty)
+  - Diversity filter: 5-point threshold (won't force low-scoring base types into top 5)
 - **meal_nature field (Apr 19, 2026)**: All 54 meals classified Light/Balanced/Indulgent. Wired into engine + bulk upload auto-classification.
 - **Admin Manage Meals Panel (Apr 14, 2026)**: Edit/Deactivate/Delete meals + image replace. Tabular layout with status filters.
 - **MealDetailPage (Apr 14, 2026)**: Library cards clickable, detail page, "Make this today" bottom sheet, navigates to Home.

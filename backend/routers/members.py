@@ -37,18 +37,36 @@ async def save_member_profile(member_id: str, request: Request):
     update = {"updated_at": datetime.now(timezone.utc)}
 
     if "dietary_type" in body:
-        valid = {"VEGETARIAN", "EGGETARIAN", "NON_VEG"}
+        valid = {"VEGAN", "VEGETARIAN", "EGGETARIAN", "NON_VEG"}
         if body["dietary_type"] in valid:
             update["dietary_type"] = body["dietary_type"]
 
-    if "food_relationship" in body:
-        valid = {"keeping_it_light", "balanced", "watching_sugar", "food_is_joy"}
-        if body["food_relationship"] in valid:
-            update["food_relationship"] = body["food_relationship"]
+    # New V2 profile fields
+    if "age_group_v2" in body:
+        valid = {"under_25", "25_35", "35_45", "45_plus"}
+        if body["age_group_v2"] in valid:
+            update["age_group_v2"] = body["age_group_v2"]
 
-    if "preferred_cuisines" in body:
-        if isinstance(body["preferred_cuisines"], list):
-            update["preferred_cuisines"] = body["preferred_cuisines"][:10]
+    if "food_goal" in body:
+        valid = {"stay_light", "balanced_homestyle", "mix_healthy_fun", "fitness_focused", "watch_sugar"}
+        if body["food_goal"] in valid:
+            update["food_goal"] = body["food_goal"]
+
+    if "base_preference" in body:
+        valid = {"roti", "rice", "balanced"}
+        if body["base_preference"] in valid:
+            update["base_preference"] = body["base_preference"]
+
+    if "dinner_style" in body:
+        valid = {"light", "balanced", "balanced_indulge", "variety_heavy"}
+        if body["dinner_style"] in valid:
+            update["dinner_style"] = body["dinner_style"]
+
+    # Keep old fields for backward compat
+    if "food_relationship" in body:
+        update["food_relationship"] = body["food_relationship"]
+    if "preferred_cuisines" in body and isinstance(body["preferred_cuisines"], list):
+        update["preferred_cuisines"] = body["preferred_cuisines"][:10]
 
     update["preferences_completed"] = True
 

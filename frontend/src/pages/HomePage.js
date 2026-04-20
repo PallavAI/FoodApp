@@ -654,7 +654,7 @@ const SwipeCard = ({ meal, onLike, onSkip, isActive, style, reason, isPersonaliz
 
 // Meal Type Selector Component
 // Home Meal Card - Square card with X/✓ or Change button
-const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip, onInfo, onChange, loading }) => {
+const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip, onNotToday, onInfo, onChange, loading }) => {
   const mealTypeInfo = {
     breakfast: { label: 'Breakfast', icon: Sunrise },
     lunch: { label: 'Lunch', icon: Sun },
@@ -817,13 +817,22 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
             </div>
           </div>
 
-          <div className="flex justify-center gap-5 mt-3">
+          <div className="flex justify-center gap-4 mt-3">
             <button
               onClick={onSkip}
-              className="w-14 h-14 rounded-full border-2 border-border/60 bg-white flex items-center justify-center hover:border-red-400 hover:bg-red-50 transition-all"
+              className="w-12 h-12 rounded-full border-2 border-border/60 bg-white flex items-center justify-center hover:border-red-400 hover:bg-red-50 transition-all"
               data-testid={`skip-${mealType}-btn`}
+              title="Not for me"
             >
-              <X size={24} className="text-red-400" />
+              <X size={20} className="text-red-400" />
+            </button>
+            <button
+              onClick={onNotToday}
+              className="w-10 h-10 rounded-full border-2 border-border/40 bg-white flex items-center justify-center hover:border-muted-foreground/40 transition-all self-center"
+              data-testid={`not-today-${mealType}-btn`}
+              title="Not today"
+            >
+              <Clock size={16} className="text-muted-foreground" />
             </button>
             <button
               onClick={() => onTick(displayMeal)}
@@ -832,6 +841,11 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
             >
               <Check size={24} className="text-green-600" strokeWidth={2.5} />
             </button>
+          </div>
+          <div className="flex justify-center gap-4 mt-1 text-[8px] text-muted-foreground/50">
+            <span className="w-12 text-center">Not for me</span>
+            <span className="w-10 text-center">Not today</span>
+            <span className="w-14 text-center">Pick this</span>
           </div>
         </>
       )}
@@ -1077,7 +1091,7 @@ const HistoryTabContent = () => {
 };
 
 // Home Page Content - shows greeting, banner, meal display, and 3 meal cards
-const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, onSkip, onInfo, onChange, activeTab, onTabChange }) => {
+const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, onSkip, onNotToday, onInfo, onChange, activeTab, onTabChange }) => {
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
   const tabs = getDayTabLabels();
@@ -1136,6 +1150,7 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
                 selectedMeal={todaysMeals[type]}
                 onTick={(meal) => onTick(type, meal)}
                 onSkip={() => onSkip(type)}
+                onNotToday={() => onNotToday(type)}
                 onInfo={(m) => onInfo(m, type)}
                 onChange={() => onChange(type)}
                 loading={loadingStates[type]}
@@ -1182,6 +1197,7 @@ const HomeContent = ({ userName, todaysMeals, topPicks, loadingStates, onTick, o
                 selectedMeal={todaysMeals[type]}
                 onTick={(meal) => onTick(type, meal)}
                 onSkip={() => onSkip(type)}
+                onNotToday={() => onNotToday(type)}
                 onInfo={(m) => onInfo(m, type)}
                 onChange={() => onChange(type)}
                 loading={loadingStates[type]}
@@ -1573,10 +1589,25 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
     await saveAction("skip", skippedMeal);
     
     if (currentIndex < displayedMeals.length - 1) {
-      // Not at last card, just move to next
       setCurrentIndex(prev => prev + 1);
     } else {
-      // At last card and skipping - show "Get More" or "No More" screen
+      if (refreshCount < maxRefreshes) {
+        setShowGetMore(true);
+      } else {
+        setShowNoMore(true);
+      }
+    }
+  };
+
+  const handleNotToday = async () => {
+    const meal = displayedMeals[currentIndex];
+    
+    // Save NOT_TODAY action (neutral — doesn't penalize)
+    await saveAction("not_today", meal);
+    
+    if (currentIndex < displayedMeals.length - 1) {
+      setCurrentIndex(prev => prev + 1);
+    } else {
       if (refreshCount < maxRefreshes) {
         setShowGetMore(true);
       } else {
@@ -1768,22 +1799,39 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
         })}
       </div>
 
-      {/* Action Buttons - Skip and Select */}
-      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 sm:mt-6">
+      {/* Action Buttons - Skip, Not Today, and Select */}
+      <div className="flex items-center justify-center gap-4 sm:gap-6 mt-4 sm:mt-6">
         <button
           onClick={handleSkip}
-          className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
+          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-2 border-destructive/30 flex items-center justify-center shadow-lg hover:scale-110 hover:border-destructive hover:bg-destructive/5 transition-all"
           data-testid="skip-btn"
+          title="Not for me"
         >
-          <X size={24} className="text-destructive sm:w-7 sm:h-7" />
+          <X size={20} className="text-destructive sm:w-6 sm:h-6" />
+        </button>
+        <button
+          onClick={handleNotToday}
+          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white border-2 border-muted-foreground/20 flex items-center justify-center shadow-md hover:scale-110 hover:border-muted-foreground/40 transition-all"
+          data-testid="not-today-btn"
+          title="Not today"
+        >
+          <Clock size={18} className="text-muted-foreground sm:w-5 sm:h-5" />
         </button>
         <button
           onClick={handleLike}
           className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:scale-110 transition-all"
           data-testid="like-btn"
+          title="I like this"
         >
           <Check size={24} className="text-white sm:w-7 sm:h-7" strokeWidth={3} />
         </button>
+      </div>
+
+      {/* Label hint */}
+      <div className="flex justify-center gap-6 mt-1.5 text-[9px] text-muted-foreground/60">
+        <span className="w-12 text-center">Not for me</span>
+        <span className="w-11 text-center">Not today</span>
+        <span className="w-14 text-center">I like this</span>
       </div>
 
       {/* Undo button - pill below actions */}
@@ -2188,6 +2236,24 @@ const HomePage = ({ onBottomBarChange }) => {
     setSelectedMealType(mealType);
   };
 
+  // Not Today = soft skip (no penalty), then open selection page
+  const handleNotToday = async (mealType) => {
+    const meal = topPicks[mealType];
+    if (meal) {
+      const userEmail = localStorage.getItem("userEmail");
+      if (userEmail) {
+        try {
+          await axios.post(`${API}/actions`, {
+            user_email: userEmail, action_type: "not_today",
+            meal_id: meal.meal_id || meal.id, meal_name: meal.meal_name,
+            meal_type: mealType, cuisine: meal.cuisine || "", base: meal.base || "", complexity: meal.complexity || ""
+          });
+        } catch (e) { /* silent */ }
+      }
+    }
+    setSelectedMealType(mealType);
+  };
+
   // Info = show meal detail from home
   const [detailMeal, setDetailMeal] = useState(null);
   const [detailMealType, setDetailMealType] = useState(null);
@@ -2294,6 +2360,7 @@ const HomePage = ({ onBottomBarChange }) => {
         loadingStates={activeLoading}
         onTick={handleTick}
         onSkip={handleSkip}
+        onNotToday={handleNotToday}
         onInfo={handleInfo}
         onChange={handleChange}
         activeTab={activeTab}
