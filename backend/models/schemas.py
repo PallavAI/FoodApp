@@ -139,6 +139,7 @@ class UserPreferences(BaseModel):
     selected_meal_ids: List[str] = []
     skipped_meal_ids: List[str] = []
     skip_counts: dict = {}
+    not_today_counts: dict = {}
     total_actions: int = 0
 
 

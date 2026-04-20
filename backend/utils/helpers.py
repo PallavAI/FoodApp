@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Optional
+from datetime import datetime, timezone
 import re
 from database import db, ROOT_DIR
 from models.schemas import UserPreferences
@@ -58,7 +59,12 @@ async def get_user_preferences(user_email: str) -> UserPreferences:
     liked_meals = set()
     selected_meals = set()
     skipped_meals = set()
-    skip_counts = {}
+    skip_counts = {}  # Hard skips (old "skip" actions)
+    not_today_counts = {}  # Soft "not today" passes
+
+    # Calculate 30-day cutoff for not_today
+    from datetime import timedelta
+    thirty_days_ago = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
 
     for action in actions:
         action_type = action.get("action_type", "")
@@ -66,11 +72,14 @@ async def get_user_preferences(user_email: str) -> UserPreferences:
         base = action.get("base", "")
         complexity = action.get("complexity", "")
         meal_id = action.get("meal_id", "")
+        timestamp = action.get("timestamp", "")
 
         if action_type == "select":
             weight = 3
             selected_meals.add(meal_id)
             liked_meals.add(meal_id)
+            # Reset not_today count if user selects (eats) it
+            not_today_counts.pop(meal_id, None)
         elif action_type == "like":
             weight = 2
             liked_meals.add(meal_id)
@@ -78,6 +87,11 @@ async def get_user_preferences(user_email: str) -> UserPreferences:
             weight = -1
             skipped_meals.add(meal_id)
             skip_counts[meal_id] = skip_counts.get(meal_id, 0) + 1
+        elif action_type == "not_today":
+            weight = 0
+            # Only count not_today within last 30 days
+            if timestamp >= thirty_days_ago:
+                not_today_counts[meal_id] = not_today_counts.get(meal_id, 0) + 1
         else:
             weight = 0
 
@@ -100,5 +114,6 @@ async def get_user_preferences(user_email: str) -> UserPreferences:
         selected_meal_ids=list(selected_meals),
         skipped_meal_ids=list(skipped_meals),
         skip_counts=skip_counts,
+        not_today_counts=not_today_counts,
         total_actions=len(actions),
     )

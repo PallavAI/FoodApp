@@ -519,10 +519,17 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                 behavior_info["was_liked"] = True
             if user_prefs.preferred_bases and base == user_prefs.preferred_bases[0]:
                 total_score += 1
+            # Hard skip penalty (old skip actions)
             skip_count = user_prefs.skip_counts.get(meal_id, 0)
             if skip_count >= 5: total_score -= 6
             elif skip_count >= 2: total_score -= 4
             elif skip_count >= 1: total_score -= 2
+
+        # "Not today" 5+ times in a month = user dislikes this dish
+        if user_prefs:
+            nt_count = user_prefs.not_today_counts.get(meal_id, 0)
+            if nt_count >= 5: total_score -= 5
+            elif nt_count >= 3: total_score -= 2
 
         # Generate reason
         reason = get_recommendation_reason_v2(meal, not is_returning_user, day_hint, behavior_info)
