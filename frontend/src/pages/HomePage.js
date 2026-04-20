@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import {
   Sun, Sunrise, Moon, Clock, Leaf, RefreshCw, ChefHat, Utensils,
   X, Check, ArrowLeft, Sparkles, ArrowRight, Smile, HeartHandshake,
-  History, Calendar, Star, Shield, Flame, Info, Share2, RotateCcw
+  History, Calendar, Star, Shield, Flame, Info, Share2, RotateCcw,
+  Home, Dumbbell
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import WelcomePage from "./WelcomePage";
@@ -52,8 +53,10 @@ const WelcomeOnboarding = ({ onStart }) => {
 const ProfileSetup = ({ memberId, onComplete, initialData }) => {
   const [step, setStep] = useState(1);
   const [dietary, setDietary] = useState(initialData?.dietary_type || null);
-  const [foodRelationship, setFoodRelationship] = useState(initialData?.food_relationship || null);
-  const [cuisines, setCuisines] = useState(initialData?.preferred_cuisines || []);
+  const [ageGroup, setAgeGroup] = useState(initialData?.age_group_v2 || null);
+  const [foodGoal, setFoodGoal] = useState(initialData?.food_goal || null);
+  const [basePreference, setBasePreference] = useState(initialData?.base_preference || null);
+  const [dinnerStyle, setDinnerStyle] = useState(initialData?.dinner_style || null);
   const [saving, setSaving] = useState(false);
 
   const dietOptions = [
@@ -63,34 +66,40 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
     { value: "NON_VEG", label: "Non-Veg", desc: "I enjoy everything" },
   ];
 
-  const foodRelOptions = [
-    { value: "keeping_it_light", label: "Keeping it light", icon: Leaf },
-    { value: "balanced", label: "Balanced", icon: HeartHandshake },
-    { value: "watching_sugar", label: "Watching sugar", icon: Shield },
-    { value: "food_is_joy", label: "Food makes me happy", icon: Smile },
+  const ageOptions = [
+    { value: "under_20", label: "Under 20" },
+    { value: "20_30", label: "20 - 30" },
+    { value: "30_40", label: "30 - 40" },
+    { value: "40_plus", label: "40+" },
   ];
 
-  const cuisineOptions = [
-    { value: "north_indian", label: "North Indian" },
-    { value: "south_indian", label: "South Indian" },
-    { value: "continental", label: "Continental" },
-    { value: "chinese_indo", label: "Indo-Chinese" },
-    { value: "chaat", label: "Chaat" },
-    { value: "gujarati", label: "Gujarati" },
-    { value: "italian", label: "Italian" },
-    { value: "mexican", label: "Mexican" },
+  const foodGoalOptions = [
+    { value: "stay_light", label: "Stay light & healthy most days", icon: Leaf },
+    { value: "balanced_homestyle", label: "Eat balanced home-style meals", icon: Home },
+    { value: "mix_healthy_fun", label: "Mix of healthy + fun meals", icon: Smile },
+    { value: "fitness_focused", label: "Focus on fitness (high protein / controlled eating)", icon: Dumbbell },
+    { value: "watch_sugar", label: "Watch sugar / manage health (diabetes / low sugar)", icon: Shield },
   ];
 
-  const toggleCuisine = (val) => {
-    setCuisines((prev) =>
-      prev.includes(val) ? prev.filter((c) => c !== val) : [...prev, val]
-    );
-  };
+  const baseOptions = [
+    { value: "roti", label: "Roti person", desc: "Paratha, phulka, roti is life" },
+    { value: "rice", label: "Rice person", desc: "Chawal, pulao, biryani — always rice" },
+    { value: "balanced", label: "Balanced", desc: "50/50 — I enjoy both equally" },
+  ];
+
+  const dinnerOptions = [
+    { value: "light", label: "Mostly light dinners", desc: "Khichdi, chilla, soup, simple meals" },
+    { value: "balanced", label: "Mostly balanced dinners", desc: "Dal, roti, sabzi — regular home-style" },
+    { value: "balanced_indulge", label: "Balanced, but indulge sometimes", desc: "Home-style most days, fun/heavier meals once in a while" },
+    { value: "variety_heavy", label: "I enjoy variety, including heavier dinners", desc: "Wraps, paneer, pasta, richer meals more often" },
+  ];
 
   const handleNext = () => {
     if (step === 1 && !dietary) { toast.error("Pick one to continue"); return; }
-    if (step === 2 && !foodRelationship) { toast.error("Pick one to continue"); return; }
-    if (step < 3) { setStep(step + 1); return; }
+    if (step === 2 && !ageGroup) { toast.error("Pick your age group"); return; }
+    if (step === 2 && !foodGoal) { toast.error("Pick your food goal"); return; }
+    if (step === 3 && !basePreference) { toast.error("Pick one to continue"); return; }
+    if (step < 4) { setStep(step + 1); return; }
     handleSave();
   };
 
@@ -99,8 +108,10 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
     try {
       await axios.post(`${API}/member/${memberId}/profile`, {
         dietary_type: dietary,
-        food_relationship: foodRelationship,
-        preferred_cuisines: cuisines,
+        age_group_v2: ageGroup,
+        food_goal: foodGoal,
+        base_preference: basePreference,
+        dinner_style: dinnerStyle || "balanced",
       });
       onComplete();
     } catch (err) {
@@ -112,41 +123,29 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
     }
   };
 
-  const progressWidth = `${(step / 3) * 100}%`;
+  const progressWidth = `${(step / 4) * 100}%`;
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6" data-testid="profile-setup">
       {/* Progress bar */}
-      <div className="w-full max-w-md mb-10">
+      <div className="w-full max-w-md mb-8">
         <div className="h-1 bg-border/40 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
-            style={{ width: progressWidth }}
-            data-testid="profile-progress-bar"
-          />
+          <div className="h-full bg-primary rounded-full transition-all duration-500 ease-out" style={{ width: progressWidth }} data-testid="profile-progress-bar" />
         </div>
-        <p className="text-xs text-muted-foreground mt-2 text-right">{step} of 3</p>
+        <p className="text-xs text-muted-foreground mt-2 text-right">{step} of 4</p>
       </div>
 
       {/* Step 1: Dietary */}
       {step === 1 && (
         <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-1">
-          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
-            I prefer...
-          </h2>
-          <p className="text-muted-foreground text-center mb-10 text-sm">Pick what describes you best</p>
-          <div className="space-y-8">
+          <h2 className="text-2xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>I prefer...</h2>
+          <p className="text-muted-foreground text-center mb-8 text-sm">Pick what describes you best</p>
+          <div className="space-y-3">
             {dietOptions.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setDietary(opt.value)}
-                className={`w-full text-left px-6 py-5 rounded-2xl border-2 transition-all duration-200 ${
-                  dietary === opt.value
-                    ? "border-primary bg-primary/5 shadow-sm"
-                    : "border-border/60 bg-white hover:border-primary/30"
-                }`}
-                data-testid={`diet-option-${opt.value}`}
-              >
+              <button key={opt.value} onClick={() => setDietary(opt.value)}
+                className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-200 ${
+                  dietary === opt.value ? "border-primary bg-primary/5 shadow-sm" : "border-border/60 bg-white hover:border-primary/30"
+                }`} data-testid={`diet-option-${opt.value}`}>
                 <span className="font-semibold text-foreground">{opt.label}</span>
                 <span className="block text-xs text-muted-foreground mt-0.5">{opt.desc}</span>
               </button>
@@ -155,29 +154,35 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
         </div>
       )}
 
-      {/* Step 2: Food relationship */}
+      {/* Step 2: Age + Food Goal */}
       {step === 2 && (
         <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-2">
-          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
-            My relationship with food
-          </h2>
-          <p className="text-muted-foreground text-center mb-8 text-sm">This helps us tune your suggestions</p>
-          <div className="grid grid-cols-2 gap-3">
-            {foodRelOptions.map((opt) => {
+          <h2 className="text-2xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>A little about you</h2>
+          <p className="text-muted-foreground text-center mb-6 text-sm">Helps us personalise your meals</p>
+          
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Your age group</p>
+          <div className="flex gap-2 mb-8">
+            {ageOptions.map((opt) => (
+              <button key={opt.value} onClick={() => setAgeGroup(opt.value)}
+                className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
+                  ageGroup === opt.value ? "border-primary bg-primary/5" : "border-border/60 bg-white hover:border-primary/30"
+                }`} data-testid={`age-option-${opt.value}`}>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Your food goals</p>
+          <div className="space-y-2.5">
+            {foodGoalOptions.map((opt) => {
               const Icon = opt.icon;
               return (
-                <button
-                  key={opt.value}
-                  onClick={() => setFoodRelationship(opt.value)}
-                  className={`flex flex-col items-center gap-2 px-4 py-5 rounded-2xl border-2 transition-all duration-200 ${
-                    foodRelationship === opt.value
-                      ? "border-primary bg-primary/5 shadow-sm"
-                      : "border-border/60 bg-white hover:border-primary/30"
-                  }`}
-                  data-testid={`food-rel-option-${opt.value}`}
-                >
-                  <Icon size={24} className="text-primary/70" strokeWidth={1.5} />
-                  <span className="font-medium text-sm text-center text-foreground">{opt.label}</span>
+                <button key={opt.value} onClick={() => setFoodGoal(opt.value)}
+                  className={`w-full flex items-center gap-3 text-left px-4 py-3.5 rounded-2xl border-2 transition-all ${
+                    foodGoal === opt.value ? "border-primary bg-primary/5 shadow-sm" : "border-border/60 bg-white hover:border-primary/30"
+                  }`} data-testid={`goal-option-${opt.value}`}>
+                  <Icon size={18} className="text-primary/60 flex-shrink-0" strokeWidth={1.5} />
+                  <span className="font-medium text-sm text-foreground">{opt.label}</span>
                 </button>
               );
             })}
@@ -185,26 +190,38 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
         </div>
       )}
 
-      {/* Step 3: Cuisines */}
+      {/* Step 3: Base Preference */}
       {step === 3 && (
         <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-3">
-          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>
-            Cuisines I love
-          </h2>
-          <p className="text-muted-foreground text-center mb-8 text-sm">Pick as many as you like (or skip)</p>
-          <div className="flex flex-wrap gap-3 justify-center">
-            {cuisineOptions.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => toggleCuisine(opt.value)}
-                className={`px-5 py-2.5 rounded-full border-2 text-sm font-medium transition-all duration-200 ${
-                  cuisines.includes(opt.value)
-                    ? "border-primary bg-primary text-white shadow-sm"
-                    : "border-border/60 bg-white text-foreground hover:border-primary/30"
-                }`}
-                data-testid={`cuisine-option-${opt.value}`}
-              >
-                {opt.label}
+          <h2 className="text-2xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>What are you?</h2>
+          <p className="text-muted-foreground text-center mb-8 text-sm">This helps us pick the right meals for you</p>
+          <div className="space-y-3">
+            {baseOptions.map((opt) => (
+              <button key={opt.value} onClick={() => setBasePreference(opt.value)}
+                className={`w-full text-left px-5 py-5 rounded-2xl border-2 transition-all duration-200 ${
+                  basePreference === opt.value ? "border-primary bg-primary/5 shadow-sm" : "border-border/60 bg-white hover:border-primary/30"
+                }`} data-testid={`base-option-${opt.value}`}>
+                <span className="font-semibold text-foreground">{opt.label}</span>
+                <span className="block text-xs text-muted-foreground mt-0.5">{opt.desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Step 4: Dinner Style */}
+      {step === 4 && (
+        <div className="w-full max-w-md animate-fade-in-up" data-testid="profile-step-4">
+          <h2 className="text-2xl font-bold text-foreground mb-2 text-center" style={{ fontFamily: 'serif' }}>How does your dinner look?</h2>
+          <p className="text-muted-foreground text-center mb-8 text-sm">Dinner is where most variety happens</p>
+          <div className="space-y-3">
+            {dinnerOptions.map((opt) => (
+              <button key={opt.value} onClick={() => setDinnerStyle(opt.value)}
+                className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-200 ${
+                  dinnerStyle === opt.value ? "border-primary bg-primary/5 shadow-sm" : "border-border/60 bg-white hover:border-primary/30"
+                }`} data-testid={`dinner-option-${opt.value}`}>
+                <span className="font-semibold text-foreground text-sm">{opt.label}</span>
+                <span className="block text-xs text-muted-foreground mt-0.5">{opt.desc}</span>
               </button>
             ))}
           </div>
@@ -212,36 +229,17 @@ const ProfileSetup = ({ memberId, onComplete, initialData }) => {
       )}
 
       {/* Navigation buttons */}
-      <div className="w-full max-w-md mt-10 flex gap-3">
+      <div className="w-full max-w-md mt-8 flex gap-3">
         {step > 1 && (
-          <Button
-            variant="outline"
-            onClick={() => setStep(step - 1)}
-            className="rounded-full px-6 py-5"
-            data-testid="profile-back-btn"
-          >
+          <Button variant="outline" onClick={() => setStep(step - 1)} className="rounded-full px-6 py-5" data-testid="profile-back-btn">
             <ArrowLeft size={18} />
           </Button>
         )}
-        <Button
-          onClick={handleNext}
-          disabled={saving}
+        <Button onClick={handleNext} disabled={saving}
           className="flex-1 rounded-full py-5 text-base bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
-          data-testid="profile-next-btn"
-        >
-          {saving ? (
-            <RefreshCw size={18} className="animate-spin" />
-          ) : step < 3 ? (
-            <>
-              Next
-              <ArrowRight size={18} className="ml-2" />
-            </>
-          ) : (
-            <>
-              <Sparkles size={18} className="mr-2" />
-              Done
-            </>
-          )}
+          data-testid="profile-next-btn">
+          {saving ? "Saving..." : step === 4 ? "Let's go!" : "Continue"}
+          {!saving && <ArrowRight size={18} className="ml-2" />}
         </Button>
       </div>
     </div>
