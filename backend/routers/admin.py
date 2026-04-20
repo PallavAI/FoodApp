@@ -192,7 +192,7 @@ async def admin_edit_dish(meal_id: str, token: str, updates: dict):
         "meal_name", "components", "canonical_ingredients", "primary_meal_type",
         "secondary_meal_type", "cuisine", "base", "complexity", "prep_time_min",
         "jain_safe", "diet_type", "is_gluten_free", "notes", "calories", "protein",
-        "diabetic_score", "ingredients", "steps"
+        "diabetic_score", "ingredients", "steps", "meal_nature"
     }
     clean = {k: v for k, v in updates.items() if k in allowed}
     if not clean:

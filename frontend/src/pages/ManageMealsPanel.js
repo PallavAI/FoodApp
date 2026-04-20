@@ -72,6 +72,7 @@ const ManageMealsPanel = ({ adminToken }) => {
       cuisine: meal.cuisine || "Indian",
       base: meal.base || "Other",
       complexity: meal.complexity || "Easy",
+      meal_nature: meal.meal_nature || "Balanced",
       notes: meal.notes || "",
       ingredients: (meal.ingredients || []).join("\n"),
       steps: (meal.steps || []).join("\n"),
@@ -193,12 +194,13 @@ const ManageMealsPanel = ({ adminToken }) => {
       {/* Table */}
       <div className="bg-white rounded-xl border border-border/40 overflow-hidden">
         {/* Table header */}
-        <div className="grid grid-cols-[1fr_90px_60px_60px_60px_55px_100px] gap-2 px-4 py-2.5 bg-muted/30 border-b border-border/20 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <div className="grid grid-cols-[1fr_90px_60px_60px_60px_70px_55px_100px] gap-2 px-4 py-2.5 bg-muted/30 border-b border-border/20 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
           <span>Meal</span>
           <span>Type</span>
           <span>Diet</span>
           <span>Cal</span>
           <span>Prot</span>
+          <span>Nature</span>
           <span>Status</span>
           <span className="text-right">Actions</span>
         </div>
@@ -212,7 +214,7 @@ const ManageMealsPanel = ({ adminToken }) => {
             return (
               <div key={meal.meal_id} data-testid={`manage-meal-${meal.meal_id}`}>
                 {/* Row */}
-                <div className={`grid grid-cols-[1fr_90px_60px_60px_60px_55px_100px] gap-2 px-4 py-2.5 items-center text-sm ${!isActive ? "opacity-50 bg-red-50/30" : "hover:bg-muted/20"}`}>
+                <div className={`grid grid-cols-[1fr_90px_60px_60px_60px_70px_55px_100px] gap-2 px-4 py-2.5 items-center text-sm ${!isActive ? "opacity-50 bg-red-50/30" : "hover:bg-muted/20"}`}>
                   <span className="font-medium text-sm truncate">{meal.meal_name}</span>
                   <span className="text-[11px]">
                     <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">{meal.primary_meal_type}</span>
@@ -225,6 +227,11 @@ const ManageMealsPanel = ({ adminToken }) => {
                   }`}>{meal.diet_type || "Veg"}</span>
                   <span className="text-xs text-muted-foreground">{meal.calories}</span>
                   <span className="text-xs text-muted-foreground">{meal.protein}g</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded inline-block w-fit ${
+                    meal.meal_nature === "Light" ? "bg-green-50 text-green-700" :
+                    meal.meal_nature === "Indulgent" ? "bg-orange-50 text-orange-700" :
+                    "bg-slate-50 text-slate-600"
+                  }`}>{meal.meal_nature || "—"}</span>
                   <span>{isActive
                     ? <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
                     : <span className="text-[10px] text-red-500 font-medium">Off</span>
@@ -319,6 +326,13 @@ const ManageMealsPanel = ({ adminToken }) => {
                         <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
                           value={editData.base} onChange={e => setEditData(p => ({ ...p, base: e.target.value }))}>
                           <option>Rice</option><option>Roti</option><option>Other</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-muted-foreground block mb-0.5">Meal Nature</label>
+                        <select className="w-full text-xs border border-border rounded-lg px-2.5 py-1.5 bg-white"
+                          value={editData.meal_nature} onChange={e => setEditData(p => ({ ...p, meal_nature: e.target.value }))}>
+                          <option>Light</option><option>Balanced</option><option>Indulgent</option>
                         </select>
                       </div>
                     </div>
