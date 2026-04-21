@@ -423,7 +423,7 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
         # ============================================
         if p_goal == "stay_light":
             if meal_nature == "Light": total_score += 4; behavior_info["goal_match"] = True
-            elif meal_nature == "Balanced": total_score += 1
+            elif meal_nature == "Balanced": total_score += 3; behavior_info["goal_match"] = True
             elif meal_nature == "Indulgent": total_score -= 3
         elif p_goal == "balanced_homestyle":
             if meal_nature == "Balanced": total_score += 3; behavior_info["goal_match"] = True
