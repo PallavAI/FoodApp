@@ -834,7 +834,7 @@ const HomeMealCard = ({ mealType, meal, isSelected, selectedMeal, onTick, onSkip
               <Check size={24} className="text-green-600" strokeWidth={2.5} />
             </button>
           </div>
-          <div className="flex justify-center gap-5 mt-1 text-[8px] text-muted-foreground/50">
+          <div className="flex justify-center gap-5 mt-1.5 text-[10px] text-muted-foreground/70 font-medium">
             <span className="w-12 text-center">Show more</span>
             <span className="w-14 text-center">Pick for today</span>
           </div>
@@ -1809,7 +1809,7 @@ const SwipeInterface = ({ mealType, onBack, onMealSelected, excludeMealIds = [] 
       </div>
 
       {/* Label hint */}
-      <div className="flex justify-center gap-6 mt-1.5 text-[9px] text-muted-foreground/60">
+      <div className="flex justify-center gap-6 mt-2 text-[10px] text-muted-foreground/70 font-medium">
         <span className="w-12 text-center">Show more</span>
         <span className="w-14 text-center">Pick for today</span>
       </div>
@@ -2213,7 +2213,7 @@ const HomePage = ({ onBottomBarChange }) => {
 
   // Skip (X) = "not today" soft signal + open selection page
   const handleSkip = async (mealType) => {
-    const meal = topPicks[mealType];
+    const meal = activeTopPicks[mealType];
     if (meal) {
       const userEmail = localStorage.getItem("userEmail");
       if (userEmail) {
