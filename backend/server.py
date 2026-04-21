@@ -10,6 +10,27 @@ import logging
 # Create the main app
 app = FastAPI()
 
+# CORS — must be added before routes
+cors_origins = os.environ.get("CORS_ORIGINS", "").strip().strip('"').strip("'")
+if cors_origins and cors_origins != "*":
+    allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
+else:
+    allowed_origins = []
+
+for domain in ["https://khanafix.com", "https://www.khanafix.com"]:
+    if domain not in allowed_origins:
+        allowed_origins.append(domain)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.emergentagent\.com|https://.*\.emergent\.host|https://.*\.preview\.emergentagent\.com",
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["*"],
+)
+
 # Mount static files for serving images
 static_dir = ROOT_DIR / "static"
 if static_dir.exists():
@@ -86,6 +107,14 @@ api_router.include_router(bulk_upload.router)
 app.include_router(api_router)
 
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
 # Ensure indexes on startup
 @app.on_event("startup")
 async def ensure_indexes():
@@ -109,35 +138,6 @@ async def ensure_indexes():
                     migrated += 1
         if migrated:
             logger.info(f"Migrated {migrated} images to GridFS")
-
-
-cors_origins = os.environ.get("CORS_ORIGINS", "").strip().strip('"').strip("'")
-if cors_origins and cors_origins != "*":
-    allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
-else:
-    allowed_origins = []
-
-# Always include known production domains
-for domain in ["https://khanafix.com", "https://www.khanafix.com"]:
-    if domain not in allowed_origins:
-        allowed_origins.append(domain)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=allowed_origins,
-    allow_origin_regex=r"https://.*\.emergentagent\.com|https://.*\.emergent\.host|https://.*\.preview\.emergentagent\.com",
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"],
-)
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-)
-logger = logging.getLogger(__name__)
 
 
 @app.on_event("shutdown")
