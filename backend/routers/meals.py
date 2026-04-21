@@ -575,8 +575,35 @@ async def get_personalized_meals(meal_type: str, user_email: Optional[str] = Non
                 break
     
     # Second pass: Fill remaining slots (up to 5) with highest scorers
-    while len(final_top_5) < 5 and remaining:
-        final_top_5.append(remaining.pop(0))
+    # When base_preference is "balanced", enforce stricter base diversity
+    if p_base == "balanced" and len(final_top_5) < 5 and remaining:
+        # Count bases in current top 5
+        from collections import Counter
+        base_counts = Counter(m["base"] for m in final_top_5)
+        
+        while len(final_top_5) < 5 and remaining:
+            # Pick the base type with fewest meals in top 5
+            min_base_count = min(base_counts.get("Rice", 0), base_counts.get("Roti", 0))
+            underrepresented = [b for b in ["Rice", "Roti"] if base_counts.get(b, 0) == min_base_count]
+            
+            # Try to find a meal from underrepresented base
+            found = False
+            for i, m in enumerate(remaining):
+                if m["base"] in underrepresented and m["score"] >= min_diversity_score:
+                    picked = remaining.pop(i)
+                    final_top_5.append(picked)
+                    base_counts[picked["base"]] = base_counts.get(picked["base"], 0) + 1
+                    found = True
+                    break
+            
+            if not found:
+                # No underrepresented option, just take highest scorer
+                picked = remaining.pop(0)
+                final_top_5.append(picked)
+                base_counts[picked["base"]] = base_counts.get(picked["base"], 0) + 1
+    else:
+        while len(final_top_5) < 5 and remaining:
+            final_top_5.append(remaining.pop(0))
     
     # Sort final_top_5 by score (highest first) to maintain score ordering
     final_top_5.sort(key=lambda x: x["score"], reverse=True)
