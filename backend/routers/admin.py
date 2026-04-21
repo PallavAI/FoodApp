@@ -288,6 +288,47 @@ async def admin_missing_images(token: str):
     }
 
 
+@router.post("/admin/classify-meal-nature")
+async def admin_classify_meal_nature(token: str):
+    """Auto-classify meal_nature for all meals missing it"""
+    if not await verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    light_keywords = ['sandwich', 'toast', 'poha', 'upma', 'idli', 'dalia', 'seviyan', 'uttapam', 'soup', 'chiwda', 'khichdi', 'chilla', 'salad']
+    indulgent_keywords = ['biryani', 'butter masala', 'pizza', 'fried rice', 'manchurian', 'noodles', 'naan', 'puri', 'kofta', 'paneer butter', 'pav bhaji', 'bhature', 'pasta', 'burger', 'wrap']
+
+    meals = await db.meals.find(
+        {"$or": [{"meal_nature": {"$exists": False}}, {"meal_nature": None}, {"meal_nature": ""}]},
+        {"_id": 0, "meal_id": 1, "meal_name": 1, "calories": 1, "complexity": 1}
+    ).to_list(500)
+
+    updated = 0
+    results = []
+    for m in meals:
+        name_lower = m.get("meal_name", "").lower()
+        cal = m.get("calories", 350)
+        complexity = m.get("complexity", "Easy")
+
+        if any(k in name_lower for k in light_keywords):
+            nature = "Light"
+        elif cal <= 320:
+            nature = "Light"
+        elif any(k in name_lower for k in indulgent_keywords):
+            nature = "Indulgent"
+        elif cal >= 500:
+            nature = "Indulgent"
+        elif complexity == "Medium" and cal >= 450:
+            nature = "Indulgent"
+        else:
+            nature = "Balanced"
+
+        await db.meals.update_one({"meal_id": m["meal_id"]}, {"$set": {"meal_nature": nature}})
+        results.append({"meal_name": m["meal_name"], "meal_nature": nature, "calories": cal})
+        updated += 1
+
+    return {"success": True, "updated": updated, "meals": results}
+
+
 @router.delete("/admin/test-users")
 async def admin_delete_test_users(token: str):
     """Delete test/dummy users and their associated data"""

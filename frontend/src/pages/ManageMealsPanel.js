@@ -134,6 +134,17 @@ const ManageMealsPanel = ({ adminToken }) => {
 
   const activeCount = meals.filter(m => m.is_active !== false).length;
   const deactivatedCount = meals.filter(m => m.is_active === false).length;
+  const missingNatureCount = meals.filter(m => !m.meal_nature).length;
+
+  const autoClassifyNature = async () => {
+    try {
+      const res = await axios.post(`${API}/api/admin/classify-meal-nature?token=${adminToken}`);
+      if (res.data.success) {
+        toast.success(`Classified ${res.data.updated} meals`);
+        fetchMeals();
+      }
+    } catch (err) { toast.error("Classification failed"); }
+  };
 
   if (loading) {
     return <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-primary" /></div>;
@@ -152,6 +163,19 @@ const ManageMealsPanel = ({ adminToken }) => {
           <RefreshCw size={12} />Refresh
         </Button>
       </div>
+
+      {/* Missing meal_nature banner */}
+      {missingNatureCount > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between" data-testid="missing-nature-banner">
+          <div>
+            <p className="text-sm font-medium text-amber-700">{missingNatureCount} meal(s) missing Meal Nature</p>
+            <p className="text-[10px] text-amber-600 mt-0.5">Auto-classify based on calories and dish type</p>
+          </div>
+          <Button size="sm" onClick={autoClassifyNature} className="text-xs h-8 gap-1 bg-amber-600 hover:bg-amber-700" data-testid="auto-classify-btn">
+            Auto-classify
+          </Button>
+        </div>
+      )}
 
       {/* Missing images banner */}
       {missingImages && missingImages.images_missing > 0 && (
